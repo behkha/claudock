@@ -1,6 +1,6 @@
 {
  "format": 1,
- "builtAt": "2026-11-28T10:44:37.655Z",
+ "builtAt": "2026-11-30T12:29:41.684Z",
  "sources": [
   "https://code.claude.com/docs/en/settings-reference.md",
   "https://code.claude.com/docs/en/env-vars.md",
@@ -66,16 +66,6 @@
     "example": "{\n  \"agentPushNotifEnabled\": true\n}",
     "kinds": [
      "boolean"
-    ],
-    "values": [
-     {
-      "value": true,
-      "summary": "Claude can send a push notification to your phone when it decides one is worth sending"
-     },
-     {
-      "value": false,
-      "summary": "Claude doesn't send those notifications"
-     }
     ]
    },
    "allowAllClaudeAiMcps": {
@@ -1735,7 +1725,7 @@
     ]
    },
    "disableRemotePreviewScripts": {
-    "summary": "Turn off scripts in the Browser pane's HTML previews in the desktop app's SSH and WSL sessions",
+    "summary": "Turn off scripts in HTML files that people open in the desktop app's SSH and WSL sessions",
     "typeText": "Boolean; only the JSON Boolean true takes effect",
     "default": "unset, so the key has no effect",
     "scope": "Managed",
@@ -2512,7 +2502,7 @@
     "values": [
      {
       "value": true,
-      "summary": "Claude Code snapshots files before each edit so /rewind can restore them"
+      "summary": "Claude Code snapshots the files Claude edits so /rewind can restore them"
      },
      {
       "value": false,
@@ -2829,6 +2819,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -3095,6 +3104,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -3365,6 +3393,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -3631,6 +3678,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -3901,6 +3967,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -4167,6 +4252,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -4437,6 +4541,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -4703,6 +4826,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -4973,6 +5115,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -5239,6 +5400,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -5509,6 +5689,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -5775,6 +5974,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -6045,6 +6263,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -6311,6 +6548,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -6581,6 +6837,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -6847,6 +7122,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -7117,6 +7411,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -7383,6 +7696,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -7653,6 +7985,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -7919,6 +8270,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -8189,6 +8559,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -8455,6 +8844,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -8725,6 +9133,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -8991,6 +9418,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -9261,6 +9707,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -9527,6 +9992,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -9797,6 +10281,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -10063,6 +10566,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -10333,6 +10855,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -10601,6 +11142,25 @@
              "kinds"
             ]
            },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
+            ]
+           },
            "async": {
             "summary": "Run this hook asynchronously without blocking Claude Code",
             "kinds": [
@@ -10867,6 +11427,25 @@
             ],
             "schemaOnly": [
              "kinds"
+            ]
+           },
+           "onFailure": {
+            "summary": "Whether the action that triggered the hook goes ahead when the hook fails: it can't start, exits with a code other than 0 or 2, times out, or prints invalid JSON",
+            "kinds": [
+             "string"
+            ],
+            "values": [
+             {
+              "value": "continue"
+             },
+             {
+              "value": "block"
+             }
+            ],
+            "closedValues": true,
+            "schemaOnly": [
+             "kinds",
+             "closedValues"
             ]
            },
            "async": {
@@ -11631,6 +12210,28 @@
        "closedValues"
       ]
      },
+     "blockWritesOutsideWorkingDirectories": {
+      "summary": "Make the Write, Edit, and NotebookEdit tools refuse paths outside the working directories in every permission mode, apart from some of Claude Code's own files",
+      "typeText": "Boolean",
+      "default": "unset, so writes outside the working directories follow your permission mode. The block is also on while Claude Code can't read the permissions object in your managed settings.",
+      "scope": "Any file",
+      "topic": "Permission settings",
+      "url": "https://code.claude.com/docs/en/settings-reference#permissions-blockwritesoutsideworkingdirectories",
+      "example": "{\n  \"permissions\": {\n    \"blockWritesOutsideWorkingDirectories\": true\n  }\n}",
+      "kinds": [
+       "boolean"
+      ],
+      "values": [
+       {
+        "value": true,
+        "summary": "turns the block on"
+       },
+       {
+        "value": false,
+        "summary": "the same as unset; the block still applies if another file sets true"
+       }
+      ]
+     },
      "additionalDirectories": {
       "summary": "Give Claude file access to directories outside the current one",
       "typeText": "array of directory paths",
@@ -11663,28 +12264,6 @@
        {
         "value": true,
         "summary": "Claude's file tools refuse reads outside the working directories"
-       },
-       {
-        "value": false,
-        "summary": "the same as unset; the block still applies if another file sets true"
-       }
-      ]
-     },
-     "blockWritesOutsideWorkingDirectories": {
-      "summary": "Make the Write, Edit, and NotebookEdit tools refuse paths outside the working directories in every permission mode, apart from some of Claude Code's own files",
-      "typeText": "Boolean",
-      "default": "unset, so writes outside the working directories follow your permission mode. The block is also on while Claude Code can't read the permissions object in your managed settings.",
-      "scope": "Any file",
-      "topic": "Permission settings",
-      "url": "https://code.claude.com/docs/en/settings-reference#permissions-blockwritesoutsideworkingdirectories",
-      "example": "{\n  \"permissions\": {\n    \"blockWritesOutsideWorkingDirectories\": true\n  }\n}",
-      "kinds": [
-       "boolean"
-      ],
-      "values": [
-       {
-        "value": true,
-        "summary": "turns the block on"
        },
        {
         "value": false,
@@ -15796,7 +16375,7 @@
   },
   {
    "name": "CLAUDE_CODE_USER_DIALOG_TIMEOUT_MS",
-   "summary": "Deadline in milliseconds before Claude Code cancels a dialog it forwards to a remote client such as a Remote Control or SDK host, or the approval dialog for a held cross-session message; permission prompts and AskUserQuestion questions use their own flows and…"
+   "summary": "Deadline in milliseconds for the dialogs that dialogExpiry covers"
   },
   {
    "name": "CLAUDE_CODE_USE_ANTHROPIC_AWS",
