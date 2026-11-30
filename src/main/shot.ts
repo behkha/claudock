@@ -11,6 +11,7 @@ import { app } from 'electron'
 import { connectDir, folderKey } from './connect/folder'
 import { archiveRootOf, autoDeleteNow, list as archiveList, markdownOf, search as archiveSearch, sweepNow } from './domains/archive'
 import { listContext } from './domains/context'
+import { forShot as optimizeForShot, promptForShot } from './domains/optimize'
 import { projectRules } from './domains/permissions'
 import { impl as team } from './domains/team'
 import { contextIn } from './connect/context'
@@ -36,7 +37,7 @@ declare const __APP_VERSION__: string
 /**
  * Screenshot mode (CLAUDOCK_SHOT=1, driven by scripts/shot.mjs): visits every screen in light then dark through the
  * normal `system:navigate` / `system:theme` events, waits until each is loaded and painted in that theme, saves
- * `<dir>/<theme>-<screen>.png` (plus `connect`, the Connect sheet, `connected`, the Today card after connecting with one played status line run and three sessions played through the real hooks, which must post exactly one alert, `connected-hooks`, the Hooks screen then, where Claudock's hooks are one row and out of the counts, and `disconnect`, the confirm dialog that row's Disconnect… opens, which must leave settings.json byte for byte as it was, `profiles-add`, `profiles-menu` and `profiles-menubar`, profiles with a second folder added and removed again, `archive-search` and `archive-resume`, the Sessions screen with a session Claude Code deleted found and put back, `palette`, `settings-json`, `mods-draft`, the Mods screen with the fixture's draft selected, and `share-week` and `share`, the Today share dialog on the week (Max 20x beside the value, the prices it used open) and on all time, with `card-week.png` and `card.png`, the cards themselves, after checking the week against the limits scan and playing the Monday recap, and `reveal`, `reveal-connect`, `reveal-connected` and `reveal-empty`, the first-run reveal, and `update-pop`, `update-progress`, `update-restart` and `whatsnew`, the update in the sidebar's footer and What's new, and `context-off`, the Context screen with an MCP server and a skill switched off and a row's counted text open, which must leave settings.json byte for byte as it was once they are back on), prints renderer console errors as `CONSOLE_ERROR ...` and failed shots as
+ * `<dir>/<theme>-<screen>.png` (plus `connect`, the Connect sheet, `connected`, the Today card after connecting with one played status line run and three sessions played through the real hooks, which must post exactly one alert, `connected-hooks`, the Hooks screen then, where Claudock's hooks are one row and out of the counts, and `disconnect`, the confirm dialog that row's Disconnect… opens, which must leave settings.json byte for byte as it was, `profiles-add`, `profiles-menu` and `profiles-menubar`, profiles with a second folder added and removed again, `archive-search` and `archive-resume`, the Sessions screen with a session Claude Code deleted found and put back, `palette`, `settings-json`, `mods-draft`, the Mods screen with the fixture's draft selected, and `share-week` and `share`, the Today share dialog on the week (Max 20x beside the value, the prices it used open) and on all time, with `card-week.png` and `card.png`, the cards themselves, after checking the week against the limits scan and playing the Monday recap, and `reveal`, `reveal-connect`, `reveal-connected` and `reveal-empty`, the first-run reveal, and `update-pop`, `update-progress`, `update-restart` and `whatsnew`, the update in the sidebar's footer and What's new, and `context-off`, the Context screen with an MCP server and a skill switched off and a row's counted text open, which must leave settings.json byte for byte as it was once they are back on), and `optimize-off`, `optimize-after`, `optimize-none`, `optimize-few`, `optimize-measuring` and `optimize-error`, the Optimize screen's other states), prints renderer console errors as `CONSOLE_ERROR ...` and failed shots as
  * `SHOT_FAILED ...`, and exits 0 (clean) or 1 (errors).
  */
 export async function runShots(win: BrowserWindow, opts: { dir: string; only: string[] }): Promise<void> {
@@ -1207,6 +1208,109 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
   }
 
   /**
+   * Optimize: each finding of the fixture on the screen, the prompt's text saved as `prompt.txt`; a switch flipped in the
+   * drawing and one in the sheet, both followed by the other (`optimize-off`) and kept across a visit, all off with Copy
+   * disabled, then on again and copied (never to the clipboard in screenshot mode); that copy dated 4 days back, the
+   * findings with both numbers and two of them fixed (`optimize-after`); the work folder with nothing to change
+   * (`optimize-none`), a folder with no sessions (`optimize-few`), a measurement under way (`optimize-measuring`) and a
+   * failed one with Try again (`optimize-error`). settings.json must be byte for byte as before.
+   */
+  async function optimizeFlow(theme: 'light' | 'dark'): Promise<void> {
+    if (process.env.CLAUDOCK_READONLY === '1' || !configDir().includes(`${path.sep}.shots${path.sep}.tmp-`)) return
+    const home = configDir()
+    const settingsFile = path.join(home, 'settings.json')
+    const before = await fsp.readFile(settingsFile)
+    const stored = path.join(userDataDir(), 'optimize.dev', `${folderKey(home)}.json`)
+    const visit = async (): Promise<void> => {
+      emit('system:navigate', { screen: 'today' })
+      await sleep(150)
+      emit('system:navigate', { screen: 'optimize' })
+      await sleep(150)
+    }
+    const ready = `document.querySelectorAll('.opt__pick').length > 0`
+    const pick = (name: string): string => `[...document.querySelectorAll('.opt__pick')].find((g) => g.getAttribute('aria-label').startsWith(${JSON.stringify(name)}))`
+    const sw = (name: string): string => `document.querySelector('.opt__row [role=switch][aria-label=${JSON.stringify(name)}]')`
+    const both = (name: string, on: boolean): string => `${pick(name)}?.getAttribute('aria-checked') === '${on}' && ${sw(name)}?.getAttribute('aria-checked') === '${on}'`
+    const names = ['Long sessions', 'Cold returns', 'Sub-agents on Opus', 'Command output', 'CLAUDE.md & rules', 'Unused skills']
+    try {
+      await visit()
+      await waitFor(`${ready} && document.querySelectorAll('.opt__pick').length === ${names.length} && ${names.map((n) => both(n, true)).join(' && ')}`, 'all six findings, on')
+      const prompt = await promptForShot()
+      const shown = await js<string>(`[...document.querySelectorAll('.opt__para')].map((p) => p.textContent).join('\\n\\n')`)
+      if (shown !== prompt) throw new Error('optimize: the sheet is not the text that is copied')
+      if (/code\/(app|api-server|reports)|report\/build|quarterly/i.test(prompt)) throw new Error('optimize: the prompt names a project, a path or an argument')
+      await fsp.writeFile(path.join(opts.dir, 'prompt.txt'), prompt)
+
+      await js(`${pick('Long sessions')}.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))`)
+      await js(`${sw('CLAUDE.md & rules')}.click()`)
+      await waitFor(`${both('Long sessions', false)} && ${both('CLAUDE.md & rules', false)} && document.querySelectorAll('.opt__row--off').length === 2`, 'two findings off, in both places')
+      await sleep(1000)
+      await visit()
+      await waitFor(`${both('Long sessions', false)} && ${both('CLAUDE.md & rules', false)}`, 'the switches as they were left')
+      await shoot(theme, 'optimize-off')
+      for (const n of names) await js(`if (${sw(n)}.getAttribute('aria-checked') === 'true') ${sw(n)}.click()`)
+      await waitFor(`[...document.querySelectorAll('.opt__head button')].some((b) => b.disabled)`, 'Copy disabled with everything off')
+      for (const n of names) await js(`${sw(n)}.click()`)
+      await waitFor(names.map((n) => both(n, true)).join(' && '), 'everything on again')
+      await sleep(300)
+      await click('Copy prompt')
+      await waitFor(`[...document.querySelectorAll('.opt__head button')].some((b) => b.textContent === 'Copied')`, 'Copied')
+
+      // the same copy, four days ago: the sessions since are the fixture's newest
+      const kept = JSON.parse(await fsp.readFile(stored, 'utf8')) as { copied: { at: number; findings: unknown[] } }
+      if (kept.copied.findings.length !== names.length) throw new Error(`optimize: ${kept.copied.findings.length} findings were kept, not ${names.length}`)
+      kept.copied.at = Date.now() - 4 * 86_400_000
+      await fsp.writeFile(stored, JSON.stringify(kept))
+      // a finished measurement is reused for 5 s
+      await sleep(5200)
+      await visit()
+      await waitFor(`document.querySelectorAll('.opt__bars').length === ${names.length} && document.querySelectorAll('.opt__pick--fixed').length >= 2 && ${pick('Cold returns')}?.textContent.includes('→') && ${sw('Cold returns')}?.disabled`, 'both numbers for each finding, and the fixed ones')
+      await shoot(theme, 'optimize-after')
+      await js(`document.querySelector('.opt__row:last-child').scrollIntoView({ block: 'end' })`)
+      await sleep(150)
+      await shoot(theme, 'optimize-after-rows')
+
+      for (const [dir, what, text] of [
+        [path.join(os.homedir(), '.claude-work'), 'optimize-none', 'Nothing worth changing'],
+        [path.join(os.homedir(), '.claude-empty'), 'optimize-few', 'Not enough sessions yet']
+      ]) {
+        await fsp.mkdir(dir, { recursive: true })
+        setConfigDir(dir)
+        await visit()
+        await waitFor(`document.querySelector('.opt .empty__title')?.textContent === ${JSON.stringify(text)}`, text)
+        await shoot(theme, what)
+      }
+      setConfigDir(home)
+
+      let done: () => void = () => undefined
+      optimizeForShot.before = () => new Promise((r) => (done = r))
+      await visit()
+      emit('optimize:progress', { done: 4.4 * 1024 ** 3, total: 7.1 * 1024 ** 3 })
+      await waitFor(`document.querySelector('.opt [role=progressbar]') && document.querySelector('.opt .opt__num')?.textContent === '4.4 of 7.1 GB'`, 'Measuring')
+      await sleep(300)
+      await capture(theme, 'optimize-measuring')
+      optimizeForShot.before = () => Promise.reject(new Error('The projects folder could not be read (EACCES)'))
+      done()
+      await waitFor(ready, 'the measurement done')
+      await visit()
+      await waitFor(`[...document.querySelectorAll('.opt button')].some((b) => b.textContent.trim() === 'Try again')`, 'the error')
+      await shoot(theme, 'optimize-error')
+      optimizeForShot.before = null
+      await click('Try again')
+      await waitFor(ready, 'the findings after Try again')
+    } finally {
+      optimizeForShot.before = null
+      setConfigDir(home)
+      // the next pass starts with every switch on and nothing copied
+      await fsp.rm(stored, { force: true })
+      await sleep(5200)
+      emit('system:navigate', { screen: 'today' })
+      await sleep(150)
+    }
+    if (!(await fsp.readFile(settingsFile)).equals(before)) throw new Error('optimize: settings.json is not byte for byte as before')
+  }
+
+  /**
    * Share stats: the week's numbers against the limits scan's (each day's tokens the same as Today's), the value as the
    * sum of its days and of its models; Today -> Share opens on the week, Max 20x goes beside the value (kept per profile
    * in Claudock's own data), the prices it used open (`share-week`, `card-week.png`), a week back and forward again,
@@ -1368,6 +1472,9 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
       }
       if (opts.only.length === 0 || opts.only.includes('context')) {
         await contextFlow(theme).catch(fail)
+      }
+      if (opts.only.length === 0 || opts.only.includes('optimize')) {
+        await optimizeFlow(theme).catch(fail)
       }
       if (opts.only.length === 0 || opts.only.includes('saved-rules')) {
         await rulesFlow(theme).catch(fail)

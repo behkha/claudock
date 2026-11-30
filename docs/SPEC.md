@@ -50,7 +50,7 @@ src/
     paths.ts         config dir resolution + `resolveInside()` guard
     safeWrite.ts     snapshot + atomic write + JSON validation
     domains/         ONE file per domain; each exports `register(ipcMain)`
-      today.ts overview.ts storage.ts backups.ts settings.ts rules.ts hooks.ts
+      today.ts optimize.ts overview.ts storage.ts backups.ts settings.ts rules.ts hooks.ts
       permissions.ts context.ts skills.ts agents.ts commands.ts plugins.ts mods.ts mcp.ts
       projects.ts memory.ts plans.ts history.ts search.ts system.ts
       limits.ts sessions.ts connect.ts   (live limits, "needs me" sessions, Connect to Claude Code; per profile folder)
@@ -58,11 +58,13 @@ src/
       profiles.ts      (profiles: which folder the window shows, every profile's glance for the menu bar)
       archive.ts       (the session archive behind the Sessions screen; per profile folder)
       context.ts       (what each skill, MCP server and CLAUDE.md file adds to every session; per profile folder)
+      optimize.ts      (what the last 14 days spent on things a setting, a rule or an agent file can change, and the prompt built from it; per profile folder)
       team.ts          (Team mode: the profile's own items written as a plugin plus marketplace into a git repo folder; per profile folder)
       overviewShare.ts (Share stats' week card, the plan and Monday recap settings, the recap; per profile folder)
     profiles/        pure parts of profiles (names, the start command), unit-tested
     archive/         pure parts of the session archive (search text, matching, Markdown, the resume command, link or copy), unit-tested
     context/         pure parts of Context (Claude Code's session-start records, the rows, the switch values), unit-tested
+    optimize/        Optimize: reading transcripts into rows (scan.ts, incremental), the sums per finding (model.ts) and the prompt's text (prompt.ts)
     permissions/     the saved-rules check: what a rule is (secret, runs any script; classify.ts), the rows (rows.ts), one rule out of a file's text (ruleFile.ts), the alert rule (alert.ts) and the two read-only git commands (git.ts), unit-tested
     team/            Team mode: the pure model (checks, the plan, states, pointer, commands; model.ts), reading the team folder (repo.ts) and the guarded writer for folders outside the config folder (write.ts), unit-tested
     share/           Share stats' week: reading usage lines and prompts (scan.ts, incremental), the week's sums at API prices and the recap rule (week.ts), unit-tested
@@ -87,7 +89,7 @@ Each domain owns: `src/main/domains/<domain>.ts`, its slice of types in `src/sha
 
 ## Navigation (sidebar groups, in order)
 
-- **Home**: Today
+- **Home**: Today, Optimize
 - **Configure**: Settings, CLAUDE.md & rules, Hooks, Permissions
 - **Extend**: Team, Context, Skills, Agents, Commands, Plugins, Mods, MCP servers
 - **Your data**: Sessions, Projects, Memory, Plans, History
@@ -100,6 +102,7 @@ Each item shows a count or size on the right when one is cheap to get. A search 
 Layout for every list-type screen: sidebar (220–240px) · list pane (300–360px, title in serif 24px, filter chips, rows) · detail pane (title serif 28px, mono path line, body, action row). Today, Settings and Storage use the full width instead of list + detail.
 
 - **Today (home)**: one column, capped at a reading width. The headline is today's tokens and sessions, with the last 7 days of tokens as bars beside it (to scale, today in clay), a "Worth a look · <size>" chip that opens Storage (hidden when nothing is flagged), an "n rules to check" chip that opens Permissions › Projects on To check (hidden at zero) and Share (the Share stats dialog, see Share stats). Then the Claude Code card: running sessions (waiting, working with the last tool it finished, done), each named as Claude Code names it (else by its first prompt) with its folder beside it and, at the end of its second line, the context it carries (the input, cache-write and cache-read tokens of its latest reply in its transcript; sub-agents not counted; tokens, never a share of a window, which Claudock does not know). Once "A session's context reaches" is set (see Menu bar), a thin bar under each row fills toward that size, and at or over it the number is strong and the bar full and clay; with no size set there is no bar. Then every limit window Claude Code reports, named from its key (the % Claude Code sent to the status line; "Limit reached" with the reset time when it refused a request; else the window's tokens, since desktop-app sessions never run the status line), and Connect / Disconnect. Then "Earlier today": today's other sessions (name, folder, first to last message, tokens), each opening its transcript in Projects; "No sessions yet today" when there are none. The sessions and the week come from the limits transcript scan (`today.get()`), so no number is invented. On Windows the card is left out.
+- **Optimize**: one column. What the open profile's last 14 days spent on things a setting, a rule or an agent file can change, as shares of their value at API prices: long sessions, cold returns, sub-agents on the dearest models, command output kept in context, CLAUDE.md & rules, skills unused for 30 days. A finding shows from 1%; the shares overlap and are never added up. On top, one session drawn to scale (three quarters of the sessions stay under it) with each finding where it happens, hatched where the prompt goes after it, and its label a switch; below, the prompt for Claude Code, a switch per paragraph (both stay in step and are kept per profile; an off paragraph is one struck line) and Copy prompt at its top right. The prompt is built by fixed rules, with no API call: it asks Claude Code to show and ask before each change, to check each setting on code.claude.com first and to leave the transcripts unread. It carries counts, setting keys and names of rule files, skills, agent types and commands' first words; never prompts, file contents, arguments, project or session names, or paths outside the config folder. Claudock changes nothing here. After a copy, three full days and ten new sessions later, each copied finding reads `6.6% → 1.9%` with a bar a day on both sides of the copy; one under 1% stays listed as fixed, out of the prompt, until the next copy. States: Measuring 14 days with the bytes read (the first time), Nothing worth changing, Not enough sessions yet (under 10), an error with Try again. Models without a price are left out and named once. It refreshes when the window gets the focus.
 - **Settings**: `settings.json` and `settings.local.json` (tabs). Views: Form · JSON · History. Form covers model, effort, theme, status line, env vars, and links to Hooks / Permissions / Skills / Plugins for those keys; unknown keys stay intact and are editable in JSON view. History lists snapshots of the file and the loose `.bak` copies, with a diff and Restore.
 - **CLAUDE.md & rules**: `CLAUDE.md` plus every `rules/*.md`. Markdown editor with preview, new rule, rename, move to Trash.
 - **Hooks**: grouped by event; each hook shows matcher + command; add / edit / remove; writes `hooks` in `settings.json`. Claudock's own hooks (Connect to Claude Code) are one read-only "Connect to Claude Code" row whose Disconnect… opens the Disconnect dialog on Today; they are left out of every hook count (sidebar badge, Settings form).

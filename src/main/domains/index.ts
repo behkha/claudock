@@ -31,6 +31,7 @@ import * as profiles from './profiles'
 import * as archive from './archive'
 import * as context from './context'
 import * as team from './team'
+import * as optimize from './optimize'
 
 /** Every domain. Do not edit when adding methods: just implement them in `domains/<name>.ts`. */
 export const domainModules: Record<DomainName, DomainModule> = {
@@ -61,7 +62,8 @@ export const domainModules: Record<DomainName, DomainModule> = {
   profiles,
   archive,
   context,
-  team
+  team,
+  optimize
 }
 
 export function registerAll(ipcMain: IpcMain): void {

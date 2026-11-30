@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Sparkles,
   Terminal,
+  TrendingDown,
   Users,
   Webhook,
   type LucideIcon
@@ -25,6 +26,7 @@ import type { ScreenId } from '@shared/nav'
 
 export const SCREEN_ICONS: Record<ScreenId, LucideIcon> = {
   today: CalendarDays,
+  optimize: TrendingDown,
   settings: Settings,
   rules: FileText,
   hooks: Webhook,

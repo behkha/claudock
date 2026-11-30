@@ -31,6 +31,7 @@ import type { ProfilesApi, ProfilesEvents } from './api/profiles'
 import type { ArchiveApi, ArchiveEvents } from './api/archive'
 import type { ContextApi, ContextEvents } from './api/context'
 import type { TeamApi, TeamEvents } from './api/team'
+import type { OptimizeApi, OptimizeEvents } from './api/optimize'
 
 export const DOMAINS = [
   'system',
@@ -60,7 +61,8 @@ export const DOMAINS = [
   'profiles',
   'archive',
   'context',
-  'team'
+  'team',
+  'optimize'
 ] as const
 
 export type DomainName = (typeof DOMAINS)[number]
@@ -94,6 +96,7 @@ export interface ClaudockApi {
   archive: ArchiveApi
   context: ContextApi
   team: TeamApi
+  optimize: OptimizeApi
 }
 
 /** Main -> renderer events. Each event name starts with `<domain>:`; the payload type is the value. */
@@ -124,7 +127,8 @@ export type ClaudockEvents = SystemEvents &
   ProfilesEvents &
   ArchiveEvents &
   ContextEvents &
-  TeamEvents
+  TeamEvents &
+  OptimizeEvents
 
 /** Compile-time check that DOMAINS and ClaudockApi list exactly the same names. */
 type _Same = [DomainName] extends [keyof ClaudockApi] ? ([keyof ClaudockApi] extends [DomainName] ? true : never) : never

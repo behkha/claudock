@@ -5,6 +5,7 @@
  */
 export type ScreenId =
   | 'today'
+  | 'optimize'
   | 'settings'
   | 'rules'
   | 'hooks'
@@ -39,6 +40,7 @@ export const NAV_GROUPS: NavGroup[] = ['Home', 'Configure', 'Extend', 'Your data
 
 export const SCREENS: ScreenDef[] = [
   { id: 'today', label: 'Today', group: 'Home', folder: 'Today' },
+  { id: 'optimize', label: 'Optimize', group: 'Home', folder: 'Optimize' },
   { id: 'settings', label: 'Settings', group: 'Configure', folder: 'Settings' },
   { id: 'rules', label: 'CLAUDE.md & rules', group: 'Configure', folder: 'Rules' },
   { id: 'hooks', label: 'Hooks', group: 'Configure', folder: 'Hooks' },
