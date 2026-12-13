@@ -31,7 +31,8 @@ import { auditPage } from './shotAudit'
 import { cacheNotes, clearUpdateForShot, showUpdateForShot } from './update'
 import { showStatusForShot } from './updateInstall'
 import { driver, sleep, type Session } from './shotDrive'
-import { listSnapshots } from './safeWrite'
+import { listOutsideSnapshots, listSnapshots, snapshotFilePath } from './safeWrite'
+import { DESKTOP_FAKE_SECRET } from './demo/desktopFixture'
 
 declare const __APP_VERSION__: string
 
@@ -1000,6 +1001,235 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
   }
 
   /**
+   * Shortcuts › Desktop app on the pretend Claude data root in the temp HOME (src/main/demo/desktopFixture.ts: personal,
+   * closed and tab-indented; work, running, with an invented MCP token; Default, custom keys off). Switches to Desktop
+   * app (`shortcuts-desktop`: cmd layer, grouped list, Anywhere on the Mac first), moves Toggle terminal to cmd+e in
+   * personal (written at once, tab indent kept, a snapshot, Undo puts the file back byte for byte), the same in work
+   * while its Claude runs (file untouched, the bar counts 1: `shortcuts-desktop-pending`; written once its Claude is
+   * seen closed, the token never in full in the snapshot), Discard, Turn off (null) and Back to default, a taken key
+   * (`shortcuts-desktop-clash`, Replace turns the other off), a key without cmd or ctrl and a kept key refused
+   * (`shortcuts-desktop-refused`), Default read only (`shortcuts-desktop-readonly`), a broken file
+   * (`shortcuts-desktop-broken`), Quick Entry and Voice changed (`shortcuts-desktop-macwide`), one folder (no picker)
+   * and none (no switch). Every file ends byte for byte as it began.
+   */
+  async function shortcutsDesktopFlow(theme: 'light' | 'dark'): Promise<void> {
+    if (process.platform !== 'darwin' || process.env.CLAUDOCK_READONLY === '1' || !configDir().includes(`${path.sep}.shots${path.sep}.tmp-`)) return
+    const root = path.join(os.homedir(), 'Library', 'Application Support', 'Claude')
+    if (!root.includes(`${path.sep}.shots${path.sep}.tmp-`)) throw new Error('shortcuts-desktop: HOME is not the temp one')
+    const personal = path.join(root, 'personal')
+    const work = path.join(root, 'work')
+    const cfg = (d: string): string => path.join(d, 'claude_desktop_config.json')
+    const running = path.join(work, '.claudock-running')
+    const before = new Map<string, Buffer>()
+    for (const d of [root, personal, work]) before.set(d, await fsp.readFile(cfg(d)))
+    const same = async (d: string, what: string): Promise<void> => {
+      if (!(await fsp.readFile(cfg(d))).equals(before.get(d) as Buffer)) throw new Error(`shortcuts-desktop: ${what}: ${path.basename(d)} is not byte for byte as before`)
+    }
+    const custom = async (d: string): Promise<Record<string, unknown> | undefined> =>
+      (JSON.parse(await fsp.readFile(cfg(d), 'utf8')) as { preferences?: { epitaxyPrefs?: { customShortcuts?: Record<string, unknown> } } }).preferences?.epitaxyPrefs?.customShortcuts
+    const prefOf = async (d: string, k: string): Promise<unknown> => (JSON.parse(await fsp.readFile(cfg(d), 'utf8')) as { preferences?: Record<string, unknown> }).preferences?.[k]
+    const row = (id: string): string => `document.querySelector('.sc-row[data-id=${JSON.stringify(id)}]')`
+    const keyTitled = (t: string): string => `document.querySelector('.sc-key[title=${JSON.stringify(t)}]')`
+    const press = (code: string, key: string, mods: { meta?: boolean; alt?: boolean; ctrl?: boolean; shift?: boolean } = {}): Promise<unknown> =>
+      js(
+        `window.dispatchEvent(new KeyboardEvent('keydown', { code: ${JSON.stringify(code)}, key: ${JSON.stringify(key)}, metaKey: ${!!mods.meta}, altKey: ${!!mods.alt}, ctrlKey: ${!!mods.ctrl}, shiftKey: ${!!mods.shift}, bubbles: true, cancelable: true }))`
+      )
+    const keycap = async (id: string): Promise<void> => {
+      await waitFor(`${row(id)}?.querySelector('.sc-keybtn:not(:disabled), .sc-nokey:not(:disabled)')`, `the ${id} keycap`)
+      await js(`${row(id)}.querySelector('.sc-keybtn, .sc-nokey').click()`)
+      await waitFor(`document.querySelector('.sc-slot')`, 'the recording slot')
+    }
+    const closeToasts = (): Promise<unknown> => js(`document.querySelectorAll('.toast__close').forEach((b) => b.click())`)
+    const undo = async (): Promise<void> => {
+      await waitFor(`[...document.querySelectorAll('.toast__action')].some((b) => b.textContent === 'Undo')`, 'Undo')
+      await js(`[...document.querySelectorAll('.toast__action')].filter((b) => b.textContent === 'Undo').pop().click()`)
+    }
+    const reloadScreen = (): Promise<unknown> => js(`window.dispatchEvent(new Event('focus'))`)
+    const pickFolder = async (name: string): Promise<void> => {
+      await waitFor(`[...document.querySelectorAll('.sc-folder select option')].some((o) => o.textContent === ${JSON.stringify(name)})`, `the folder ${name}`)
+      await js(`(() => {
+        const s = document.querySelector('.sc-folder select')
+        const v = [...s.options].find((o) => o.textContent === ${JSON.stringify(name)}).value
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, v)
+        s.dispatchEvent(new Event('change', { bubbles: true }))
+      })()`)
+      await waitFor(`[...document.querySelectorAll('.sc-folder select option')].find((o) => o.selected)?.textContent === ${JSON.stringify(name)} && !document.querySelector('.sc-slot')`, `${name} open`)
+      await sleep(300)
+    }
+    const toDesktop = async (): Promise<void> => {
+      emit('system:navigate', { screen: 'shortcuts' })
+      await sleep(150)
+      await waitFor(`[...document.querySelectorAll('[role=radiogroup][aria-label="App"] [role=radio]')].some((b) => b.textContent === 'Desktop app')`, 'the app switch')
+      await js(`[...document.querySelectorAll('[role=radiogroup][aria-label="App"] [role=radio]')].find((b) => b.textContent === 'Desktop app').click()`)
+      await waitFor(`document.querySelector('.sc-grp')`, 'the desktop list')
+    }
+    const outsideSnaps = async (): Promise<number> => (await listOutsideSnapshots()).length
+    const moved: string[] = []
+
+    try {
+      await toDesktop()
+      await pickFolder('personal')
+      // 1. the cmd layer with real defaults, the shift layer, the list in groups with the Mac-wide one first
+      await waitFor(`${keyTitled('cmd+b')}?.classList.contains('sc-key--used') && ${keyTitled('cmd+b')}.textContent.includes('Toggle sidebar')`, 'cmd+b Toggle sidebar')
+      if (!(await js<boolean>(`${keyTitled('cmd+q')}?.classList.contains('sc-key--locked')`))) throw new Error('shortcuts-desktop: cmd+q is not kept')
+      const groups = await js<string[]>(`[...document.querySelectorAll('.sc-grp > header h3')].map((h) => h.textContent)`)
+      if (groups[0] !== 'Anywhere on the Mac' || !groups.includes('General') || !groups.includes('Composer')) throw new Error(`shortcuts-desktop: groups ${groups.join(', ')}`)
+      if (await js<boolean>(`!!document.querySelector('.sc-chips')`)) throw new Error('shortcuts-desktop: place chips on the desktop side')
+      await js(`[...document.querySelectorAll('.sc-key--mod')].find((k) => k.textContent === 'shift').click()`)
+      await waitFor(`${keyTitled('shift+cmd+d')}?.textContent.includes('Toggle changes')`, 'the shift+cmd layer')
+      await js(`[...document.querySelectorAll('.sc-key--mod')].find((k) => k.textContent === 'shift').click()`)
+      await waitFor(`${keyTitled('cmd+b')}`, 'back on the cmd layer')
+      await shoot(theme, 'shortcuts-desktop')
+
+      // 2. Claude closed: written at once, tab indent kept, a snapshot, Undo back byte for byte
+      let snaps = await outsideSnaps()
+      await keycap('toggle_terminal_pane')
+      await press('KeyE', 'e', { meta: true })
+      await waitFor(`${row('toggle_terminal_pane')}?.querySelector('.sc-dot')`, 'Toggle terminal changed')
+      const text = await fsp.readFile(cfg(personal), 'utf8')
+      if ((await custom(personal))?.toggle_terminal_pane !== 'cmd+e' || !text.includes('\n\t"preferences"') || JSON.parse(text).preferences.menuBarEnabled !== false)
+        throw new Error(`shortcuts-desktop: the personal write is ${text}`)
+      if ((await outsideSnaps()) <= snaps) throw new Error('shortcuts-desktop: a write left no snapshot')
+      moved.push(`personal after move: ${JSON.stringify(await custom(personal))}`)
+      await undo()
+      await waitFor(`!${row('toggle_terminal_pane')}?.querySelector('.sc-dot')`, 'Toggle terminal back')
+      await same(personal, 'undo of a move')
+      await closeToasts()
+
+      // 3. Claude running: nothing written, the change waits and shows; written once that Claude is seen closed
+      await pickFolder('work')
+      await keycap('toggle_terminal_pane')
+      await press('KeyE', 'e', { meta: true })
+      await waitFor(`document.querySelector('.sc-pend')?.textContent.includes('1 change waits for Claude to close') && ${keyTitled('cmd+e')}?.classList.contains('sc-key--chg')`, 'the pending bar')
+      await same(work, 'a change while Claude runs')
+      await closeToasts()
+      await shoot(theme, 'shortcuts-desktop-pending')
+      snaps = await outsideSnaps()
+      await fsp.rm(running)
+      await reloadScreen()
+      await waitFor(`!document.querySelector('.sc-pend')`, 'the bar gone after Claude closed')
+      const w = await custom(work)
+      if (w?.toggle_terminal_pane !== 'cmd+e' || w?.toggle_side_chat !== null || w?.future_action !== 'ctrl+cmd+u') throw new Error(`shortcuts-desktop: the waiting write is ${JSON.stringify(w)}`)
+      const wrote = JSON.parse(await fsp.readFile(cfg(work), 'utf8')) as Record<string, unknown>
+      if (JSON.stringify(wrote.mcpServers) !== JSON.stringify(JSON.parse(before.get(work)!.toString()).mcpServers)) throw new Error('shortcuts-desktop: mcpServers changed')
+      moved.push(`work after Claude closed: ${JSON.stringify(w)}`)
+      const snap = (await listOutsideSnapshots()).slice(0, (await outsideSnaps()) - snaps).find((s) => s.files.includes('claude_desktop_config.json'))
+      if (!snap) throw new Error('shortcuts-desktop: the waiting write left no snapshot')
+      if ((await fsp.readFile(await snapshotFilePath(snap.id, 'claude_desktop_config.json'), 'utf8')).includes(DESKTOP_FAKE_SECRET)) throw new Error('shortcuts-desktop: the snapshot holds the token in full')
+      // 4. Back to default removes the entry; Turn off writes null; Discard drops what waits
+      await js(`${row('toggle_terminal_pane')}.querySelector('[aria-label="Back to default"]').click()`)
+      await waitFor(`!${row('toggle_terminal_pane')}?.querySelector('.sc-dot')`, 'Toggle terminal back to default')
+      if ('toggle_terminal_pane' in ((await custom(work)) ?? {})) throw new Error('shortcuts-desktop: Back to default left the entry')
+      await closeToasts()
+      await js(`${keyTitled('cmd+b')}.click()`)
+      await click('Turn off')
+      await waitFor(`${row('toggle_sidebar')}?.querySelector('.sc-nokey')`, 'Toggle sidebar off')
+      if ((await custom(work))?.toggle_sidebar !== null) throw new Error('shortcuts-desktop: Turn off did not write null')
+      await undo()
+      await waitFor(`!${row('toggle_sidebar')}?.querySelector('.sc-nokey')`, 'Toggle sidebar back')
+      await closeToasts()
+      await same(work, 'back to default and undo of turn off')
+      await fsp.writeFile(running, '')
+      await reloadScreen()
+      await js(`${keyTitled('cmd+b')}.click()`)
+      await click('Turn off')
+      await waitFor(`document.querySelector('.sc-pend')`, 'a change waiting')
+      await click('Discard')
+      await waitFor(`!document.querySelector('.sc-pend') && !${row('toggle_sidebar')}?.querySelector('.sc-nokey')`, 'Discard')
+      await closeToasts()
+      await same(work, 'Discard')
+
+      // 5. a taken key asks Replace or Cancel; keys Claude drops are refused with the reason
+      await fsp.rm(running)
+      await pickFolder('personal')
+      await keycap('toggle_terminal_pane')
+      await press('KeyB', 'b', { meta: true })
+      await waitFor(`${row('toggle_terminal_pane')}?.querySelector('.sc-notice')?.textContent.includes('Toggle sidebar') && ${keyTitled('cmd+b')}?.classList.contains('sc-key--conf')`, 'the Replace notice')
+      await same(personal, 'a clash before Replace')
+      await js(`document.querySelector('.sc-notice').scrollIntoView({ block: 'center' })`)
+      await shoot(theme, 'shortcuts-desktop-clash')
+      await click('Replace')
+      await waitFor(`!document.querySelector('.sc-notice') && ${row('toggle_terminal_pane')}?.querySelector('.sc-dot')`, 'the replace')
+      const rep = await custom(personal)
+      if (rep?.toggle_terminal_pane !== 'cmd+b' || rep?.toggle_sidebar !== null) throw new Error(`shortcuts-desktop: Replace wrote ${JSON.stringify(rep)}`)
+      await undo()
+      await waitFor(`!${row('toggle_terminal_pane')}?.querySelector('.sc-dot')`, 'undo of the replace')
+      await same(personal, 'undo of a replace')
+      await closeToasts()
+      await keycap('toggle_terminal_pane')
+      await press('KeyK', 'k', { alt: true })
+      await waitFor(`document.querySelector('.sc-notice')?.textContent.includes('Claude only takes keys with cmd or ctrl.')`, 'the refused key')
+      await js(`document.querySelector('.sc-notice').scrollIntoView({ block: 'center' })`)
+      await shoot(theme, 'shortcuts-desktop-refused')
+      await click('Pick another')
+      await press('KeyQ', 'q', { meta: true })
+      await waitFor(`document.querySelector('.sc-notice')?.textContent.includes('Quit. Claude does not let this key change.')`, 'the kept key')
+      await click('Pick another')
+      await click('Cancel')
+      await same(personal, 'refused keys')
+
+      // 8. Quick Entry and Voice
+      await keycap('quickEntryDictationShortcut')
+      await js(`[...${row('quickEntryDictationShortcut')}.querySelectorAll('button')].find((b) => b.textContent === 'caps').click()`)
+      await waitFor(`${row('quickEntryDictationShortcut')}?.querySelector('.sc-dot')`, 'Voice on caps')
+      if ((await prefOf(personal, 'quickEntryDictationShortcut')) !== 'capslock') throw new Error('shortcuts-desktop: Voice was not written')
+      await closeToasts()
+      await keycap('quickEntryShortcut')
+      await press('Space', ' ', { ctrl: true, shift: true })
+      await waitFor(`${row('quickEntryShortcut')}?.querySelector('.sc-dot')`, 'Quick Entry on a key')
+      if (JSON.stringify(await prefOf(personal, 'quickEntryShortcut')) !== JSON.stringify({ accelerator: 'Control+Shift+Space' })) throw new Error(`shortcuts-desktop: Quick Entry wrote ${JSON.stringify(await prefOf(personal, 'quickEntryShortcut'))}`)
+      moved.push(`personal Mac-wide: ${JSON.stringify({ quickEntryShortcut: await prefOf(personal, 'quickEntryShortcut'), quickEntryDictationShortcut: await prefOf(personal, 'quickEntryDictationShortcut') })}`)
+      await closeToasts()
+      await js(`${row('quickEntryShortcut')}.scrollIntoView({ block: 'center' })`)
+      await shoot(theme, 'shortcuts-desktop-macwide')
+      await click('Reset all 2')
+      await waitFor(`!${row('quickEntryShortcut')}?.querySelector('.sc-dot') && !${row('quickEntryDictationShortcut')}?.querySelector('.sc-dot')`, 'Mac-wide keys back')
+      await closeToasts()
+      await same(personal, 'Mac-wide keys reset')
+
+      // 7. read only, then broken
+      await pickFolder('Default')
+      await waitFor(`document.querySelector('.sc-insp')?.textContent.includes('Claude has custom keys off in this folder.') && !document.querySelector('.sc-grp .sc-keybtn[data-x], .sc-grp:not([aria-label="Anywhere on the Mac"]) .sc-keybtn')`, 'the read-only board')
+      await js(`window.scrollTo(0, 0)`)
+      await shoot(theme, 'shortcuts-desktop-readonly')
+      await pickFolder('personal')
+      await fsp.writeFile(cfg(personal), '{ "preferences": { broken')
+      await reloadScreen()
+      await waitFor(`[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Show in Finder')`, 'the broken state')
+      await shoot(theme, 'shortcuts-desktop-broken')
+      await fsp.writeFile(cfg(personal), before.get(personal) as Buffer)
+
+      // 6. one folder: no picker; none: no switch
+      const aside = path.join(os.homedir(), 'aside')
+      await fsp.mkdir(aside, { recursive: true })
+      await fsp.rename(cfg(personal), path.join(aside, 'personal.json'))
+      await fsp.rename(cfg(root), path.join(aside, 'root.json'))
+      try {
+        emit('system:navigate', { screen: 'today' })
+        await sleep(150)
+        await toDesktop()
+        await waitFor(`!document.querySelector('.sc-folder') && document.querySelector('.sc-grp')`, 'one folder, no picker')
+        await fsp.rename(cfg(work), path.join(aside, 'work.json'))
+        emit('system:navigate', { screen: 'today' })
+        await sleep(150)
+        emit('system:navigate', { screen: 'shortcuts' })
+        await waitFor(`document.querySelector('.sc-board') && !document.querySelector('[role=radiogroup][aria-label="App"]')`, 'no folder, no switch')
+      } finally {
+        for (const [d, n] of [[personal, 'personal'], [root, 'root'], [work, 'work']] as const) await fsp.rename(path.join(aside, `${n}.json`), cfg(d)).catch(() => undefined)
+        await fsp.rmdir(aside).catch(() => undefined)
+      }
+      console.log(`SHORTCUTS_DESKTOP ${theme} ${moved.join(' | ')}`)
+    } finally {
+      for (const [d, b] of before) await fsp.writeFile(cfg(d), b)
+      await fsp.writeFile(running, '')
+      await closeToasts().catch(() => undefined)
+      emit('system:navigate', { screen: 'today' })
+      await sleep(150)
+    }
+    for (const d of [root, personal, work]) await same(d, 'the end')
+  }
+
+  /**
    * The saved-rules check, on the fixture's projects (HOME/shop-api, whose settings.local.json git ignores, HOME/docs-site,
    * where it is tracked, and Team mode's acme-web): Permissions › Projects on "To check" with the six rules that hold an
    * invented secret, each covered (`permissions-projects`), "Runs any script" (`permissions-broad`), "All"
@@ -1658,6 +1888,9 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
       }
       if (opts.only.length === 0 || opts.only.includes('shortcuts')) {
         await shortcutsFlow(theme).catch(fail)
+      }
+      if (opts.only.length === 0 || opts.only.includes('shortcuts-desktop')) {
+        await shortcutsDesktopFlow(theme).catch(fail)
       }
       if (opts.only.length === 0 || opts.only.includes('saved-rules')) {
         await rulesFlow(theme).catch(fail)

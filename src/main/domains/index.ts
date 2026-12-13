@@ -33,6 +33,7 @@ import * as context from './context'
 import * as team from './team'
 import * as optimize from './optimize'
 import * as shortcuts from './shortcuts'
+import * as desktopShortcuts from './desktopShortcuts'
 
 /** Every domain. Do not edit when adding methods: just implement them in `domains/<name>.ts`. */
 export const domainModules: Record<DomainName, DomainModule> = {
@@ -65,7 +66,8 @@ export const domainModules: Record<DomainName, DomainModule> = {
   context,
   team,
   optimize,
-  shortcuts
+  shortcuts,
+  desktopShortcuts
 }
 
 export function registerAll(ipcMain: IpcMain): void {

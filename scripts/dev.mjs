@@ -14,6 +14,8 @@ if (!process.env.CLAUDE_CONFIG_DIR) {
   if (!fs.existsSync(fixture)) spawnSync(process.execPath, ['--experimental-strip-types', '--disable-warning=ExperimentalWarning', '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', path.join(root, 'scripts', 'make-fixture.mjs')], { stdio: 'inherit' })
   process.env.CLAUDE_CONFIG_DIR = fixture
 }
+// Shortcuts › Desktop app reads the fixture's pretend Claude folders, never the real ones (unless set)
+if (!process.env.CLAUDOCK_CLAUDE_DATA_DIR) process.env.CLAUDOCK_CLAUDE_DATA_DIR = path.join(root, '.fixture', 'claude-desktop')
 console.log(`config dir: ${process.env.CLAUDE_CONFIG_DIR}`)
 const env = { ...process.env }
 delete env.ELECTRON_RUN_AS_NODE

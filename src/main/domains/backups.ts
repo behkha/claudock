@@ -2,9 +2,11 @@ import type { IpcMain } from 'electron'
 import fsp from 'node:fs/promises'
 import path from 'node:path'
 import type { BackupsApi, BackupsList, FileCompare, LooseBackup } from '@shared/api/backups'
+import { DESKTOP_CONFIG_FILE } from '@shared/api/desktopShortcuts'
 import type { SnapshotInfo } from '@shared/types'
 import { exists, invalidateSizes, stat } from '../fsx'
 import { defineDomain } from '../ipcx'
+import { restoreDesktopConfig } from './desktopShortcuts'
 import { restoreRuleFile } from './permissions'
 import { GLOBAL_STATE_REL, assertWritable, configDir, globalStateFile, isSecret, isSecretReal, resolveInside } from '../paths'
 import { coverRuleFile } from '../permissions/ruleFile'
@@ -277,7 +279,13 @@ const impl: BackupsApi = {
     const snap = snaps.find((s) => s.id === id)
     if (!snap || !snap.files.includes(rel)) throw new Error('That file is not in this snapshot')
     // a project's rule file goes back where it came from, through the guarded writer (which snapshots the current one first)
-    if (snap.outside) return restoreRuleFile(snap.outside, rel, await readSnapshotText(id, rel), `Restore of ${rel} in ${snap.outside} from snapshot ${id}`)
+    if (snap.outside) {
+      const text = await readSnapshotText(id, rel)
+      const reason = `Restore of ${rel} in ${snap.outside} from snapshot ${id}`
+      // a Claude desktop folder's settings file (Shortcuts › Desktop app): only while that Claude is closed
+      const desktop = rel === DESKTOP_CONFIG_FILE ? await restoreDesktopConfig(snap.outside, text, reason) : null
+      return desktop ?? restoreRuleFile(snap.outside, rel, text, reason)
+    }
     assertWritable()
     if (rel === GLOBAL_STATE_REL) {
       const text = await readSnapshotText(id, rel)

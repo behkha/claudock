@@ -374,3 +374,55 @@
   display: flex;
   gap: 8px;
 }
+
+/* the title row's app switch and Claude folder (Desktop app) */
+.sc .page__titlerow {
+  flex-wrap: wrap;
+}
+.sc-folder .field__control--select {
+  height: 28px;
+  border-radius: 14px;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+  background: transparent;
+}
+
+/* Desktop app: the list in groups, and the bar of changes that wait for Claude to close */
+.sc-grp > header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 12px 8px;
+}
+.sc-grp > header h3 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 17px;
+  margin: 0;
+}
+.sc-grp > header span {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+}
+.sc-pend {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px 8px 12px;
+  border-radius: 10px;
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+  font-size: var(--fs-small);
+  z-index: 3;
+}
+.sc-pend__sp {
+  flex: 1;
+}
+.sc-pend .btn {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}

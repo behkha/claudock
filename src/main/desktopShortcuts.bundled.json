@@ -1,0 +1,1405 @@
+{
+  "format": 1,
+  "builtAt": "2026-12-13T15:59:05.161Z",
+  "appVersion": "18.35363.0",
+  "groups": [
+    "General",
+    "Sessions",
+    "Split view",
+    "Changes and files",
+    "Browser",
+    "Terminal",
+    "Panes",
+    "Composer",
+    "In projects",
+    "Outside Code"
+  ],
+  "actions": [
+    {
+      "id": "command_palette",
+      "name": "Search or start a session",
+      "group": "General",
+      "mac": [
+        "cmd+k"
+      ],
+      "other": [
+        "ctrl+k"
+      ],
+      "editable": true
+    },
+    {
+      "id": "search_palette",
+      "name": "Search",
+      "group": "General",
+      "mac": [
+        "shift+cmd+k"
+      ],
+      "other": [
+        "ctrl+shift+k"
+      ],
+      "editable": true
+    },
+    {
+      "id": "switch_recents",
+      "name": "Switch between recents",
+      "group": "General",
+      "mac": [
+        "ctrl+tab",
+        "ctrl+shift+tab",
+        "ctrl+q"
+      ],
+      "other": [
+        "ctrl+tab",
+        "ctrl+shift+tab",
+        "ctrl+q"
+      ],
+      "editable": false
+    },
+    {
+      "id": "toggle_sidebar",
+      "name": "Toggle sidebar",
+      "group": "General",
+      "mac": [
+        "cmd+b"
+      ],
+      "other": [
+        "cmd+b"
+      ],
+      "editable": true
+    },
+    {
+      "id": "shortcuts_modal",
+      "name": "Keyboard shortcuts",
+      "group": "General",
+      "mac": [
+        "cmd+/"
+      ],
+      "other": [
+        "ctrl+/"
+      ],
+      "editable": true
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "group": "General",
+      "mac": [
+        "cmd+,",
+        "shift+cmd+,"
+      ],
+      "other": [
+        "cmd+,"
+      ],
+      "editable": true
+    },
+    {
+      "id": "focus_next_region",
+      "name": "Focus next page area",
+      "group": "General",
+      "mac": [
+        "f6"
+      ],
+      "other": [
+        "f6",
+        "ctrl+f6"
+      ],
+      "editable": false
+    },
+    {
+      "id": "focus_previous_region",
+      "name": "Focus previous page area",
+      "group": "General",
+      "mac": [
+        "shift+f6"
+      ],
+      "other": [
+        "shift+f6",
+        "ctrl+shift+f6"
+      ],
+      "editable": false
+    },
+    {
+      "id": "close",
+      "name": "Close tab, pane, or session",
+      "group": "General",
+      "mac": [
+        "cmd+w"
+      ],
+      "other": [
+        "cmd+w"
+      ],
+      "editable": true
+    },
+    {
+      "id": "close_window",
+      "name": "Close window",
+      "group": "General",
+      "mac": [
+        "shift+cmd+w"
+      ],
+      "other": [
+        "shift+cmd+w"
+      ],
+      "editable": true
+    },
+    {
+      "id": "back",
+      "name": "Back",
+      "group": "General",
+      "mac": [
+        "cmd+["
+      ],
+      "other": [
+        "alt+left"
+      ],
+      "editable": true
+    },
+    {
+      "id": "forward",
+      "name": "Forward",
+      "group": "General",
+      "mac": [
+        "cmd+]"
+      ],
+      "other": [
+        "alt+right"
+      ],
+      "editable": true
+    },
+    {
+      "id": "chorus_surface_next",
+      "name": "Next sidebar tab",
+      "group": "General",
+      "mac": [
+        "alt+cmd+right"
+      ],
+      "other": [
+        "ctrl+alt+right"
+      ],
+      "editable": false
+    },
+    {
+      "id": "chorus_surface_prev",
+      "name": "Previous sidebar tab",
+      "group": "General",
+      "mac": [
+        "alt+cmd+left"
+      ],
+      "other": [
+        "ctrl+alt+left"
+      ],
+      "editable": false
+    },
+    {
+      "id": "find",
+      "name": "Find",
+      "group": "General",
+      "mac": [
+        "cmd+f"
+      ],
+      "other": [
+        "cmd+f"
+      ],
+      "editable": true
+    },
+    {
+      "id": "find_next",
+      "name": "Find next",
+      "group": "General",
+      "mac": [
+        "cmd+g"
+      ],
+      "other": [
+        "cmd+g",
+        "f3"
+      ],
+      "editable": true
+    },
+    {
+      "id": "find_previous",
+      "name": "Find previous",
+      "group": "General",
+      "mac": [
+        "shift+cmd+g"
+      ],
+      "other": [
+        "shift+cmd+g",
+        "shift+f3"
+      ],
+      "editable": true
+    },
+    {
+      "id": "cai_rosy_feather_toggle",
+      "name": "Toggle side panel",
+      "group": "General",
+      "mac": [
+        "cmd+."
+      ],
+      "other": [
+        "ctrl+."
+      ],
+      "editable": true
+    },
+    {
+      "id": "switch_organization",
+      "name": "Switch organization",
+      "group": "General",
+      "mac": [
+        "ctrl+cmd+s"
+      ],
+      "other": [
+        "ctrl+alt+s"
+      ],
+      "editable": true
+    },
+    {
+      "id": "open_file",
+      "name": "Open file",
+      "group": "General",
+      "mac": [
+        "cmd+o"
+      ],
+      "other": [
+        "ctrl+alt+shift+o"
+      ],
+      "editable": true
+    },
+    {
+      "id": "open_folder",
+      "name": "Open folder",
+      "group": "General",
+      "mac": [
+        "shift+cmd+o"
+      ],
+      "other": [
+        "shift+cmd+o"
+      ],
+      "editable": true
+    },
+    {
+      "id": "zoom",
+      "name": "Zoom in or out",
+      "group": "General",
+      "mac": [
+        "cmd+plus",
+        "cmd+-"
+      ],
+      "other": [
+        "cmd+plus",
+        "cmd+-"
+      ],
+      "editable": false
+    },
+    {
+      "id": "zoom_reset",
+      "name": "Reset zoom",
+      "group": "General",
+      "mac": [
+        "cmd+0"
+      ],
+      "other": [
+        "cmd+0"
+      ],
+      "editable": false
+    },
+    {
+      "id": "full_screen",
+      "name": "Full screen",
+      "group": "General",
+      "mac": [
+        "ctrl+cmd+f"
+      ],
+      "other": [
+        "f11"
+      ],
+      "editable": false
+    },
+    {
+      "id": "new_session",
+      "name": "New session",
+      "group": "Sessions",
+      "mac": [
+        "cmd+n"
+      ],
+      "other": [
+        "cmd+n"
+      ],
+      "editable": true
+    },
+    {
+      "id": "new_code_session_from_current",
+      "name": "New session with current settings",
+      "group": "Sessions",
+      "mac": [
+        "shift+cmd+n"
+      ],
+      "other": [
+        "ctrl+shift+n"
+      ],
+      "editable": true
+    },
+    {
+      "id": "selectEnvironment",
+      "name": "Select environment",
+      "group": "Sessions",
+      "mac": [
+        "alt+cmd+1…9"
+      ],
+      "other": [
+        "alt+1…9"
+      ],
+      "editable": true
+    },
+    {
+      "id": "newPreset",
+      "name": "New environment",
+      "group": "Sessions",
+      "mac": [
+        "alt+cmd+0"
+      ],
+      "other": [
+        "alt+0"
+      ],
+      "editable": true
+    },
+    {
+      "id": "reopenClosed",
+      "name": "Reopen closed session",
+      "group": "Sessions",
+      "mac": [
+        "shift+cmd+t"
+      ],
+      "other": [
+        "ctrl+shift+t"
+      ],
+      "editable": true
+    },
+    {
+      "id": "next_session",
+      "name": "Next session",
+      "group": "Sessions",
+      "mac": [
+        "shift+cmd+]"
+      ],
+      "other": [
+        "shift+cmd+]"
+      ],
+      "editable": true
+    },
+    {
+      "id": "previous_session",
+      "name": "Previous session",
+      "group": "Sessions",
+      "mac": [
+        "shift+cmd+["
+      ],
+      "other": [
+        "shift+cmd+["
+      ],
+      "editable": true
+    },
+    {
+      "id": "cai_shiny_book_go",
+      "name": "Next waiting session",
+      "group": "Sessions",
+      "mac": [
+        "shift+cmd+j"
+      ],
+      "other": [
+        "ctrl+shift+j"
+      ],
+      "editable": true
+    },
+    {
+      "id": "jump_session",
+      "name": "Jump to session",
+      "group": "Sessions",
+      "mac": [
+        "cmd+1…9",
+        "ctrl+shift+1…9"
+      ],
+      "other": [
+        "cmd+1…9",
+        "ctrl+shift+1…9"
+      ],
+      "editable": true
+    },
+    {
+      "id": "pin_code_session",
+      "name": "Pin / unpin session",
+      "group": "Sessions",
+      "mac": [
+        "alt+cmd+p"
+      ],
+      "other": [
+        "ctrl+alt+p"
+      ],
+      "editable": true
+    },
+    {
+      "id": "rename_code_session",
+      "name": "Rename session",
+      "group": "Sessions",
+      "mac": [
+        "alt+cmd+r"
+      ],
+      "other": [
+        "ctrl+alt+r"
+      ],
+      "editable": true
+    },
+    {
+      "id": "archive_code_session_chord",
+      "name": "Archive session",
+      "group": "Sessions",
+      "mac": [
+        "alt+cmd+a"
+      ],
+      "other": [
+        "ctrl+alt+a"
+      ],
+      "editable": true
+    },
+    {
+      "id": "toggle_read_code_session",
+      "name": "Mark session as read/unread",
+      "group": "Sessions",
+      "mac": [
+        "alt+cmd+u"
+      ],
+      "other": [
+        "ctrl+alt+u"
+      ],
+      "editable": true
+    },
+    {
+      "id": "copy_code_session_link",
+      "name": "Copy session link",
+      "group": "Sessions",
+      "mac": [
+        "cmd+l",
+        "alt+cmd+l"
+      ],
+      "other": [
+        "ctrl+l",
+        "ctrl+alt+l"
+      ],
+      "editable": true
+    },
+    {
+      "id": "open_code_session_pr",
+      "name": "Open session PR",
+      "group": "Sessions",
+      "mac": [
+        "alt+cmd+g"
+      ],
+      "other": [
+        "ctrl+alt+g"
+      ],
+      "editable": true
+    },
+    {
+      "id": "fork_code_session",
+      "name": "Fork session",
+      "group": "Sessions",
+      "mac": [
+        "alt+cmd+o"
+      ],
+      "other": [
+        "ctrl+alt+o"
+      ],
+      "editable": true
+    },
+    {
+      "id": "jump_prev_prompt",
+      "name": "Jump to previous prompt",
+      "group": "Sessions",
+      "mac": [
+        "alt+cmd+up"
+      ],
+      "other": [
+        "alt+up"
+      ],
+      "editable": true
+    },
+    {
+      "id": "jump_next_prompt",
+      "name": "Jump to next prompt",
+      "group": "Sessions",
+      "mac": [
+        "alt+cmd+down"
+      ],
+      "other": [
+        "alt+down"
+      ],
+      "editable": true
+    },
+    {
+      "id": "cycleTranscriptMode",
+      "name": "Transcript view",
+      "group": "Sessions",
+      "mac": [
+        "ctrl+o"
+      ],
+      "other": [
+        "ctrl+o"
+      ],
+      "editable": true
+    },
+    {
+      "id": "scroll_top",
+      "name": "Scroll to top",
+      "group": "Sessions",
+      "mac": [
+        "cmd+up"
+      ],
+      "other": [
+        "ctrl+up"
+      ],
+      "editable": false
+    },
+    {
+      "id": "scroll_bottom",
+      "name": "Scroll to bottom",
+      "group": "Sessions",
+      "mac": [
+        "cmd+down"
+      ],
+      "other": [
+        "ctrl+down"
+      ],
+      "editable": false
+    },
+    {
+      "id": "backgroundTasks",
+      "name": "Move running tasks to the background",
+      "group": "Sessions",
+      "mac": [
+        "ctrl+b"
+      ],
+      "other": [
+        "ctrl+b"
+      ],
+      "editable": true
+    },
+    {
+      "id": "stop",
+      "name": "Stop Claude’s response",
+      "group": "Sessions",
+      "mac": [
+        "esc"
+      ],
+      "other": [
+        "esc"
+      ],
+      "editable": true
+    },
+    {
+      "id": "rewind",
+      "name": "Rewind the session to an earlier message",
+      "group": "Sessions",
+      "mac": [
+        "esc esc"
+      ],
+      "other": [
+        "esc esc"
+      ],
+      "editable": true
+    },
+    {
+      "id": "split_click",
+      "name": "Open session in split view",
+      "group": "Split view",
+      "mac": [
+        "alt+click"
+      ],
+      "other": [
+        "alt+click"
+      ],
+      "editable": false
+    },
+    {
+      "id": "new_session_pane_right",
+      "name": "New session on the right",
+      "group": "Split view",
+      "mac": [
+        "ctrl+cmd+\\"
+      ],
+      "other": [
+        "ctrl+alt+\\"
+      ],
+      "editable": true
+    },
+    {
+      "id": "new_session_pane_below",
+      "name": "New session below",
+      "group": "Split view",
+      "mac": [
+        "ctrl+cmd+-"
+      ],
+      "other": [
+        "ctrl+alt+-"
+      ],
+      "editable": true
+    },
+    {
+      "id": "focus_next_pane",
+      "name": "Focus next split view",
+      "group": "Split view",
+      "mac": [
+        "ctrl+]"
+      ],
+      "other": [
+        "ctrl+]"
+      ],
+      "editable": true
+    },
+    {
+      "id": "focus_previous_pane",
+      "name": "Focus previous split view",
+      "group": "Split view",
+      "mac": [
+        "ctrl+["
+      ],
+      "other": [
+        "ctrl+["
+      ],
+      "editable": true
+    },
+    {
+      "id": "focus_split",
+      "name": "Focus split view by direction",
+      "group": "Split view",
+      "mac": [
+        "ctrl+cmd+up",
+        "ctrl+cmd+down",
+        "ctrl+cmd+left",
+        "ctrl+cmd+right"
+      ],
+      "other": [
+        "ctrl+alt+up",
+        "ctrl+alt+down",
+        "ctrl+alt+left",
+        "ctrl+alt+right"
+      ],
+      "editable": false
+    },
+    {
+      "id": "close_split",
+      "name": "Close split",
+      "group": "Split view",
+      "mac": [
+        "ctrl+cmd+w"
+      ],
+      "other": [
+        "ctrl+alt+w"
+      ],
+      "editable": true
+    },
+    {
+      "id": "toggle_diff_pane",
+      "name": "Toggle changes",
+      "group": "Changes and files",
+      "mac": [
+        "shift+cmd+d"
+      ],
+      "other": [
+        "ctrl+shift+d"
+      ],
+      "editable": true
+    },
+    {
+      "id": "toggle_files_pane",
+      "name": "Toggle files",
+      "group": "Changes and files",
+      "mac": [
+        "shift+cmd+f"
+      ],
+      "other": [
+        "ctrl+shift+f"
+      ],
+      "editable": true
+    },
+    {
+      "id": "toggleDiffFileList",
+      "name": "Toggle file list in changes or files",
+      "group": "Changes and files",
+      "mac": [
+        "shift+cmd+y"
+      ],
+      "other": [
+        "ctrl+shift+y"
+      ],
+      "editable": true
+    },
+    {
+      "id": "goToDiffFile",
+      "name": "Go to file in changes or files",
+      "group": "Changes and files",
+      "mac": [
+        "cmd+p"
+      ],
+      "other": [
+        "ctrl+p"
+      ],
+      "editable": true
+    },
+    {
+      "id": "nextDiffChange",
+      "name": "Next change",
+      "group": "Changes and files",
+      "mac": [
+        "alt+f5",
+        "f7"
+      ],
+      "other": [
+        "alt+f5",
+        "f7"
+      ],
+      "editable": true
+    },
+    {
+      "id": "prevDiffChange",
+      "name": "Previous change",
+      "group": "Changes and files",
+      "mac": [
+        "alt+shift+f5",
+        "shift+f7"
+      ],
+      "other": [
+        "alt+shift+f5",
+        "shift+f7"
+      ],
+      "editable": true
+    },
+    {
+      "id": "nextPrComment",
+      "name": "Next unresolved comment",
+      "group": "Changes and files",
+      "mac": [
+        "alt+f9"
+      ],
+      "other": [
+        "alt+f9"
+      ],
+      "editable": true
+    },
+    {
+      "id": "prevPrComment",
+      "name": "Previous unresolved comment",
+      "group": "Changes and files",
+      "mac": [
+        "alt+shift+f9"
+      ],
+      "other": [
+        "alt+shift+f9"
+      ],
+      "editable": true
+    },
+    {
+      "id": "saveFile",
+      "name": "Save file",
+      "group": "Changes and files",
+      "mac": [
+        "cmd+s"
+      ],
+      "other": [
+        "ctrl+s"
+      ],
+      "editable": false
+    },
+    {
+      "id": "toggle_preview_pane",
+      "name": "Toggle browser",
+      "group": "Browser",
+      "mac": [
+        "shift+cmd+b",
+        "shift+cmd+p"
+      ],
+      "other": [
+        "ctrl+shift+b",
+        "ctrl+shift+p"
+      ],
+      "editable": true
+    },
+    {
+      "id": "newPreviewTab",
+      "name": "New browser tab",
+      "group": "Browser",
+      "mac": [
+        "cmd+t"
+      ],
+      "other": [
+        "ctrl+t"
+      ],
+      "editable": true
+    },
+    {
+      "id": "next_browser_tab",
+      "name": "Next browser tab",
+      "group": "Browser",
+      "mac": [
+        "ctrl+tab"
+      ],
+      "other": [
+        "ctrl+tab"
+      ],
+      "editable": false
+    },
+    {
+      "id": "previous_browser_tab",
+      "name": "Previous browser tab",
+      "group": "Browser",
+      "mac": [
+        "ctrl+shift+tab"
+      ],
+      "other": [
+        "ctrl+shift+tab"
+      ],
+      "editable": false
+    },
+    {
+      "id": "jump_browser_tab",
+      "name": "Jump to browser tab",
+      "group": "Browser",
+      "mac": [
+        "cmd+1…9"
+      ],
+      "other": [
+        "cmd+1…9"
+      ],
+      "editable": false
+    },
+    {
+      "id": "address_bar",
+      "name": "Focus address bar in browser",
+      "group": "Browser",
+      "mac": [
+        "cmd+l"
+      ],
+      "other": [
+        "cmd+l"
+      ],
+      "editable": true
+    },
+    {
+      "id": "reload",
+      "name": "Reload page in browser",
+      "group": "Browser",
+      "mac": [
+        "cmd+r"
+      ],
+      "other": [
+        "f5"
+      ],
+      "editable": false
+    },
+    {
+      "id": "toggleSelectionMode",
+      "name": "Select element in browser",
+      "group": "Browser",
+      "mac": [
+        "shift+cmd+s"
+      ],
+      "other": [
+        "ctrl+shift+s"
+      ],
+      "editable": true
+    },
+    {
+      "id": "toggleSketchMode",
+      "name": "Annotate page in browser",
+      "group": "Browser",
+      "mac": [
+        "shift+cmd+x"
+      ],
+      "other": [
+        "ctrl+shift+x"
+      ],
+      "editable": true
+    },
+    {
+      "id": "toggle_terminal_pane",
+      "name": "Toggle terminal",
+      "group": "Terminal",
+      "mac": [
+        "cmd+j",
+        "ctrl+`"
+      ],
+      "other": [
+        "ctrl+`"
+      ],
+      "editable": true
+    },
+    {
+      "id": "newTerminal",
+      "name": "New terminal",
+      "group": "Terminal",
+      "mac": [
+        "ctrl+shift+`"
+      ],
+      "other": [
+        "ctrl+shift+`"
+      ],
+      "editable": true
+    },
+    {
+      "id": "nextTerminal",
+      "name": "Next terminal",
+      "group": "Terminal",
+      "mac": [
+        "ctrl+shift+]"
+      ],
+      "other": [
+        "ctrl+pagedown"
+      ],
+      "editable": true
+    },
+    {
+      "id": "prevTerminal",
+      "name": "Previous terminal",
+      "group": "Terminal",
+      "mac": [
+        "ctrl+shift+["
+      ],
+      "other": [
+        "ctrl+pageup"
+      ],
+      "editable": true
+    },
+    {
+      "id": "terminal_next_command",
+      "name": "Scroll to next command in terminal",
+      "group": "Terminal",
+      "mac": [
+        "cmd+down"
+      ],
+      "other": [
+        "cmd+down"
+      ],
+      "editable": true
+    },
+    {
+      "id": "terminal_previous_command",
+      "name": "Scroll to previous command in terminal",
+      "group": "Terminal",
+      "mac": [
+        "cmd+up"
+      ],
+      "other": [
+        "cmd+up"
+      ],
+      "editable": true
+    },
+    {
+      "id": "terminal_scroll",
+      "name": "Scroll the terminal",
+      "group": "Terminal",
+      "mac": [
+        "alt+cmd+pageup",
+        "alt+cmd+pagedown"
+      ],
+      "other": [
+        "alt+cmd+pageup",
+        "alt+cmd+pagedown"
+      ],
+      "editable": false
+    },
+    {
+      "id": "close_side_pane",
+      "name": "Close pane",
+      "group": "Panes",
+      "mac": [
+        "cmd+\\"
+      ],
+      "other": [
+        "ctrl+\\"
+      ],
+      "editable": true
+    },
+    {
+      "id": "expand_side_pane",
+      "name": "Expand or collapse pane",
+      "group": "Panes",
+      "mac": [
+        "shift+cmd+\\"
+      ],
+      "other": [
+        "ctrl+shift+\\"
+      ],
+      "editable": true
+    },
+    {
+      "id": "toggle_side_chat",
+      "name": "Toggle side chat",
+      "group": "Panes",
+      "mac": [
+        "cmd+;"
+      ],
+      "other": [
+        "ctrl+;"
+      ],
+      "editable": true
+    },
+    {
+      "id": "toggleSessionRail",
+      "name": "Toggle session rail",
+      "group": "Panes",
+      "mac": [
+        "shift+cmd+a"
+      ],
+      "other": [
+        "ctrl+shift+a"
+      ],
+      "editable": true
+    },
+    {
+      "id": "attachTerminalOutput",
+      "name": "Attach selection as context",
+      "group": "Panes",
+      "mac": [
+        "shift+cmd+l"
+      ],
+      "other": [
+        "ctrl+shift+l"
+      ],
+      "editable": false
+    },
+    {
+      "id": "cai_dreamy_mountain_bar_toggle",
+      "name": "Side pane",
+      "group": "Panes",
+      "mac": [
+        "alt+cmd+."
+      ],
+      "other": [
+        "ctrl+alt+h"
+      ],
+      "editable": false
+    },
+    {
+      "id": "sketchUndo",
+      "name": "Undo annotation",
+      "group": "Panes",
+      "mac": [
+        "cmd+z"
+      ],
+      "other": [
+        "ctrl+z"
+      ],
+      "editable": false
+    },
+    {
+      "id": "sketchRedo",
+      "name": "Redo annotation",
+      "group": "Panes",
+      "mac": [
+        "shift+cmd+z"
+      ],
+      "other": [
+        "ctrl+shift+z",
+        "ctrl+y"
+      ],
+      "editable": false
+    },
+    {
+      "id": "send",
+      "name": "Enter starts a new line",
+      "group": "Composer",
+      "mac": [
+        "enter"
+      ],
+      "other": [
+        "enter"
+      ],
+      "editable": true
+    },
+    {
+      "id": "focusMessageBox",
+      "name": "Focus message box",
+      "group": "Composer",
+      "mac": [
+        "shift+cmd+h"
+      ],
+      "other": [
+        "ctrl+shift+h"
+      ],
+      "editable": true
+    },
+    {
+      "id": "openModeMenu",
+      "name": "Open mode menu",
+      "group": "Composer",
+      "mac": [
+        "shift+cmd+m",
+        "alt+cmd+m"
+      ],
+      "other": [
+        "ctrl+shift+m",
+        "ctrl+alt+m"
+      ],
+      "editable": true
+    },
+    {
+      "id": "openModelMenu",
+      "name": "Open model menu",
+      "group": "Composer",
+      "mac": [
+        "shift+cmd+i"
+      ],
+      "other": [
+        "ctrl+shift+i"
+      ],
+      "editable": true
+    },
+    {
+      "id": "openEffortMenu",
+      "name": "Open effort selector",
+      "group": "Composer",
+      "mac": [
+        "shift+cmd+e"
+      ],
+      "other": [
+        "ctrl+shift+e"
+      ],
+      "editable": true
+    },
+    {
+      "id": "toggleFastMode",
+      "name": "Toggle fast mode",
+      "group": "Composer",
+      "mac": [
+        "alt+cmd+f"
+      ],
+      "other": [
+        "ctrl+alt+f"
+      ],
+      "editable": true
+    },
+    {
+      "id": "menu_item",
+      "name": "Select menu item",
+      "group": "Composer",
+      "mac": [
+        "1…9"
+      ],
+      "other": [
+        "1…9"
+      ],
+      "editable": false
+    },
+    {
+      "id": "file_upload",
+      "name": "Add files or photos",
+      "group": "Composer",
+      "mac": [
+        "cmd+u"
+      ],
+      "other": [
+        "ctrl+u"
+      ],
+      "editable": true
+    },
+    {
+      "id": "toggle_dictation",
+      "name": "Toggle dictation",
+      "group": "Composer",
+      "mac": [
+        "cmd+d"
+      ],
+      "other": [
+        "ctrl+d"
+      ],
+      "editable": false
+    },
+    {
+      "id": "reuse",
+      "name": "Reuse an earlier prompt",
+      "group": "Composer",
+      "mac": [
+        "up",
+        "down"
+      ],
+      "other": [
+        "up",
+        "down"
+      ],
+      "editable": false
+    },
+    {
+      "id": "search_prompts",
+      "name": "Search earlier prompts",
+      "group": "Composer",
+      "mac": [
+        "ctrl+r"
+      ],
+      "other": [
+        "ctrl+r"
+      ],
+      "editable": true
+    },
+    {
+      "id": "queue",
+      "name": "Queue for later (while Claude is working)",
+      "group": "Composer",
+      "mac": [
+        "cmd+enter"
+      ],
+      "other": [
+        "cmd+enter"
+      ],
+      "editable": true
+    },
+    {
+      "id": "fork_send",
+      "name": "Send in a forked session (local sessions)",
+      "group": "Composer",
+      "mac": [
+        "alt+cmd+enter"
+      ],
+      "other": [
+        "alt+cmd+enter"
+      ],
+      "editable": true
+    },
+    {
+      "id": "amber_tributary_lantern_overview_toggle",
+      "name": "Overview",
+      "group": "In projects",
+      "mac": [
+        "alt+cmd+k"
+      ],
+      "other": [
+        "ctrl+alt+n"
+      ],
+      "editable": true
+    },
+    {
+      "id": "quick_chat",
+      "name": "Quick chat",
+      "group": "Outside Code",
+      "mac": [
+        "ctrl+cmd+k"
+      ],
+      "other": [
+        "ctrl+alt+k"
+      ],
+      "editable": true
+    },
+    {
+      "id": "incognito",
+      "name": "Incognito chat",
+      "group": "Outside Code",
+      "mac": [
+        "shift+cmd+i"
+      ],
+      "other": [
+        "ctrl+shift+i"
+      ],
+      "editable": true
+    },
+    {
+      "id": "new_incognito_chat",
+      "name": "New incognito chat",
+      "group": "Outside Code",
+      "mac": [
+        "shift+cmd+n"
+      ],
+      "other": [
+        "ctrl+shift+n"
+      ],
+      "editable": true
+    },
+    {
+      "id": "extended_thinking",
+      "name": "Toggle thinking",
+      "group": "Outside Code",
+      "mac": [
+        "shift+cmd+e"
+      ],
+      "other": [
+        "ctrl+shift+e"
+      ],
+      "editable": true
+    },
+    {
+      "id": "model_selector",
+      "name": "Open model menu",
+      "group": "Outside Code",
+      "mac": [
+        "shift+cmd+."
+      ],
+      "other": [
+        "ctrl+shift+.",
+        "ctrl+shift+>"
+      ],
+      "editable": true
+    },
+    {
+      "id": "cowork_browser",
+      "name": "Toggle browser outside Code",
+      "group": "Outside Code",
+      "mac": [
+        "shift+cmd+b"
+      ],
+      "other": [
+        "shift+cmd+b"
+      ],
+      "editable": false
+    }
+  ],
+  "reserved": [
+    "cmd+q",
+    "alt+cmd+q",
+    "alt+shift+cmd+q",
+    "shift+cmd+q",
+    "ctrl+cmd+q",
+    "cmd+w",
+    "alt+cmd+w",
+    "shift+cmd+w",
+    "alt+shift+cmd+w",
+    "cmd+h",
+    "alt+cmd+h",
+    "cmd+m",
+    "alt+cmd+m",
+    "cmd+`",
+    "shift+cmd+`",
+    "shift+cmd+/",
+    "cmd+r",
+    "cmd+-",
+    "cmd+=",
+    "shift+cmd+=",
+    "ctrl+cmd+f",
+    "alt+cmd+i",
+    "cmd+a",
+    "cmd+c",
+    "cmd+v",
+    "cmd+x",
+    "cmd+z",
+    "shift+cmd+z",
+    "shift+cmd+v",
+    "alt+shift+cmd+v",
+    "cmd+up",
+    "cmd+down",
+    "cmd+left",
+    "cmd+right",
+    "ctrl+a",
+    "ctrl+c",
+    "ctrl+d",
+    "ctrl+e",
+    "ctrl+k",
+    "ctrl+z",
+    "ctrl+up",
+    "ctrl+down",
+    "ctrl+left",
+    "ctrl+right",
+    "shift+cmd+3",
+    "shift+cmd+4",
+    "shift+cmd+5",
+    "ctrl+shift+cmd+3",
+    "ctrl+shift+cmd+4",
+    "alt+cmd+8",
+    "alt+cmd+-",
+    "alt+cmd+="
+  ]
+}

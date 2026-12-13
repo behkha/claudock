@@ -1,8 +1,7 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ExternalLink, Plus, RotateCcw } from 'lucide-react'
 import {
   KEYBINDINGS_FILE,
-  KEY_NAMES,
   actionLabel,
   actionsOf,
   changedCount,
@@ -22,21 +21,24 @@ import {
   type ShortcutsResult,
   type ShortcutsState
 } from '@shared/api/keybindings'
-import { Badge, Button, Chip, EmptyState, Kbd, PageLayout, Select, Spinner, useToast } from '@/components'
+import { Badge, Button, Chip, EmptyState, PageLayout, Segmented, Select, Spinner, useToast } from '@/components'
 import { api, useApi } from '@/lib/api'
 import { cx } from '@/lib/cx'
 import type { ScreenProps } from '@/lib/nav'
 import { errorMessage } from '../_ext/ui'
+import DesktopSide from './Desktop'
+import { BoardRows, Keys, MODS, TypedSlot, useRecorderKeys, type KeyFace, type Mods } from './parts'
 import './shortcuts.css'
 
 /**
- * Shortcuts: every Claude Code keyboard shortcut, one context ("place") at a time, on a drawn keyboard. Modifier keys
+ * Shortcuts: a switch in the title row picks the app, Claude Code in a terminal or the Claude desktop app (./Desktop.tsx;
+ * shown when a Claude data folder exists). Both use the same board, recorder, rows and toast (./parts.tsx).
+ *
+ * Terminal: every Claude Code keyboard shortcut, one context ("place") at a time, on a drawn keyboard. Modifier keys
  * are toggles that also follow the modifiers held down; each key shows what it runs here, everywhere (Global), that it
  * starts chords (click to walk in), that Claude Code fixes it, or that it is free. The place's actions are listed below.
  * Every kept change is written at once (main: domains/shortcuts.ts), with Undo and a snapshot in Backups.
  */
-
-type Mods = Partial<Record<'ctrl' | 'alt' | 'shift' | 'cmd', boolean>>
 
 interface Rec {
   c: string
@@ -50,77 +52,36 @@ interface Rec {
 }
 
 const CHIPS = 6
-const PAUSE_MS = 1300
-const MODS = ['ctrl', 'alt', 'shift', 'cmd'] as const
 
-/** [key, width, kind] */
-type Cap = [string, number?, ('gap' | 'mod')?]
-const ROWS: Cap[][] = [
-  [['escape', 1.4], ['', 5.2, 'gap'], ['pageup', 1.3], ['pagedown', 1.3], ['home', 1.3], ['end', 1.3], ['delete', 1.4]],
-  [['`'], ['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['0'], ['-'], ['='], ['backspace', 1.8]],
-  [['tab', 1.5], ['q'], ['w'], ['e'], ['r'], ['t'], ['y'], ['u'], ['i'], ['o'], ['p'], ['['], [']'], ['\\', 1.3]],
-  [['capslock', 1.8], ['a'], ['s'], ['d'], ['f'], ['g'], ['h'], ['j'], ['k'], ['l'], [';'], ["'"], ['enter', 2.05]],
-  [['shift', 2.3, 'mod'], ['z'], ['x'], ['c'], ['v'], ['b'], ['n'], ['m'], [','], ['.'], ['/'], ['up', 1.2], ['shift', 1.5, 'mod']],
-  [['ctrl', 1.5, 'mod'], ['alt', 1.5, 'mod'], ['cmd', 1.5, 'mod'], ['space', 5.6], ['left', 1.2], ['down', 1.2], ['right', 1.2]]
-]
-
-/** Named keys and punctuation by `event.code`; letters and digits come from KeyX / DigitN. */
-const CODE: Record<string, string> = {
-  Minus: '-',
-  Equal: '=',
-  BracketLeft: '[',
-  BracketRight: ']',
-  Backslash: '\\',
-  Semicolon: ';',
-  Quote: "'",
-  Comma: ',',
-  Period: '.',
-  Slash: '/',
-  Backquote: '`',
-  Space: 'space',
-  Escape: 'escape',
-  Enter: 'enter',
-  Tab: 'tab',
-  Backspace: 'backspace',
-  Delete: 'delete',
-  ArrowUp: 'up',
-  ArrowDown: 'down',
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-  PageUp: 'pageup',
-  PageDown: 'pagedown',
-  Home: 'home',
-  End: 'end'
-}
-const MOD_KEYS = ['Control', 'Alt', 'Shift', 'Meta']
-
-function stroke(e: KeyboardEvent): string | null {
-  const k = /^Key/.test(e.code) ? e.code.slice(3).toLowerCase() : /^Digit/.test(e.code) ? e.code.slice(5) : CODE[e.code]
-  if (!k) return null
-  return [e.ctrlKey && 'ctrl', e.altKey && 'alt', e.shiftKey && 'shift', e.metaKey && 'cmd', k].filter(Boolean).join('+')
-}
-
-const strokeParts = (s: string): string[] => (s.endsWith('++') ? [...s.slice(0, -2).split('+'), '+'] : s.split('+'))
-
-/** A key or chord as keycaps, "then" between strokes. */
-function Keys({ k }: { k: string }): JSX.Element {
-  return (
-    <>
-      {k.split(' ').map((p, i) => (
-        <Fragment key={i}>
-          {i > 0 ? <i className="sc-then">then</i> : null}
-          <span className="sc-kg">
-            {strokeParts(p).map((x, j) => (
-              <Kbd key={j}>{KEY_NAMES[x] ?? x}</Kbd>
-            ))}
-          </span>
-        </Fragment>
-      ))}
-    </>
-  )
-}
+type App = 'term' | 'desk'
 
 export default function ShortcutsScreen(_props: ScreenProps): JSX.Element {
+  const desk = useApi(() => api.desktopShortcuts.load(null), [])
+  const [app, setApp] = useState<App>('term')
+  const hasDesk = !!desk.data && desk.data.kind !== 'none'
+  const switcher = hasDesk ? (
+    <Segmented<App>
+      className="sc-switch"
+      aria-label="App"
+      value={app}
+      onChange={setApp}
+      options={[
+        { value: 'term', label: 'Terminal' },
+        { value: 'desk', label: 'Desktop app' }
+      ]}
+    />
+  ) : null
+  if (app === 'desk' && desk.data && desk.data.kind !== 'none') return <DesktopSide initial={desk.data} switcher={switcher} />
+  return <TerminalSide switcher={switcher} />
+}
+
+function TerminalSide({ switcher }: { switcher: ReactNode }): JSX.Element {
+  const badge = (
+    <>
+      {switcher}
+      <Badge tone="oat">Claude Code in a terminal</Badge>
+    </>
+  )
   const loaded = useApi(() => api.shortcuts.load(), [])
   const { reload } = loaded
   // a write answers with the file as it is afterwards
@@ -139,7 +100,7 @@ export default function ShortcutsScreen(_props: ScreenProps): JSX.Element {
   if (loaded.error && !data) return <EmptyState title="Could not read the shortcuts" description={loaded.error} action={<Button onClick={reload}>Try again</Button>} />
   if (!data)
     return (
-      <PageLayout title="Shortcuts" className="sc" badge={<Badge tone="oat">Claude Code in a terminal</Badge>}>
+      <PageLayout title="Shortcuts" className="sc" badge={badge}>
         <div className="sc-center">
           <Spinner />
         </div>
@@ -147,7 +108,7 @@ export default function ShortcutsScreen(_props: ScreenProps): JSX.Element {
     )
   if (data.kind === 'broken')
     return (
-      <PageLayout title="Shortcuts" className="sc" badge={<Badge tone="oat">Claude Code in a terminal</Badge>}>
+      <PageLayout title="Shortcuts" className="sc" badge={badge}>
         <EmptyState
           title={`${KEYBINDINGS_FILE} could not be read`}
           description={data.error}
@@ -161,6 +122,7 @@ export default function ShortcutsScreen(_props: ScreenProps): JSX.Element {
     )
   return (
     <Editor
+      badge={badge}
       state={data}
       commands={(commands.data?.commands ?? []).map((c) => c.name)}
       onState={setAfter}
@@ -173,11 +135,13 @@ export default function ShortcutsScreen(_props: ScreenProps): JSX.Element {
 }
 
 function Editor({
+  badge,
   state,
   commands,
   onState,
   onFailed
 }: {
+  badge: ReactNode
   state: Extract<ShortcutsState, { kind: 'ok' }>
   commands: string[]
   onState: (s: ShortcutsState) => void
@@ -247,50 +211,7 @@ function Editor({
 
   /* ---------------------------------------------------------------- keyboard: recording, and the board following held modifiers */
 
-  useEffect(() => {
-    const down = (e: KeyboardEvent): void => {
-      const r = recRef.current
-      const t = e.target as HTMLElement | null
-      if (t?.matches?.('input, select, textarea')) return
-      if (!r) {
-        if (MOD_KEYS.includes(e.key)) setHeld({ ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, cmd: e.metaKey })
-        return
-      }
-      if (r.pending || r.err) {
-        // Esc closes the question as Cancel does
-        if (e.key === 'Escape') setRec(null)
-        return
-      }
-      if (r.typing) return
-      e.preventDefault()
-      e.stopPropagation()
-      if (e.key === 'Escape' && !e.ctrlKey) return setRec(null)
-      if (e.key === 'Enter' && r.parts.length && !e.ctrlKey && !e.altKey) return commit()
-      // a held key repeats: one press is one stroke
-      if (e.repeat) return
-      const s = stroke(e)
-      if (!s) return
-      const next = { ...r, parts: [...r.parts, s] }
-      recRef.current = next
-      setRecState(next)
-      clearTimeout(timer.current)
-      timer.current = setTimeout(commit, PAUSE_MS)
-    }
-    const up = (e: KeyboardEvent): void => {
-      if (MOD_KEYS.includes(e.key)) setHeld({ ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, cmd: e.metaKey })
-    }
-    // a modifier let go outside the window (cmd+tab) never sends its keyup
-    const blur = (): void => setHeld({})
-    window.addEventListener('keydown', down, true)
-    window.addEventListener('keyup', up, true)
-    window.addEventListener('blur', blur)
-    return () => {
-      window.removeEventListener('blur', blur)
-      window.removeEventListener('keydown', down, true)
-      window.removeEventListener('keyup', up, true)
-    }
-  }, [commit, setRec])
-  useEffect(() => () => clearTimeout(timer.current), [])
+  useRecorderKeys({ recRef, setRec, setRecState, commit, timer, setHeld })
 
   /* ---------------------------------------------------------------- the board */
 
@@ -317,51 +238,29 @@ function Editor({
     } else setSel(sel === full ? null : full)
   }
 
-  const board = ROWS.map((row, ri) => (
-    <div className="sc-brow" key={ri}>
-      {row.map(([k, w = 1, kind], ki) => {
-        if (kind === 'gap') return <span key={ki} style={{ flex: `${w} 0 0` }} />
-        if (kind === 'mod')
-          return (
-            <button
-              key={ki}
-              type="button"
-              className={cx('sc-key', 'sc-key--mod', mods[k as keyof Mods] && 'sc-key--on')}
-              style={{ flex: `${w} 0 0` }}
-              aria-pressed={!!mods[k as keyof Mods]}
-              onClick={() => {
-                setMods({ ...toggled, [k]: !toggled[k as keyof Mods] })
-                setSel(null)
-              }}
-            >
-              <b>{KEY_NAMES[k] ?? k}</b>
-            </button>
-          )
-        const full = combo(k)
-        const a = E[full]
-        const g = G[full]
-        const pre = Object.keys(E).filter((x) => x.startsWith(full + ' ')).length
-        const lock = !!m.reserved[full] && !prefix
-        const te = textKey(full)
-        const cls = lock ? 'locked' : a ? 'used' : pre ? 'pre' : g ? 'glob' : te ? 'locked' : 'free'
-        const changed = !!a && m.def[c]?.[full] !== a
-        const txt = lock ? (a || g ? actionLabel(a || g) : 'fixed') : a ? actionLabel(a) : pre ? `${pre} chord${pre === 1 ? '' : 's'}` : g ? actionLabel(g) : te ?? ''
-        return (
-          <button
-            key={ki}
-            type="button"
-            className={cx('sc-key', `sc-key--${cls}`, changed && 'sc-key--chg', sel === full && 'sc-key--sel', rec?.pending?.key === full && rec.c === c && 'sc-key--conf')}
-            style={{ flex: `${w} 0 0` }}
-            title={full}
-            onClick={() => clickKey(full)}
-          >
-            <b>{KEY_NAMES[k] ?? k}</b>
-            <span>{txt}</span>
-          </button>
-        )
-      })}
-    </div>
-  ))
+  const face = (full: string): KeyFace => {
+    const a = E[full]
+    const g = G[full]
+    const pre = Object.keys(E).filter((x) => x.startsWith(full + ' ')).length
+    const lock = !!m.reserved[full] && !prefix
+    const te = textKey(full)
+    const cls = lock ? 'locked' : a ? 'used' : pre ? 'pre' : g ? 'glob' : te ? 'locked' : 'free'
+    const changed = !!a && m.def[c]?.[full] !== a
+    const txt = lock ? (a || g ? actionLabel(a || g) : 'fixed') : a ? actionLabel(a) : pre ? `${pre} chord${pre === 1 ? '' : 's'}` : g ? actionLabel(g) : te ?? ''
+    return { cls, txt, changed, sel: sel === full, conf: rec?.pending?.key === full && rec.c === c }
+  }
+  const board = (
+    <BoardRows
+      mods={mods}
+      onMod={(k) => {
+        setMods({ ...toggled, [k]: !toggled[k] })
+        setSel(null)
+      }}
+      combo={combo}
+      face={face}
+      onKey={clickKey}
+    />
+  )
 
   /* ---------------------------------------------------------------- the line under the board */
 
@@ -636,7 +535,7 @@ function Editor({
     <PageLayout
       title="Shortcuts"
       className="sc"
-      badge={<Badge tone="oat">Claude Code in a terminal</Badge>}
+      badge={badge}
       actions={
         <>
           <span className="sc-path">{KEYBINDINGS_FILE}</span>
@@ -706,29 +605,5 @@ function Editor({
         </div>
       </div>
     </PageLayout>
-  )
-}
-
-function TypedSlot({ onKeep, onCancel }: { onKeep: (v: string) => void; onCancel: () => void }): JSX.Element {
-  const [v, setV] = useState('')
-  const ref = useRef<HTMLInputElement>(null)
-  useEffect(() => ref.current?.focus(), [])
-  return (
-    <span className="sc-slot sc-slot--has">
-      <input
-        ref={ref}
-        value={v}
-        placeholder="ctrl+k ctrl+s"
-        aria-label="Type the keys"
-        onChange={(e) => setV(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') onKeep(v)
-          if (e.key === 'Escape') onCancel()
-        }}
-      />
-      <Button className="sc-sm" onClick={() => onKeep(v)}>
-        Keep
-      </Button>
-    </span>
   )
 }

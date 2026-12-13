@@ -33,6 +33,7 @@ import type { ContextApi, ContextEvents } from './api/context'
 import type { TeamApi, TeamEvents } from './api/team'
 import type { OptimizeApi, OptimizeEvents } from './api/optimize'
 import type { ShortcutsApi, ShortcutsEvents } from './api/keybindings'
+import type { DesktopShortcutsApi, DesktopShortcutsEvents } from './api/desktopShortcuts'
 
 export const DOMAINS = [
   'system',
@@ -64,7 +65,8 @@ export const DOMAINS = [
   'context',
   'team',
   'optimize',
-  'shortcuts'
+  'shortcuts',
+  'desktopShortcuts'
 ] as const
 
 export type DomainName = (typeof DOMAINS)[number]
@@ -100,6 +102,7 @@ export interface ClaudockApi {
   team: TeamApi
   optimize: OptimizeApi
   shortcuts: ShortcutsApi
+  desktopShortcuts: DesktopShortcutsApi
 }
 
 /** Main -> renderer events. Each event name starts with `<domain>:`; the payload type is the value. */
@@ -132,7 +135,8 @@ export type ClaudockEvents = SystemEvents &
   ContextEvents &
   TeamEvents &
   OptimizeEvents &
-  ShortcutsEvents
+  ShortcutsEvents &
+  DesktopShortcutsEvents
 
 /** Compile-time check that DOMAINS and ClaudockApi list exactly the same names. */
 type _Same = [DomainName] extends [keyof ClaudockApi] ? ([keyof ClaudockApi] extends [DomainName] ? true : never) : never

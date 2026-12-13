@@ -51,7 +51,7 @@ if (record) {
 // a recording needs today's sessions to be from today: always a fresh fixture
 // a fixture made before Team mode has no team folder: the team scenario needs one, so make it again
 // (and one made before the saved-rules check has no projects with saved rules, one before Optimize none of its sessions)
-const stale = fs.existsSync(fixture) && !['team-repo', 'shop-api', 'claude/projects/-Users-me-code-reports', 'claude/keybindings.json'].every((n) => fs.existsSync(path.join(root, '.fixture', n)))
+const stale = fs.existsSync(fixture) && !['team-repo', 'shop-api', 'claude/projects/-Users-me-code-reports', 'claude/keybindings.json', 'claude-desktop'].every((n) => fs.existsSync(path.join(root, '.fixture', n)))
 if (!real && (record || stale || !fs.existsSync(fixture))) {
   console.log(record ? 'making a fresh fixture' : stale ? 'fixture is from an earlier version, making it again' : 'fixture missing, creating it')
   const r = spawnSync(process.execPath, ['--experimental-strip-types', '--disable-warning=ExperimentalWarning', '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', path.join(root, 'scripts', 'make-fixture.mjs')], { stdio: 'inherit' })
@@ -105,6 +105,9 @@ if (!real) {
     const from = path.join(root, '.fixture', name)
     if (fs.existsSync(from)) fs.cpSync(from, path.join(home, name), { recursive: true, preserveTimestamps: true, mode: fs.constants.COPYFILE_FICLONE })
   }
+  // Shortcuts › Desktop app: the pretend Claude data root where the app looks for it (HOME, never the real one)
+  const desk = path.join(root, '.fixture', 'claude-desktop')
+  if (fs.existsSync(desk)) fs.cpSync(desk, path.join(home, 'Library', 'Application Support', 'Claude'), { recursive: true, preserveTimestamps: true, mode: fs.constants.COPYFILE_FICLONE })
   // Plugin and marketplace records hold absolute paths (as Claude Code writes them), and so do a hook command and a
   // skill's text; point them at the copy.
   const pairs = [

@@ -3,7 +3,8 @@
  * Builds ./.fixture/claude with the synthetic config from src/main/demo/fixture.ts (nothing is copied from the real ~/.claude),
  * and ./.fixture/claude-work beside it (src/main/demo/workFixture.ts), the second profile Add profile finds, and Team mode's
  * ./.fixture/team-repo and ./.fixture/acme-web (src/main/demo/teamFixture.ts), and the saved-rules check's
- * ./.fixture/shop-api and ./.fixture/docs-site (src/main/demo/rulesFixture.ts).
+ * ./.fixture/shop-api and ./.fixture/docs-site (src/main/demo/rulesFixture.ts), and Shortcuts › Desktop app's pretend
+ * Claude data root ./.fixture/claude-desktop (src/main/demo/desktopFixture.ts).
  * Run with `npm run fixture`; then point the app at it with CLAUDE_CONFIG_DIR=./.fixture/claude (`npm run dev` does).
  * Node runs the TypeScript directly, so callers pass --experimental-strip-types (the default from Node 22.18).
  */
@@ -14,6 +15,7 @@ import { buildFixture } from '../src/main/demo/fixture.ts'
 import { buildWorkFixture } from '../src/main/demo/workFixture.ts'
 import { buildTeamFixture } from '../src/main/demo/teamFixture.ts'
 import { buildRulesFixture } from '../src/main/demo/rulesFixture.ts'
+import { buildDesktopFixture } from '../src/main/demo/desktopFixture.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const base = path.join(root, '.fixture')
@@ -26,6 +28,8 @@ buildWorkFixture(path.join(base, 'claude-work'))
 buildTeamFixture(base)
 // the saved-rules check's projects: two git repositories with saved permission rules, known to Claude Code
 buildRulesFixture(base)
+// Shortcuts › Desktop app: a pretend Claude desktop data root (screenshots copy it to HOME/Library/Application Support/Claude)
+buildDesktopFixture(path.join(base, 'claude-desktop'))
 
 // sanity: the fixture must not contain anything from a real home folder
 const fixtureSize = (function size(p) {
