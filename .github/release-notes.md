@@ -1,9 +1,9 @@
 Claudock is an unofficial desktop app for your Claude Code setup: settings, hooks, skills, MCP servers, memory and sessions in one window, without hand-editing the files in `~/.claude`.
 
-## What's new in 0.8.0
+## What's new in 0.9.0
 
-- **Shortcuts: see and change every Claude Code key.** Shortcuts, under Configure, draws the keyboard for one place at a time (Chat, Global, Transcript and the rest): what each key runs, which keys start a chord, which ones Claude Code fixes, and which are free. Click a keycap and press the new keys; a key already in use asks before it is replaced.
-- **Written for you, the smallest way.** Each change is saved at once to `keybindings.json` with Undo and a snapshot in Backups, and Claude Code picks it up without a restart. Any slash command can get a key too. The file is read by Claude Code in a terminal; the desktop app has its own shortcuts.
+- **Shortcuts now covers the Claude desktop app.** A Terminal | Desktop app switch sits beside the Shortcuts title (macOS). The desktop side draws the same keyboard with every action of the Claude app, grouped, and lets you move a key, turn it off or put it back. Keys macOS or Claude keep are hatched, and a key Claude would ignore is refused with the reason.
+- **Changes wait for Claude to close.** Claude writes its own settings file while it runs, so a change made while it is open waits and is written when it closes; Restart Claude applies it at once. Quick Entry and Voice are there too, under Anywhere on the Mac. Only the shortcut entries of `claude_desktop_config.json` are touched, with Undo and a snapshot in Backups.
 
 Coming from 0.5 or earlier? 0.6 added Update in the sidebar: from now on a new version downloads, installs and restarts from inside Claudock, and this list shows what changed.
 
@@ -32,4 +32,4 @@ xattr -dr com.apple.quarantine /Applications/Claudock.app
 
 **Linux.** For the AppImage: `chmod +x Claudock-*.AppImage`, then run it. For the `.deb`: `sudo apt install ./Claudock-*.deb`.
 
-Claudock reads and writes `~/.claude` (or `CLAUDE_CONFIG_DIR`). It saves a snapshot of every file before changing it, and you can restore it from **Backups**. Team also writes into the team folder you pick and two keys in a connected project's `.claude/settings.json`, and Permissions › Projects takes a rule out of a project's `.claude/settings.json` or `settings.local.json` when you remove it there. Nowhere else.
+Claudock reads and writes `~/.claude` (or `CLAUDE_CONFIG_DIR`). It saves a snapshot of every file before changing it, and you can restore it from **Backups**. Team also writes into the team folder you pick and two keys in a connected project's `.claude/settings.json`, and Permissions › Projects takes a rule out of a project's `.claude/settings.json` or `settings.local.json` when you remove it there. Shortcuts › Desktop app writes the shortcut entries of a Claude data folder's `claude_desktop_config.json`. Nowhere else.
