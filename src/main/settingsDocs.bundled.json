@@ -1,10 +1,10 @@
 {
  "format": 1,
- "builtAt": "2026-11-30T12:29:41.684Z",
+ "builtAt": "2026-12-13T13:52:34.931Z",
  "sources": [
   "https://code.claude.com/docs/en/settings-reference.md",
   "https://code.claude.com/docs/en/env-vars.md",
-  "https://json.schemastore.org/claude-code-settings.json"
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/claude-code-settings.json"
  ],
  "root": {
   "summary": "Claude Code settings",
@@ -112,6 +112,19 @@
      }
     ]
    },
+   "allowedAdminConsoleOrgUUIDs": {
+    "summary": "List the Enterprise Admin Console organizations whose settings a machine accepts",
+    "typeText": "string, one UUID, or array of strings, several UUIDs",
+    "default": "unset",
+    "scope": "Managed",
+    "topic": "Authentication and providers",
+    "url": "https://code.claude.com/docs/en/settings-reference#allowedadminconsoleorguuids",
+    "example": "{\n  \"allowedAdminConsoleOrgUUIDs\": [\"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx\"]\n}",
+    "kinds": [
+     "string",
+     "array"
+    ]
+   },
    "allowedChannelPlugins": {
     "summary": "Replace the default allowlist of channel plugins that can push messages",
     "typeText": "array of objects, each with marketplace and plugin strings. An entry can instead be a \"plugin@marketplace\" string such as \"telegram@claude-plugins-official\", which Claude Code treats as the equivalent object. The string form requires Claude Code v2.1.267 or later; earlier versions reject the whole allowedChannelPlugins value when it contains one",
@@ -174,7 +187,7 @@
    "allowedMcpServers": {
     "summary": "Allowlist which MCP servers users can add",
     "typeText": "array of objects, each with exactly one key. Use serverName, a string limited to letters, numbers, hyphens, and underscores; serverCommand, an array of the command and its arguments matched exactly; or serverUrl, a URL pattern with * wildcards",
-    "default": "unset, so every server is allowed; an empty merged list blocks every server users add",
+    "default": "unset, so the deniedMcpServers setting and other MCP restrictions decide which servers are blocked; an empty merged list blocks every server users add",
     "scope": "Any file",
     "topic": "MCP",
     "url": "https://code.claude.com/docs/en/settings-reference#allowedmcpservers",
@@ -310,7 +323,7 @@
    "allowManagedMcpServersOnly": {
     "summary": "Make the managed MCP allowlist the only one that applies",
     "typeText": "Boolean",
-    "default": "false, so allowlists from every settings scope merge",
+    "default": "false",
     "scope": "Managed",
     "topic": "MCP",
     "url": "https://code.claude.com/docs/en/settings-reference#allowmanagedmcpserversonly",
@@ -431,7 +444,7 @@
    },
    "attribution": {
     "summary": "Customize the attribution Claude Code adds to commits and pull requests",
-    "typeText": "object with commit and pr strings and a sessionUrl Boolean, or false to hide all attribution. The false value requires Claude Code v2.1.281 or later; earlier versions reject it and skip the whole user, project, or local settings file that holds it",
+    "typeText": "object with commit and pr strings and a sessionUrl Boolean, or false to turn off all three. The false value requires Claude Code v2.1.281 or later; earlier versions reject it and skip the whole user, project, or local settings file that holds it",
     "default": "unset, so Claude Code uses the standard attribution shown under each sub-key",
     "scope": "Any file",
     "topic": "Git and attribution",
@@ -491,6 +504,30 @@
     },
     "closed": true
    },
+   "attributionProject": {
+    "summary": "Name the claude.ai Project your usage is reported under",
+    "typeText": "string, a Project UUID or a Project ID, or a billing group on a Claude apps gateway",
+    "default": "unset, so your usage is reported under your organization's default Project, if an administrator set one with attributionProjectPolicy",
+    "scope": "Any file",
+    "topic": "Privacy and telemetry",
+    "url": "https://code.claude.com/docs/en/settings-reference#attributionproject",
+    "example": "{\n  \"attributionProject\": \"4b1d7e2a-9c3f-4e8a-b6d1-2f5a7c9e0b13\"\n}",
+    "kinds": [
+     "string"
+    ]
+   },
+   "attributionProjectPolicy": {
+    "summary": "Set your organization's default Project for usage reports",
+    "typeText": "object with one field:",
+    "default": "none",
+    "scope": "Managed",
+    "topic": "Privacy and telemetry",
+    "url": "https://code.claude.com/docs/en/settings-reference#attributionprojectpolicy",
+    "example": "{\n  \"attributionProjectPolicy\": {\n    \"default\": \"0189c4f2-7d3a-7b1e-9c5d-2f6a8b0e1d34\"\n  }\n}",
+    "kinds": [
+     "object"
+    ]
+   },
    "autoCompactEnabled": {
     "summary": "Turn automatic compaction off or on",
     "typeText": "Boolean",
@@ -505,7 +542,7 @@
     "values": [
      {
       "value": true,
-      "summary": "Claude Code compacts the conversation automatically when context approaches the limit"
+      "summary": "Claude Code compacts the conversation automatically when context approaches the auto-compact window"
      },
      {
       "value": false,
@@ -1241,6 +1278,18 @@
     ],
     "closedValues": true
    },
+   "customHeadersHelper": {
+    "summary": "Generate rotating HTTP headers for a gateway with your own command",
+    "typeText": "string, an absolute executable path or a shell command line",
+    "default": "unset",
+    "scope": "User or managed",
+    "topic": "Authentication and providers",
+    "url": "https://code.claude.com/docs/en/settings-reference#customheadershelper",
+    "example": "{\n  \"customHeadersHelper\": \"/usr/local/bin/gateway-headers.sh\"\n}",
+    "kinds": [
+     "string"
+    ]
+   },
    "defaultShell": {
     "summary": "Choose whether Bash or PowerShell runs the shell commands you type with the ! prefix",
     "typeText": "string, one of \"bash\" or \"powershell\"",
@@ -1288,7 +1337,7 @@
    },
    "deniedMcpServers": {
     "summary": "Block specific MCP servers by URL, command, or name",
-    "typeText": "array of objects, each with exactly one key: serverName, a string, so a claude.ai connector's display name such as \"claude.ai Slack\" works; serverCommand, an array of the command and its arguments matched exactly; or serverUrl, a URL pattern with * wildcards",
+    "typeText": "array of objects, each with exactly one key: serverName, serverCommand, or serverUrl. Denylist serverName entries also accept a claude.ai connector's display name, such as \"claude.ai Slack\"",
     "default": "unset, so no server is blocked; an empty array also blocks nothing",
     "scope": "Any file",
     "topic": "MCP",
@@ -1360,6 +1409,18 @@
       "string"
      ]
     }
+   },
+   "desktopMcpServersListScope": {
+    "summary": "Choose where the managed MCP lists apply to servers added in the desktop app",
+    "typeText": "string",
+    "default": "unset, which counts as \"code\"",
+    "scope": "Managed",
+    "topic": "MCP",
+    "url": "https://code.claude.com/docs/en/settings-reference#desktopmcpserverslistscope",
+    "example": "{\n  \"allowedMcpServers\": [{ \"serverName\": \"tickets\" }],\n  \"desktopMcpServersListScope\": \"all\"\n}",
+    "kinds": [
+     "string"
+    ]
    },
    "desktopSessionCleanupPeriodDays": {
     "summary": "Set an age limit in days for Claude Desktop and Cowork transcripts",
@@ -1524,7 +1585,7 @@
     "values": [
      {
       "value": true,
-      "summary": "the desktop app turns off external browsing in the Browser pane for people and Claude alike; localhost previews keep working"
+      "summary": "the desktop app turns off external browsing in the Browser pane for people and Claude alike; localhost previews in the Code tab keep working"
      },
      {
       "value": false,
@@ -1568,7 +1629,7 @@
     "values": [
      {
       "value": true,
-      "summary": "Claude Code neither fetches nor connects those connectors"
+      "summary": "Claude Code turns those connectors off"
      },
      {
       "value": false,
@@ -1720,7 +1781,7 @@
      },
      {
       "value": false,
-      "summary": "Remote Control stays available"
+      "summary": "Remote Control stays available unless another settings source turns it off"
      }
     ]
    },
@@ -1771,7 +1832,7 @@
    "disableSkillShellExecution": {
     "summary": "Stop skills and custom commands from running inline shell",
     "typeText": "Boolean",
-    "default": "unset, so inline shell runs",
+    "default": "unset, so inline shell can run",
     "scope": "Any file",
     "topic": "Plugins and skills",
     "url": "https://code.claude.com/docs/en/settings-reference#disableskillshellexecution",
@@ -1786,7 +1847,29 @@
      },
      {
       "value": false,
-      "summary": "inline shell runs"
+      "summary": "inline shell can run"
+     }
+    ]
+   },
+   "disableWindowsBashCommandSplit": {
+    "summary": "On Windows, stop Claude Code from splitting a long Bash command into multiple arguments",
+    "typeText": "Boolean",
+    "default": "false",
+    "scope": "Managed",
+    "topic": "Enterprise and managed settings",
+    "url": "https://code.claude.com/docs/en/settings-reference#disablewindowsbashcommandsplit",
+    "example": "{\n  \"disableWindowsBashCommandSplit\": true\n}",
+    "kinds": [
+     "boolean"
+    ],
+    "values": [
+     {
+      "value": true,
+      "summary": "Claude Code passes a long command as a single argument, where it can be truncated"
+     },
+     {
+      "value": false,
+      "summary": "the key doesn't stop the split"
      }
     ]
    },
@@ -1952,7 +2035,7 @@
    "enabledPlugins": {
     "summary": "Turn individual plugins on or off per scope",
     "typeText": "object mapping plugin-name@marketplace-name to a Boolean",
-    "default": "unset, so each plugin follows its defaultEnabled value",
+    "default": "unset",
     "scope": "Any file",
     "topic": "Plugins and skills",
     "url": "https://code.claude.com/docs/en/settings-reference#enabledplugins",
@@ -2697,7 +2780,7 @@
      },
      {
       "value": false,
-      "summary": "unless Anthropic requires the settings, Claude Code doesn't block startup on the fetch, though at a sign-in startup it waits up to five seconds for the fetch"
+      "summary": "developers might start a session before the fetch succeeds"
      }
     ]
    },
@@ -12076,7 +12159,7 @@
       "scope": "Any file",
       "topic": "Permission settings",
       "url": "https://code.claude.com/docs/en/settings-reference#permissions-allow",
-      "example": "{\n  \"permissions\": {\n    \"allow\": [\"Bash(git diff *)\", \"Read(~/.zshrc)\"]\n  }\n}",
+      "example": "{\n  \"permissions\": {\n    \"allow\": [\"Read(~/.zshrc)\"]\n  }\n}",
       "kinds": [
        "array"
       ],
@@ -12148,7 +12231,7 @@
        },
        {
         "value": "plan",
-        "summary": "Claude Code reads and plans but blocks edits until you approve a plan"
+        "summary": "Claude Code reads and plans; see plan mode for what runs during planning"
        },
        {
         "value": "auto",
@@ -12482,6 +12565,28 @@
     },
     "closed": true
    },
+   "precomputeCompactionEnabled": {
+    "summary": "Stop Claude Code from writing the compaction summary in the background before your context fills up",
+    "typeText": "Boolean",
+    "default": "unset, so precompute compaction is on for Pro, Max, Ultra, and Team plans in the sessions where it's available. From v2.1.219 until v2.1.283, the default was false.",
+    "scope": "Any file",
+    "topic": "Memory and context",
+    "url": "https://code.claude.com/docs/en/settings-reference#precomputecompactionenabled",
+    "example": "{\n  \"precomputeCompactionEnabled\": false\n}",
+    "kinds": [
+     "boolean"
+    ],
+    "values": [
+     {
+      "value": true,
+      "summary": "Claude Code can write the summary in the background where precompute compaction is available"
+     },
+     {
+      "value": false,
+      "summary": "Claude Code writes the summary when the conversation compacts"
+     }
+    ]
+   },
    "preferredNotifChannel": {
     "summary": "Choose a terminal bell or desktop notification for task completion",
     "typeText": "string, one of \"auto\", \"terminal_bell\", \"iterm2\", \"iterm2_with_bell\", \"kitty\", \"ghostty\" or \"notifications_disabled\"",
@@ -12691,7 +12796,7 @@
     "values": [
      {
       "value": true,
-      "summary": "Claude Code connects Remote Control automatically when each interactive session starts"
+      "summary": "Claude Code connects Remote Control automatically when each interactive session starts, depending on where you set the key"
      },
      {
       "value": false,
@@ -12783,7 +12888,7 @@
     "scope": "Any file",
     "topic": "Sandbox settings",
     "url": "https://code.claude.com/docs/en/settings-reference#sandbox",
-    "example": "{\n  \"sandbox\": {\n    \"enabled\": true,\n    \"autoAllowBashIfSandboxed\": true,\n    \"excludedCommands\": [\"docker *\"],\n    \"filesystem\": {\n      \"allowWrite\": [\"/tmp/build\", \"~/.kube\"],\n      \"denyRead\": [\"~/.aws/credentials\"]\n    },\n    \"network\": {\n      \"allowedDomains\": [\"github.com\", \"*.npmjs.org\"]\n    }\n  }\n}",
+    "example": "{\n  \"sandbox\": {\n    \"enabled\": true,\n    \"autoAllowBashIfSandboxed\": true,\n    \"excludedCommands\": [\"docker compose *\"],\n    \"filesystem\": {\n      \"allowWrite\": [\"/tmp/build\", \"~/.kube\"],\n      \"denyRead\": [\"~/.pgpass\"]\n    },\n    \"network\": {\n      \"allowedDomains\": [\"github.com\", \"*.npmjs.org\"]\n    }\n  }\n}",
     "kinds": [
      "object"
     ],
@@ -12807,7 +12912,7 @@
         "scope": "Any file",
         "topic": "Sandbox settings",
         "url": "https://code.claude.com/docs/en/settings-reference#sandbox-network-allowunixsockets",
-        "example": "{\n  \"sandbox\": {\n    \"network\": {\n      \"allowUnixSockets\": [\"~/.ssh/agent-socket\"]\n    }\n  }\n}",
+        "example": "{\n  \"sandbox\": {\n    \"network\": {\n      \"allowUnixSockets\": [\"~/.ssh-agent.sock\"]\n    }\n  }\n}",
         "kinds": [
          "array"
         ],
@@ -12881,7 +12986,7 @@
          },
          {
           "value": false,
-          "summary": "the sandbox blocks Unix-socket connections: on macOS except the paths in allowUnixSockets, and on Linux and WSL2 through the seccomp filter when it's present"
+          "summary": "the sandbox blocks Unix-socket connections: on macOS except the paths in allowUnixSockets, and on Linux and WSL2 through the seccomp filter"
          }
         ]
        },
@@ -13012,7 +13117,7 @@
          },
          {
           "value": false,
-          "summary": "unless another trusted settings file sets true, Claude Code decides a host outside the allowlist by permission mode instead of denying it outright: in auto mode it checks the host against the command…"
+          "summary": "Claude Code allows, prompts for, or refuses a host outside the allowlist by permission mode, unless another trusted settings file sets true"
          }
         ]
        }
@@ -13055,7 +13160,7 @@
       "scope": "Any file",
       "topic": "Sandbox settings",
       "url": "https://code.claude.com/docs/en/settings-reference#sandbox-excludedcommands",
-      "example": "{\n  \"sandbox\": {\n    \"excludedCommands\": [\"docker *\"]\n  }\n}",
+      "example": "{\n  \"sandbox\": {\n    \"excludedCommands\": [\"docker compose *\"]\n  }\n}",
       "kinds": [
        "array"
       ],
@@ -13079,7 +13184,7 @@
       "values": [
        {
         "value": true,
-        "summary": "Claude Code runs sandboxed Bash commands without a permission prompt, except in the cases that Auto-allow mode describes; CLAUDE_CODE_SUBPROCESS_ENV_SCRUB turns auto-allow off"
+        "summary": "Claude Code runs most sandboxed Bash commands without a permission prompt, as Auto-allow mode describes; CLAUDE_CODE_SUBPROCESS_ENV_SCRUB turns auto-allow off"
        },
        {
         "value": false,
@@ -13145,7 +13250,7 @@
       "values": [
        {
         "value": true,
-        "summary": "Claude can retry a command outside the sandbox with the dangerouslyDisableSandbox parameter after the sandbox blocks it"
+        "summary": "Claude can retry a command outside the sandbox with the dangerouslyDisableSandbox parameter"
        },
        {
         "value": false,
@@ -13178,11 +13283,11 @@
      "filesystem": {
       "summary": "Control which paths sandboxed commands can read and write",
       "typeText": "object with allowWrite, denyWrite, denyRead, and allowRead arrays, plus the allowManagedReadPathsOnly and disabled Booleans",
-      "default": "unset, so the default read and write boundaries apply",
+      "default": "unset, so the default read and write limits apply",
       "scope": "Any file",
       "topic": "Sandbox settings",
       "url": "https://code.claude.com/docs/en/settings-reference#sandbox-filesystem",
-      "example": "{\n  \"sandbox\": {\n    \"filesystem\": {\n      \"allowWrite\": [\"/tmp/build\", \"~/.kube\"],\n      \"denyRead\": [\"~/.aws/credentials\"]\n    }\n  }\n}",
+      "example": "{\n  \"sandbox\": {\n    \"filesystem\": {\n      \"allowWrite\": [\"/tmp/build\", \"~/.kube\"],\n      \"denyRead\": [\"~/.pgpass\"]\n    }\n  }\n}",
       "kinds": [
        "object"
       ],
@@ -13190,7 +13295,7 @@
        "allowWrite": {
         "summary": "Add paths sandboxed commands can write to",
         "typeText": "array of path strings, using the sandbox path prefixes",
-        "default": "unset, so sandboxed commands can write to the working directory, the per-user temp directory, directories you've added with --add-dir or /add-dir, and directories in permissions.additionalDirectories",
+        "default": "unset, so sandboxed commands have the default write access",
         "scope": "Any file",
         "topic": "Sandbox settings",
         "url": "https://code.claude.com/docs/en/settings-reference#sandbox-filesystem-allowwrite",
@@ -13224,11 +13329,11 @@
        "denyRead": {
         "summary": "Block sandboxed commands from reading specific paths",
         "typeText": "array of path strings, using the sandbox path prefixes",
-        "default": "unset, so sandboxed commands keep the default read access, which includes credential files such as ~/.aws/credentials",
+        "default": "unset, so sandboxed commands keep the default read access, which excludes common credential locations",
         "scope": "Any file",
         "topic": "Sandbox settings",
         "url": "https://code.claude.com/docs/en/settings-reference#sandbox-filesystem-denyread",
-        "example": "{\n  \"sandbox\": {\n    \"filesystem\": {\n      \"denyRead\": [\"~/.aws/credentials\"]\n    }\n  }\n}",
+        "example": "{\n  \"sandbox\": {\n    \"filesystem\": {\n      \"denyRead\": [\"~/.pgpass\"]\n    }\n  }\n}",
         "kinds": [
          "array"
         ],
@@ -13239,7 +13344,7 @@
         }
        },
        "allowRead": {
-        "summary": "Re-open reading inside a region denyRead blocks",
+        "summary": "Re-open reading inside a region that denyRead blocks or that's hidden by default",
         "typeText": "array of path strings, using the sandbox path prefixes",
         "default": "unset",
         "scope": "Any file",
@@ -13256,7 +13361,7 @@
         }
        },
        "allowManagedReadPathsOnly": {
-        "summary": "Stop developers from re-opening read paths your organization blocked",
+        "summary": "Honor allowRead entries only from managed settings",
         "typeText": "Boolean",
         "default": "false",
         "scope": "Managed",
@@ -13388,7 +13493,7 @@
        },
        {
         "value": false,
-        "summary": "Claude Code runs commands unsandboxed when the sandbox can't start"
+        "summary": "Claude Code can run commands unsandboxed when the sandbox can't start"
        }
       ]
      },
@@ -13426,13 +13531,13 @@
       ]
      },
      "credentials": {
-      "summary": "Hide or mask credential files and variables inside the sandbox",
-      "typeText": "object with files, envVars, allowPlaintextInject, awsPairs, and sigv4",
-      "default": "unset, so no credentials are protected",
+      "summary": "Deny or mask credential files and variables for sandboxed commands",
+      "typeText": "object with preset, files, envVars, allowPlaintextInject, awsPairs, and sigv4",
+      "default": "unset, so only the locations hidden by default are protected",
       "scope": "Any file",
       "topic": "Sandbox settings",
       "url": "https://code.claude.com/docs/en/settings-reference#sandbox-credentials",
-      "example": "{\n  \"sandbox\": {\n    \"credentials\": {\n      \"files\": [{ \"path\": \"~/.aws/credentials\", \"mode\": \"deny\" }],\n      \"envVars\": [{ \"name\": \"GITHUB_TOKEN\", \"mode\": \"deny\" }]\n    }\n  }\n}",
+      "example": "{\n  \"sandbox\": {\n    \"credentials\": {\n      \"files\": [{ \"path\": \"~/.pgpass\", \"mode\": \"deny\" }],\n      \"envVars\": [{ \"name\": \"GITHUB_TOKEN\", \"mode\": \"deny\" }]\n    }\n  }\n}",
       "kinds": [
        "object"
       ],
@@ -13440,11 +13545,11 @@
        "files": {
         "summary": "Block or mask reads of a credential file inside the sandbox",
         "typeText": "array of objects, each with path and a mode of \"deny\" or \"mask\", plus the optional mask fields for files",
-        "default": "unset, so no credential files are protected",
+        "default": "unset",
         "scope": "Any file",
         "topic": "Sandbox settings",
         "url": "https://code.claude.com/docs/en/settings-reference#sandbox-credentials-files",
-        "example": "{\n  \"sandbox\": {\n    \"credentials\": {\n      \"files\": [\n        { \"path\": \"~/.aws/credentials\", \"mode\": \"deny\" },\n        { \"path\": \"~/.config/gh/hosts.yml\", \"mode\": \"mask\", \"injectHosts\": [\"api.github.com\"] }\n      ]\n    }\n  }\n}",
+        "example": "{\n  \"sandbox\": {\n    \"credentials\": {\n      \"files\": [\n        { \"path\": \"~/.pgpass\", \"mode\": \"deny\" },\n        { \"path\": \"~/.config/gh/hosts.yml\", \"mode\": \"mask\", \"injectHosts\": [\"api.github.com\"] }\n      ]\n    },\n    \"network\": {\n      \"tlsTerminate\": {},\n      \"allowedDomains\": [\"api.github.com\"]\n    }\n  }\n}",
         "kinds": [
          "array"
         ],
@@ -13489,13 +13594,13 @@
         }
        },
        "envVars": {
-        "summary": "Unset or mask an environment variable inside the sandbox",
+        "summary": "Deny or mask an environment variable for sandboxed commands",
         "typeText": "array of objects, each with name and a mode of \"deny\" or \"mask\", plus the optional mask fields for environment variables",
         "default": "unset, so no environment variables are protected",
         "scope": "Any file",
         "topic": "Sandbox settings",
         "url": "https://code.claude.com/docs/en/settings-reference#sandbox-credentials-envvars",
-        "example": "{\n  \"sandbox\": {\n    \"credentials\": {\n      \"envVars\": [\n        { \"name\": \"NPM_TOKEN\", \"mode\": \"deny\" },\n        { \"name\": \"GITHUB_TOKEN\", \"mode\": \"mask\", \"injectHosts\": [\"api.github.com\"] }\n      ]\n    }\n  }\n}",
+        "example": "{\n  \"sandbox\": {\n    \"credentials\": {\n      \"envVars\": [\n        { \"name\": \"NPM_TOKEN\", \"mode\": \"deny\" },\n        { \"name\": \"GITHUB_TOKEN\", \"mode\": \"mask\", \"injectHosts\": [\"api.github.com\"] }\n      ]\n    },\n    \"network\": {\n      \"tlsTerminate\": {},\n      \"allowedDomains\": [\"api.github.com\"]\n    }\n  }\n}",
         "kinds": [
          "array"
         ],
@@ -13578,6 +13683,18 @@
          ]
         }
        },
+       "preset": {
+        "summary": "Choose whether the sandbox hides common credential locations such as ~/.ssh and ~/.aws",
+        "typeText": "string",
+        "default": "\"standard\". Some Claude Desktop sessions leave the locations readable even if you set \"standard\".",
+        "scope": "User or managed",
+        "topic": "Sandbox settings",
+        "url": "https://code.claude.com/docs/en/settings-reference#sandbox-credentials-preset",
+        "example": "{\n  \"sandbox\": {\n    \"credentials\": {\n      \"preset\": \"none\"\n    }\n  }\n}",
+        "kinds": [
+         "string"
+        ]
+       },
        "sigv4": {
         "summary": "Choose whether streaming, presigned, or SigV4A AWS requests fail or pass through",
         "typeText": "object with streaming, presigned, and sigv4a, each one of:",
@@ -13634,6 +13751,28 @@
        {
         "value": false,
         "summary": "this key allows nothing extra, and the sandbox's default applies"
+       }
+      ]
+     },
+     "allowNewRepositories": {
+      "summary": "Let sandboxed commands clone or create Git repositories in your working directory on macOS",
+      "typeText": "Boolean",
+      "default": "false",
+      "scope": "User or managed",
+      "topic": "Sandbox settings",
+      "url": "https://code.claude.com/docs/en/settings-reference#sandbox-allownewrepositories",
+      "example": "{\n  \"sandbox\": {\n    \"enabled\": true,\n    \"allowNewRepositories\": true\n  }\n}",
+      "kinds": [
+       "boolean"
+      ],
+      "values": [
+       {
+        "value": true,
+        "summary": "sandboxed commands on macOS can clone or create a repository in a new folder"
+       },
+       {
+        "value": false,
+        "summary": "on macOS, a sandboxed git clone into a new folder in your working directory can fail with Operation not permitted"
        }
       ]
      }
@@ -14454,7 +14593,7 @@
     ]
    },
    "syncClaudeAiPlugins": {
-    "summary": "Stop loading the plugins enabled on your claude.ai account and stop downloading new ones",
+    "summary": "In terminal sessions, stop loading the plugins enabled on your claude.ai account and stop downloading new ones",
     "typeText": "Boolean",
     "default": "unset, so sessions signed in with your claude.ai account sync your plugins",
     "scope": "User, local, or managed",
@@ -14476,7 +14615,7 @@
     ]
    },
    "syncClaudeAiSkills": {
-    "summary": "Stop loading the skills enabled on your claude.ai account and stop downloading new ones",
+    "summary": "In terminal sessions, stop downloading the skills enabled on your claude.ai account",
     "typeText": "Boolean",
     "default": "unset, so sessions signed in with your claude.ai account sync your skills",
     "scope": "User, local, or managed",
@@ -15355,7 +15494,7 @@
   },
   {
    "name": "CCR_FORCE_BUNDLE",
-   "summary": "Set to 1 to force claude --cloud to bundle and upload your local repository instead of cloning from its remote"
+   "summary": "Set to 1 to force claude --cloud to bundle and upload your local repository"
   },
   {
    "name": "CLAUDECODE",
@@ -15454,6 +15593,10 @@
    "summary": "Set to 0 to omit the attribution block, which carries the client version and a prompt fingerprint, from the start of the system prompt"
   },
   {
+   "name": "CLAUDE_CODE_ATTRIBUTION_PROJECT",
+   "summary": "Name the claude.ai Project your usage is reported under: its UUID or ID"
+  },
+  {
    "name": "CLAUDE_CODE_AUTOMOUNT_ROOTS",
    "summary": "Automount root folders for Claude Code to skip when it looks in the folders above your working directory for files such as CLAUDE.md, skills, and.mcp.json"
   },
@@ -15526,6 +15669,10 @@
    "summary": "Removed in v2.1.186 and now a no-op"
   },
   {
+   "name": "CLAUDE_CODE_CUSTOM_HEADERS_HELPER_TTL_MS",
+   "summary": "Interval in milliseconds after which Claude Code refreshes the headers from customHeadersHelper"
+  },
+  {
    "name": "CLAUDE_CODE_DEBUG_LOGS_DIR",
    "summary": "Override the debug log file path"
   },
@@ -15544,6 +15691,10 @@
   {
    "name": "CLAUDE_CODE_DISABLE_ADVISOR_TOOL",
    "summary": "Set to 1 to disable the advisor tool"
+  },
+  {
+   "name": "CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES",
+   "summary": "Set to 1 to stop the requests that write subagents' progress summaries, such as \"Running auth module tests\""
   },
   {
    "name": "CLAUDE_CODE_DISABLE_AGENT_VIEW",
@@ -15691,7 +15842,7 @@
   },
   {
    "name": "CLAUDE_CODE_DISABLE_NOTIFICATION_PRESENCE_CHECK",
-   "summary": "Set to 1 to send the PushNotification tool's desktop notification even while you are typing in or focused on the terminal"
+   "summary": "Set to 1 to keep receiving the PushNotification tool's desktop notification while you are typing in or focused on the terminal"
   },
   {
    "name": "CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL",
@@ -15718,6 +15869,10 @@
    "summary": "Set to 1 to turn off the automatic model switch when a safety classifier flags a request, the behavior the switchModelsOnFlag setting controls"
   },
   {
+   "name": "CLAUDE_CODE_DISABLE_REPLAYED_THINKING_PROBE",
+   "summary": "Except on a direct connection to the Claude API, Claude Code can retry a request twice after a 400 or 422 that it doesn't recognize"
+  },
+  {
    "name": "CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION",
    "summary": "Set to 1 to request uncompressed model responses if your proxy leaves compressed ones unfinished"
   },
@@ -15730,12 +15885,16 @@
    "summary": "Set to 1 to turn off /ship and /steward"
   },
   {
+   "name": "CLAUDE_CODE_DISABLE_STREAM_DAMAGE_CHECK",
+   "summary": "Set to 1 to turn off the check that fails a streamed response when a stream event's name is damaged or missing"
+  },
+  {
    "name": "CLAUDE_CODE_DISABLE_STRUCTURED_OUTPUTS",
    "summary": "Set to 1 to stop Claude Code from sending the structured-output output_config.format field and the anthropic-beta value that pairs with it, for an LLM gateway whose upstream rejects them"
   },
   {
    "name": "CLAUDE_CODE_DISABLE_SUBSTITUTION_RM_PROMPT",
-   "summary": "Set to 1 to turn off the critical-path check for a recursive rm whose target is entirely the output of a command substitution, such as rm -rf \"$(pwd)\""
+   "summary": "Set to 1 to turn off the critical-path check for a recursive rm whose target is entirely the output of a command substitution, such as rm -rf \"$(cat target.txt)\""
   },
   {
    "name": "CLAUDE_CODE_DISABLE_TERMINAL_TITLE",
@@ -15752,6 +15911,10 @@
   {
    "name": "CLAUDE_CODE_DISABLE_ULTRATHINK",
    "summary": "Set to 1 to turn the ultrathink keyword off"
+  },
+  {
+   "name": "CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR",
+   "summary": "Set to 1 to keep a success result's is_error field false when a claude -p or Agent SDK run finishes after auto mode couldn't check an action"
   },
   {
    "name": "CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT",
@@ -15875,7 +16038,7 @@
   },
   {
    "name": "CLAUDE_CODE_FORCE_SESSION_PERSISTENCE",
-   "summary": "Set to 1 to force transcript persistence, prompt history, and claude agents registration even when this claude was launched from inside another Claude Code session"
+   "summary": "Set to 1 to save an interactive session and its prompt history as usual when you start it inside another Claude Code session"
   },
   {
    "name": "CLAUDE_CODE_FORCE_STRIKETHROUGH",
@@ -15959,7 +16122,7 @@
   },
   {
    "name": "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS",
-   "summary": "How many subagents can be running in one session before the Agent tool refuses to spawn another (default: 20)"
+   "summary": "How many subagents can be running in one session before the Agent tool refuses to spawn another (default: at least 20)"
   },
   {
    "name": "CLAUDE_CODE_MAX_CONTEXT_TOKENS",
@@ -16063,7 +16226,7 @@
   },
   {
    "name": "CLAUDE_CODE_OTEL_DIAG_STDERR",
-   "summary": "Set to 1 to write OpenTelemetry exporter diagnostic errors to stderr"
+   "summary": "Set to 1 to write OpenTelemetry exporter diagnostic errors, such as a Prometheus port collision, to stderr in a -p or Agent SDK session"
   },
   {
    "name": "CLAUDE_CODE_OTEL_FLUSH_TIMEOUT_MS",
@@ -16103,7 +16266,7 @@
   },
   {
    "name": "CLAUDE_CODE_PLUGIN_DIR_WATCH",
-   "summary": "Controls whether a mod reloads when its files change"
+   "summary": "Controls whether a mod reloads when its code changes"
   },
   {
    "name": "CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS",
@@ -16199,7 +16362,7 @@
   },
   {
    "name": "CLAUDE_CODE_SAFE_MODE",
-   "summary": "Set to 1 to start in safe mode: CLAUDE.md, skills, plugins, hooks, MCP servers, custom commands and agents, output styles, workflows, custom themes, custom keybindings, status line and file-suggestion commands, LSP servers, and auto memory do not load, for tr…"
+   "summary": "Set to 1 to start in safe mode and troubleshoot a broken configuration"
   },
   {
    "name": "CLAUDE_CODE_SCRIPT_CAPS",
@@ -16275,7 +16438,7 @@
   },
   {
    "name": "CLAUDE_CODE_SKIP_PROMPT_HISTORY",
-   "summary": "Set to 1 to skip writing prompt history and session transcripts to disk"
+   "summary": "Set to 1 to skip writing prompt history and session transcripts to disk in an interactive, -p, or Agent SDK session"
   },
   {
    "name": "CLAUDE_CODE_SKIP_VERTEX_AUTH",
@@ -16299,7 +16462,7 @@
   },
   {
    "name": "CLAUDE_CODE_SUBAGENT_HISTORY",
-   "summary": "Set to 0 to remove the /tasks row where you reopen subagents that have ended"
+   "summary": "Set to 0 to hide the Earlier in this session row in /tasks"
   },
   {
    "name": "CLAUDE_CODE_SUBAGENT_MODEL",
@@ -16319,11 +16482,11 @@
   },
   {
    "name": "CLAUDE_CODE_SYNC_PLUGIN_INSTALL",
-   "summary": "Set to 1 in non-interactive mode (the -p flag) to wait for plugin installation to complete before the first query"
+   "summary": "Set to 1 in non-interactive mode with the -p flag to wait for plugin installation to complete before the first query"
   },
   {
    "name": "CLAUDE_CODE_SYNC_PLUGIN_INSTALL_TIMEOUT_MS",
-   "summary": "Timeout in milliseconds for synchronous plugin installation"
+   "summary": "Timeout in milliseconds for the stage of synchronous plugin installation that includes adding marketplaces"
   },
   {
    "name": "CLAUDE_CODE_SYNC_SKILLS",
@@ -16403,7 +16566,7 @@
   },
   {
    "name": "CLAUDE_CODE_USE_POWERSHELL_TOOL",
-   "summary": "Controls the PowerShell tool"
+   "summary": "On Linux, macOS, and WSL, set to 1 to enable the PowerShell tool, which requires pwsh on your PATH"
   },
   {
    "name": "CLAUDE_CODE_USE_VERTEX",
@@ -16424,6 +16587,10 @@
   {
    "name": "CLAUDE_CODE_WEBFETCH_DEADLINE_MS",
    "summary": "Upper bound in milliseconds on how long WebFetch waits for a page to download, including any redirects it follows"
+  },
+  {
+   "name": "CLAUDE_CODE_WEBFETCH_SILENCE_MS",
+   "summary": "Upper bound in milliseconds on how long WebFetch waits with no data arriving before the fetch fails with a message such as No data for 30s"
   },
   {
    "name": "CLAUDE_CODE_WEB_SEARCH_REFILLS_PER_HOUR",
@@ -16515,7 +16682,7 @@
   },
   {
    "name": "DISABLE_AUTO_COMPACT",
-   "summary": "Set to 1 to disable automatic compaction when approaching the context limit, along with idle compaction"
+   "summary": "Set to 1 to disable automatic compaction, along with idle compaction"
   },
   {
    "name": "DISABLE_COMPACT",
@@ -16651,7 +16818,7 @@
   },
   {
    "name": "IS_DEMO",
-   "summary": "Set to any non-empty value, such as 1, to enable demo mode: hides your email and organization name from the header and /status output, and skips onboarding"
+   "summary": "Set to 1 to enable demo mode: hides your email and organization name from the header and /status output, and skips onboarding"
   },
   {
    "name": "MAX_MCP_OUTPUT_TOKENS",
@@ -16671,11 +16838,11 @@
   },
   {
    "name": "MCP_CONNECTION_NONBLOCKING",
-   "summary": "Controls whether startup waits for MCP servers to connect before the first query"
+   "summary": "Set to 0 to make a non-interactive session wait for MCP servers at startup, as Make startup wait for servers describes"
   },
   {
    "name": "MCP_CONNECT_TIMEOUT_MS",
-   "summary": "How long blocking MCP startup waits, in milliseconds, for the connection batch before snapshotting the tool list (default: 5000)"
+   "summary": "How long blocking MCP startup waits in a non-interactive session, in milliseconds, for the connection batch before snapshotting the tool list (default: 5000)"
   },
   {
    "name": "MCP_DISCOVERY_CACHE",
