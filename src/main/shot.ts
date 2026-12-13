@@ -31,6 +31,7 @@ import { auditPage } from './shotAudit'
 import { cacheNotes, clearUpdateForShot, showUpdateForShot } from './update'
 import { showStatusForShot } from './updateInstall'
 import { driver, sleep, type Session } from './shotDrive'
+import { listSnapshots } from './safeWrite'
 
 declare const __APP_VERSION__: string
 
@@ -820,6 +821,185 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
   }
 
   /**
+   * Shortcuts on the fixture copy's keybindings.json (Chat: External editor moved to ctrl+e, stash off, /compact on
+   * meta+g, one unknown action on ctrl+q). Moves Newline to ctrl+n with recorded keys and Enter (`shortcuts-moved`) and
+   * undoes it byte for byte; records the used ctrl+l (`shortcuts-conflict`) and replaces, leaving one action on it, then
+   * undoes; records the reserved ctrl+c (`shortcuts-reserved`), which must leave the file alone; records the chord
+   * ctrl+k ctrl+t for Toggle todos in Global (`shortcuts-chord`, "1 chord" on k) and walks into it (`shortcuts-chord-in`);
+   * gives ctrl+b in Chat to /standup (`shortcuts-command`); resets Toggle todos, then all (`shortcuts-reset`), keeping
+   * the unknown entry; shows the file broken (`shortcuts-broken`) and absent (`shortcuts-nofile`, nothing written until
+   * a change, which writes $schema and $docs). A change to an existing file must leave a snapshot. The file ends byte
+   * for byte as it began.
+   */
+  async function shortcutsFlow(theme: 'light' | 'dark'): Promise<void> {
+    if (process.env.CLAUDOCK_READONLY === '1' || !configDir().includes(`${path.sep}.shots${path.sep}.tmp-`)) return
+    const file = path.join(configDir(), 'keybindings.json')
+    const before = await fsp.readFile(file)
+    const read = async (): Promise<{ context: string; bindings: Record<string, string | null> }[]> =>
+      (JSON.parse(await fsp.readFile(file, 'utf8')) as { bindings: { context: string; bindings: Record<string, string | null> }[] }).bindings
+    const block = async (c: string): Promise<Record<string, string | null> | undefined> => (await read()).find((b) => b.context === c)?.bindings
+    const same = async (what: string): Promise<void> => {
+      if (!(await fsp.readFile(file)).equals(before)) throw new Error(`shortcuts: ${what}: the file is not byte for byte as before`)
+    }
+    const row = (name: string): string => `[...document.querySelectorAll('.sc-row')].find((r) => r.querySelector('.sc-row__name b')?.textContent === ${JSON.stringify(name)})`
+    const keycap = async (name: string): Promise<void> => {
+      await waitFor(`${row(name)}?.querySelector('.sc-keybtn:not(:disabled)')`, `the ${name} keycap`)
+      await js(`${row(name)}.querySelector('.sc-keybtn').click()`)
+      await waitFor(`document.querySelector('.sc-slot')`, 'the recording slot')
+    }
+    const press = (code: string, key: string, mods: { ctrl?: boolean } = {}): Promise<unknown> =>
+      js(`window.dispatchEvent(new KeyboardEvent('keydown', { code: ${JSON.stringify(code)}, key: ${JSON.stringify(key)}, ctrlKey: ${!!mods.ctrl}, bubbles: true, cancelable: true }))`)
+    const closeToasts = (): Promise<unknown> => js(`document.querySelectorAll('.toast__close').forEach((b) => b.click())`)
+    const undo = async (): Promise<void> => {
+      await waitFor(`[...document.querySelectorAll('.toast__action')].some((b) => b.textContent === 'Undo')`, 'Undo')
+      await js(`[...document.querySelectorAll('.toast__action')].filter((b) => b.textContent === 'Undo').pop().click()`)
+    }
+    const chip = (name: string): Promise<unknown> => js(`[...document.querySelectorAll('.sc-chips .chip')].find((b) => b.firstChild?.textContent === ${JSON.stringify(name)})?.click()`)
+    const ctrlOn = (): Promise<unknown> => js(`(() => { const b = [...document.querySelectorAll('.sc-key--mod')].find((k) => k.textContent === 'ctrl'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click() })()`)
+    const keyTitled = (t: string): string => `document.querySelector('.sc-key[title=${JSON.stringify(t)}]')`
+    const reloadScreen = (): Promise<unknown> => js(`window.dispatchEvent(new Event('focus'))`)
+    const snaps = (await listSnapshots()).length
+
+    try {
+      emit('system:navigate', { screen: 'shortcuts' })
+      await sleep(150)
+      await waitFor(`${keyTitled('ctrl+e')}?.classList.contains('sc-key--chg') && ${row('External editor')}`, 'the Chat board with ctrl held')
+      if (await js<boolean>(`!${row('chat:quickOpen')}?.textContent.includes('Unknown action')`)) throw new Error('shortcuts: the unknown action has no row')
+      // labels that do not fit their key (a word wider than the key, or more lines than it holds), for the report
+      const clipped = await js<string[]>(`[...document.querySelectorAll('.sc-key span')].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().bottom > e.parentElement.getBoundingClientRect().bottom - 2 || [...e.textContent.split(' ')].some((w) => { const r = document.createRange(); const t = document.createElement('span'); t.textContent = w; t.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:inherit;letter-spacing:inherit'; e.appendChild(t); const wide = t.getBoundingClientRect().width > e.clientWidth + 0.5; t.remove(); return wide })).map((e) => e.parentElement.title + '=' + e.textContent)`)
+      console.log(`SHORTCUTS_CLIPPED ${theme} ${clipped.length ? clipped.join(', ') : 'none'} (key width ${await js<number>(`Math.round(document.querySelector('.sc-key[title="ctrl+q"]').getBoundingClientRect().width)`)} px)`)
+      // two columns of actions, one under a 1000 px window
+      const cols = await js<string>(`getComputedStyle(document.querySelector('.sc-two')).columnCount + ' ' + innerWidth`)
+      if (cols.split(' ')[0] !== (Number(cols.split(' ')[1]) < 1000 ? '1' : '2')) throw new Error(`shortcuts: the list has ${cols} (columns, window width)`)
+
+      // 2. move: Newline from ctrl+j to ctrl+n, then Undo
+      await keycap('Newline')
+      await press('KeyN', 'n', { ctrl: true })
+      await press('Enter', 'Enter')
+      await waitFor(`${row('Newline')}?.querySelector('.sc-dot')`, 'Newline changed')
+      const moved = await block('Chat')
+      if (moved?.['ctrl+j'] !== null || moved?.['ctrl+n'] !== 'chat:newline') throw new Error(`shortcuts: move wrote ${JSON.stringify(moved)}`)
+      if ((await listSnapshots()).length <= snaps) throw new Error('shortcuts: a change left no snapshot in Backups')
+      await shoot(theme, 'shortcuts-moved')
+      await undo()
+      await waitFor(`!${row('Newline')}?.querySelector('.sc-dot')`, 'Newline back')
+      await same('undo of a move')
+      await closeToasts()
+
+      // 3. conflict: Newline onto ctrl+l (Clear input) -> Replace -> one action on ctrl+l
+      await keycap('Newline')
+      await press('KeyL', 'l', { ctrl: true })
+      await press('Enter', 'Enter')
+      await waitFor(`document.querySelector('.sc-notice') && ${keyTitled('ctrl+l')}?.classList.contains('sc-key--conf')`, 'the Replace notice')
+      await same('a conflict before Replace')
+      await js(`document.querySelector('.sc-notice').scrollIntoView({ block: 'center' })`)
+      await shoot(theme, 'shortcuts-conflict')
+      await click('Replace')
+      await waitFor(`!document.querySelector('.sc-notice') && ${row('Newline')}?.querySelector('.sc-dot')`, 'the replace')
+      const replaced = await block('Chat')
+      const onL = Object.entries(replaced ?? {}).filter(([k, v]) => k === 'ctrl+l' && v)
+      if (onL.length !== 1 || onL[0][1] !== 'chat:newline' || replaced?.['ctrl+j'] !== null) throw new Error(`shortcuts: replace wrote ${JSON.stringify(replaced)}`)
+      await undo()
+      await waitFor(`!${row('Newline')}?.querySelector('.sc-dot')`, 'Newline back after the replace')
+      await same('undo of a replace')
+      await closeToasts()
+
+      // 4. reserved: ctrl+c is refused with its reason
+      await keycap('Newline')
+      await press('KeyC', 'c', { ctrl: true })
+      await press('Enter', 'Enter')
+      await waitFor(`document.querySelector('.sc-notice')?.textContent.includes('ctrl+c always interrupts')`, 'the reserved notice')
+      await js(`document.querySelector('.sc-notice').scrollIntoView({ block: 'center' })`)
+      await shoot(theme, 'shortcuts-reserved')
+      await same('a reserved key')
+      await click('Pick another')
+      await click('Cancel')
+
+      // 5. chord: Toggle todos in Global on ctrl+k ctrl+t
+      await chip('Global')
+      await waitFor(`${row('Toggle todos')}`, 'the Global list')
+      await keycap('Toggle todos')
+      await press('KeyK', 'k', { ctrl: true })
+      await press('KeyT', 't', { ctrl: true })
+      await press('Enter', 'Enter')
+      await waitFor(`${row('Toggle todos')}?.querySelector('.sc-dot')`, 'the chord')
+      const chord = await block('Global')
+      if (chord?.['ctrl+t'] !== null || chord?.['ctrl+k ctrl+t'] !== 'app:toggleTodos') throw new Error(`shortcuts: the chord wrote ${JSON.stringify(chord)}`)
+      await ctrlOn()
+      await waitFor(`${keyTitled('ctrl+k')}?.textContent.endsWith('1 chord')`, '"1 chord" on k')
+      await closeToasts()
+      await shoot(theme, 'shortcuts-chord')
+      await js(`${keyTitled('ctrl+k')}.click()`)
+      await waitFor(`${keyTitled('ctrl+k t')}`, 'the chord layer')
+      await ctrlOn()
+      await waitFor(`${keyTitled('ctrl+k ctrl+t')}?.textContent.includes('Toggle todos')`, 'Toggle todos in the chord layer')
+      await shoot(theme, 'shortcuts-chord-in')
+      await click('Back')
+
+      // 7. a slash command on ctrl+b in Chat
+      await chip('Chat')
+      await ctrlOn()
+      await waitFor(`${keyTitled('ctrl+b')}?.classList.contains('sc-key--free')`, 'ctrl+b free in Chat')
+      await js(`${keyTitled('ctrl+b')}.click()`)
+      await waitFor(`[...document.querySelectorAll('.sc-insp select option')].some((o) => o.value === 'command:standup')`, 'the slash commands in Give it to…')
+      await js(`(() => {
+        const s = document.querySelector('.sc-insp select')
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'command:standup')
+        s.dispatchEvent(new Event('change', { bubbles: true }))
+      })()`)
+      await waitFor(`${row('Run /standup')}`, 'the Run /standup row')
+      if ((await block('Chat'))?.['ctrl+b'] !== 'command:standup') throw new Error('shortcuts: /standup was not written on ctrl+b')
+      await closeToasts()
+      await shoot(theme, 'shortcuts-command')
+
+      // 6. reset Toggle todos, then all; the unknown entry stays
+      await chip('Global')
+      await waitFor(`${row('Toggle todos')}?.querySelector('[aria-label="Back to default"]')`, 'Toggle todos reset')
+      await js(`${row('Toggle todos')}.querySelector('[aria-label="Back to default"]').click()`)
+      await waitFor(`!${row('Toggle todos')}?.querySelector('.sc-dot')`, 'Toggle todos back')
+      if (await block('Global')) throw new Error('shortcuts: an empty Global block was left')
+      await click('Reset all 4')
+      await waitFor(`![...document.querySelectorAll('.page__actions button')].some((b) => b.textContent.startsWith('Reset all'))`, 'everything back')
+      const after = await read()
+      if (JSON.stringify(after) !== JSON.stringify([{ context: 'Chat', bindings: { 'ctrl+q': 'chat:quickOpen' } }])) throw new Error(`shortcuts: reset all left ${JSON.stringify(after)}`)
+      await chip('Chat')
+      await closeToasts()
+      await shoot(theme, 'shortcuts-reset')
+
+      // 8. broken, then absent
+      await fsp.writeFile(file, '{ "bindings": [ broken')
+      await reloadScreen()
+      await waitFor(`[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Open file')`, 'the broken state')
+      await shoot(theme, 'shortcuts-broken')
+      await fsp.rm(file)
+      await reloadScreen()
+      await waitFor(`${row('External editor')} && !document.querySelector('.sc-dot')`, 'the defaults with no file')
+      await shoot(theme, 'shortcuts-nofile')
+      await sleep(500)
+      if (await fsp.stat(file).then(() => true, () => false)) throw new Error('shortcuts: a file was written with no change')
+      await js(`${keyTitled('ctrl+b')}.click()`)
+      await waitFor(`document.querySelector('.sc-insp select')`, 'Give it to…')
+      await js(`(() => {
+        const s = document.querySelector('.sc-insp select')
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'chat:stash')
+        s.dispatchEvent(new Event('change', { bubbles: true }))
+      })()`)
+      await waitFor(`${row('Stash')}?.querySelector('.sc-dot')`, 'the first change')
+      const first = JSON.parse(await fsp.readFile(file, 'utf8')) as Record<string, unknown>
+      if (JSON.stringify(first) !== JSON.stringify({ $schema: 'https://www.schemastore.org/claude-code-keybindings.json', $docs: 'https://code.claude.com/docs/en/keybindings', bindings: [{ context: 'Chat', bindings: { 'ctrl+b': 'chat:stash' } }] }))
+        throw new Error(`shortcuts: the first change wrote ${JSON.stringify(first)}`)
+      await undo()
+      await waitFor(`!document.querySelector('.sc-dot')`, 'the undo of the first change')
+      if (await fsp.stat(file).then(() => true, () => false)) throw new Error('shortcuts: undo of the first change left a file')
+      await closeToasts()
+    } finally {
+      await fsp.writeFile(file, before)
+      await reloadScreen()
+      await closeToasts()
+    }
+  }
+
+  /**
    * The saved-rules check, on the fixture's projects (HOME/shop-api, whose settings.local.json git ignores, HOME/docs-site,
    * where it is tracked, and Team mode's acme-web): Permissions › Projects on "To check" with the six rules that hold an
    * invented secret, each covered (`permissions-projects`), "Runs any script" (`permissions-broad`), "All"
@@ -1475,6 +1655,9 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
       }
       if (opts.only.length === 0 || opts.only.includes('optimize')) {
         await optimizeFlow(theme).catch(fail)
+      }
+      if (opts.only.length === 0 || opts.only.includes('shortcuts')) {
+        await shortcutsFlow(theme).catch(fail)
       }
       if (opts.only.length === 0 || opts.only.includes('saved-rules')) {
         await rulesFlow(theme).catch(fail)

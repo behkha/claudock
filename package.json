@@ -60,6 +60,7 @@
     "record": "node scripts/shot.mjs --record",
     "icons": "electron scripts/make-icons.mjs",
     "settings-docs": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/make-settings-docs.mjs",
+    "keybindings": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/make-keybindings.mjs",
     "model-catalog": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/make-model-catalog.mjs",
     "dist:mac": "npm run build && electron-builder --mac --arm64 --x64",
     "dist:win": "npm run build && electron-builder --win",

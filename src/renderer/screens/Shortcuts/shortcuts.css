@@ -1,0 +1,376 @@
+/* Shortcuts (screens/Shortcuts): the drawn keyboard, the line under it and the place's actions. */
+
+.sc .page__inner {
+  gap: 16px;
+  /* the mockup's padding: the board needs the width */
+  padding: 24px 28px 28px;
+}
+.sc .page__actions {
+  align-items: center;
+}
+.sc-center {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+}
+.sc-path {
+  font: var(--fs-caption) var(--font-mono);
+  color: var(--text-3);
+}
+.btn.sc-sm {
+  height: 26px;
+  padding: 0 9px;
+  font-size: var(--fs-caption);
+}
+.sc-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.sc-more .field__control--select,
+.sc-give .field__control--select {
+  height: 28px;
+  border-radius: 14px;
+  font-size: var(--fs-small);
+  color: var(--text-2);
+  background: transparent;
+}
+.sc-give {
+  min-width: 180px;
+}
+
+/* keycaps */
+.sc-kg {
+  display: inline-flex;
+  gap: 2px;
+}
+.sc-kg .kbd {
+  min-width: 22px;
+  height: 22px;
+  color: var(--text);
+  border-bottom-width: 1.5px;
+  font-size: 11.5px;
+}
+.sc-then {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--text-3);
+  margin: 0 5px;
+}
+
+/* the board */
+.sc-board {
+  background: var(--surface-sunken);
+  border-radius: 14px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sc-brow {
+  display: flex;
+  gap: 4px;
+}
+.sc-key {
+  min-width: 0;
+  height: 56px;
+  border-radius: 7px;
+  border: var(--hair) solid var(--border);
+  background: transparent;
+  padding: 4px 3px 3px 4px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+.sc-key b {
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.sc-key span {
+  font-size: 9.5px;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.sc-key--conf {
+  outline: 2px solid var(--danger);
+  outline-offset: 1px;
+}
+.sc-key--used {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  border-bottom-width: 2px;
+}
+.sc-key--used b {
+  color: var(--text);
+}
+.sc-key--glob {
+  border-style: dashed;
+  border-width: 1px;
+  border-color: var(--text-3);
+}
+.sc-key--glob span {
+  color: var(--text-2);
+}
+.sc-key--pre {
+  /* dotted: the oat fill alone is too close to a plain key in dark */
+  background: radial-gradient(var(--border-strong) 0.8px, transparent 1.2px) 0 0 / 6px 6px, var(--oat);
+}
+.sc-key--locked {
+  background: repeating-linear-gradient(135deg, transparent 0 5px, var(--border) 5px 6px);
+}
+.sc-key--mod {
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+.sc-key--mod.sc-key--on {
+  background: var(--primary-bg);
+  border-color: transparent;
+}
+.sc-key--mod.sc-key--on b {
+  color: var(--primary-fg);
+}
+.sc-key--sel {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+.sc-key--chg::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.sc-key--free:hover,
+.sc-key--used:hover,
+.sc-key--glob:hover {
+  border-color: var(--text);
+}
+.sc-board--rec .sc-key--used,
+.sc-board--rec .sc-key--glob {
+  opacity: 0.45;
+}
+.sc-board--rec .sc-key--free {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* the line under the board */
+.sc-insp {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 36px;
+  font-size: var(--fs-small);
+  flex-wrap: wrap;
+}
+.sc-legend {
+  display: flex;
+  gap: 14px;
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  flex-wrap: wrap;
+}
+.sc-sw {
+  display: inline-block;
+  width: 14px;
+  height: 12px;
+  border-radius: 3px;
+  border: var(--hair) solid var(--border-strong);
+  vertical-align: -2px;
+  margin-right: 5px;
+}
+.sc-sw--used {
+  background: var(--surface);
+  border-bottom-width: 2px;
+}
+.sc-sw--glob {
+  border-style: dashed;
+}
+.sc-sw--pre {
+  background: radial-gradient(var(--border-strong) 0.8px, transparent 1.2px) 0 0 / 4px 4px, var(--oat);
+}
+.sc-sw--locked {
+  background: repeating-linear-gradient(135deg, transparent 0 3px, var(--border-strong) 3px 4px);
+}
+
+/* the place's actions */
+.sc-list {
+  background: var(--surface);
+  border: var(--hair) solid var(--border);
+  border-radius: var(--radius-card);
+}
+.sc-two {
+  columns: 2;
+  column-gap: 16px;
+}
+@media (max-width: 999px) {
+  /* keys are about 41px wide here: a third line and a break inside long words, so no label is cut */
+  .sc .page__inner {
+    padding: 24px 20px 28px;
+  }
+  .sc-board,
+  .sc-brow {
+    gap: 3px;
+  }
+  .sc-key {
+    height: 70px;
+    padding: 4px 2px 3px 3px;
+  }
+  /* words of up to nine letters fit; longer ones break at a hyphen */
+  .sc-key span {
+    font-size: 9px;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .sc-chips .chip__count {
+    display: none;
+  }
+  .sc-two {
+    columns: 1;
+  }
+}
+.sc-row {
+  break-inside: avoid;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 7px 12px;
+  border-top: var(--hair) solid var(--border);
+  min-height: 40px;
+}
+.sc-row__name {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sc-row__name b {
+  font-weight: 500;
+}
+.sc-row__keys {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.sc-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+  align-self: center;
+}
+.sc-was {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 6px;
+}
+.sc-was .kbd {
+  opacity: 0.6;
+  text-decoration: line-through;
+  background: transparent;
+}
+.sc-lock {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  margin: 0 6px;
+}
+.sc-keystatic {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+}
+.sc-keybtn {
+  border: 0;
+  background: transparent;
+  padding: 3px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+}
+.sc-keybtn:hover:not(:disabled) {
+  background: var(--hover);
+}
+.sc-nokey {
+  border: var(--hair) dashed var(--border-strong);
+  background: transparent;
+  border-radius: 6px;
+  height: 24px;
+  padding: 0 8px;
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+}
+.sc-ico {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+}
+.sc-ico:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+.sc-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  border: 1.5px solid var(--accent);
+  background: var(--accent-soft);
+  font-size: var(--fs-caption);
+  margin-right: 4px;
+}
+.sc-slot em {
+  font-style: normal;
+  color: var(--text-2);
+}
+.sc-slot input {
+  height: 22px;
+  width: 130px;
+  border: 0;
+  background: var(--surface);
+  border-radius: 4px;
+  padding: 0 6px;
+  font: var(--fs-caption) var(--font-mono);
+  color: var(--text);
+}
+.sc-notice {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  font-size: var(--fs-small);
+}
+.sc-acts {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}

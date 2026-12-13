@@ -10,6 +10,7 @@ export type ScreenId =
   | 'rules'
   | 'hooks'
   | 'permissions'
+  | 'shortcuts'
   | 'team'
   | 'context'
   | 'skills'
@@ -45,6 +46,7 @@ export const SCREENS: ScreenDef[] = [
   { id: 'rules', label: 'CLAUDE.md & rules', group: 'Configure', folder: 'Rules' },
   { id: 'hooks', label: 'Hooks', group: 'Configure', folder: 'Hooks' },
   { id: 'permissions', label: 'Permissions', group: 'Configure', folder: 'Permissions' },
+  { id: 'shortcuts', label: 'Shortcuts', group: 'Configure', folder: 'Shortcuts' },
   { id: 'team', label: 'Team', group: 'Extend', folder: 'Team' },
   { id: 'context', label: 'Context', group: 'Extend', folder: 'Context' },
   { id: 'skills', label: 'Skills', group: 'Extend', folder: 'Skills' },

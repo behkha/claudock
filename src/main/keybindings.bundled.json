@@ -1,0 +1,1302 @@
+{
+ "format": 1,
+ "builtAt": "2026-12-13T13:38:00.225Z",
+ "sources": [
+  "https://code.claude.com/docs/en/keybindings.md",
+  "https://code.claude.com/docs/en/interactive-mode.md"
+ ],
+ "contexts": [
+  "Chat",
+  "Global",
+  "Confirmation",
+  "Transcript",
+  "Select",
+  "Scroll",
+  "Autocomplete",
+  "HistorySearch",
+  "Task",
+  "PermissionPrompt",
+  "Footer",
+  "DiffDialog",
+  "DiffPanel",
+  "Agents",
+  "Pane",
+  "AbovePrompt",
+  "AbovePromptSelect",
+  "ModelPicker",
+  "EffortSlider",
+  "Settings",
+  "Plugin",
+  "Tabs",
+  "Attachments",
+  "ThemePicker",
+  "Help"
+ ],
+ "actions": [
+  {
+   "id": "app:interrupt",
+   "context": "Global",
+   "keys": [
+    "ctrl+c"
+   ],
+   "desc": "Cancel current operation"
+  },
+  {
+   "id": "app:exit",
+   "context": "Global",
+   "keys": [
+    "ctrl+d"
+   ],
+   "desc": "Exit Claude Code"
+  },
+  {
+   "id": "app:redraw",
+   "context": "Global",
+   "keys": [],
+   "desc": "Force terminal redraw"
+  },
+  {
+   "id": "app:toggleTodos",
+   "context": "Global",
+   "keys": [
+    "ctrl+t"
+   ],
+   "desc": "Toggle visibility of Claude's to-do checklist"
+  },
+  {
+   "id": "app:toggleTranscript",
+   "context": "Global",
+   "keys": [
+    "ctrl+o"
+   ],
+   "desc": "Toggle verbose transcript"
+  },
+  {
+   "id": "history:search",
+   "context": "Global",
+   "keys": [
+    "ctrl+r"
+   ],
+   "desc": "Open history search"
+  },
+  {
+   "id": "history:previous",
+   "context": "Chat",
+   "keys": [
+    "up"
+   ],
+   "desc": "Previous history item"
+  },
+  {
+   "id": "history:next",
+   "context": "Chat",
+   "keys": [
+    "down"
+   ],
+   "desc": "Next history item"
+  },
+  {
+   "id": "chat:cancel",
+   "context": "Chat",
+   "keys": [
+    "escape"
+   ],
+   "desc": "Cancel current input"
+  },
+  {
+   "id": "chat:clearInput",
+   "context": "Chat",
+   "keys": [
+    "ctrl+l"
+   ],
+   "desc": "Force a full screen redraw, preserving input and conversation"
+  },
+  {
+   "id": "chat:clearScreen",
+   "context": "Chat",
+   "keys": [
+    "cmd+k"
+   ],
+   "desc": "Same as chat:clearInput"
+  },
+  {
+   "id": "chat:killAgents",
+   "context": "Chat",
+   "keys": [
+    "ctrl+x ctrl+k"
+   ],
+   "desc": "Stop all running background subagents in this session and turn off artifact auto-replies for the rest of it"
+  },
+  {
+   "id": "chat:cycleMode",
+   "context": "Chat",
+   "keys": [
+    "shift+tab"
+   ],
+   "desc": "Cycle permission modes"
+  },
+  {
+   "id": "chat:modelPicker",
+   "context": "Chat",
+   "keys": [
+    "alt+p"
+   ],
+   "desc": "Open model picker"
+  },
+  {
+   "id": "chat:fastMode",
+   "context": "Chat",
+   "keys": [
+    "alt+o"
+   ],
+   "desc": "Toggle fast mode"
+  },
+  {
+   "id": "chat:thinkingToggle",
+   "context": "Chat",
+   "keys": [
+    "alt+t"
+   ],
+   "desc": "Toggle extended thinking"
+  },
+  {
+   "id": "chat:submit",
+   "context": "Chat",
+   "keys": [
+    "enter"
+   ],
+   "desc": "Submit message"
+  },
+  {
+   "id": "chat:queueSubmit",
+   "context": "Chat",
+   "keys": [
+    "ctrl+x enter"
+   ],
+   "desc": "Submit the message, marked to wait its turn: while Claude is working, Claude Code queues it and never interrupts the turn"
+  },
+  {
+   "id": "chat:sendNow",
+   "context": "Chat",
+   "keys": [
+    "ctrl+enter",
+    "ctrl+x ctrl+s"
+   ],
+   "desc": "Send your queued messages, and your draft with them, right away"
+  },
+  {
+   "id": "chat:newline",
+   "context": "Chat",
+   "keys": [
+    "ctrl+j"
+   ],
+   "desc": "Insert a newline without submitting"
+  },
+  {
+   "id": "chat:undo",
+   "context": "Chat",
+   "keys": [
+    "ctrl+_",
+    "ctrl+shift+-"
+   ],
+   "desc": "Undo last action"
+  },
+  {
+   "id": "chat:externalEditor",
+   "context": "Chat",
+   "keys": [
+    "ctrl+g",
+    "ctrl+x ctrl+e"
+   ],
+   "desc": "Open in external editor"
+  },
+  {
+   "id": "chat:stash",
+   "context": "Chat",
+   "keys": [
+    "ctrl+s"
+   ],
+   "desc": "Stash current prompt"
+  },
+  {
+   "id": "chat:imagePaste",
+   "context": "Chat",
+   "keys": [
+    "ctrl+v"
+   ],
+   "desc": "Paste image from clipboard"
+  },
+  {
+   "id": "autocomplete:accept",
+   "context": "Autocomplete",
+   "keys": [
+    "tab"
+   ],
+   "desc": "Accept suggestion"
+  },
+  {
+   "id": "autocomplete:dismiss",
+   "context": "Autocomplete",
+   "keys": [
+    "escape"
+   ],
+   "desc": "Dismiss menu"
+  },
+  {
+   "id": "autocomplete:previous",
+   "context": "Autocomplete",
+   "keys": [
+    "up"
+   ],
+   "desc": "Previous suggestion"
+  },
+  {
+   "id": "autocomplete:next",
+   "context": "Autocomplete",
+   "keys": [
+    "down"
+   ],
+   "desc": "Next suggestion"
+  },
+  {
+   "id": "confirm:yes",
+   "context": "Confirmation",
+   "keys": [
+    "enter"
+   ],
+   "desc": "Confirm action"
+  },
+  {
+   "id": "confirm:no",
+   "context": "Confirmation",
+   "keys": [
+    "escape"
+   ],
+   "desc": "Decline action"
+  },
+  {
+   "id": "confirm:previous",
+   "context": "Confirmation",
+   "keys": [
+    "up"
+   ],
+   "desc": "Previous option"
+  },
+  {
+   "id": "confirm:next",
+   "context": "Confirmation",
+   "keys": [
+    "down"
+   ],
+   "desc": "Next option"
+  },
+  {
+   "id": "confirm:nextField",
+   "context": "Confirmation",
+   "keys": [
+    "tab"
+   ],
+   "desc": "In the /fast dialog, turn fast mode on or off"
+  },
+  {
+   "id": "confirm:previousField",
+   "context": "Confirmation",
+   "keys": [],
+   "desc": "Claude Code doesn't respond to this action, and a keybindings.json that names it remains valid"
+  },
+  {
+   "id": "confirm:toggle",
+   "context": "Confirmation",
+   "keys": [
+    "space"
+   ],
+   "desc": "Toggle selection"
+  },
+  {
+   "id": "confirm:cycleMode",
+   "context": "Confirmation",
+   "keys": [
+    "shift+tab"
+   ],
+   "desc": "On a file permission prompt, closes an open comment field; with no field open, selects the option that allows the action for the rest of the session, when the p"
+  },
+  {
+   "id": "permission:toggleDebug",
+   "context": "Confirmation",
+   "keys": [],
+   "desc": "Claude Code doesn't respond to this action, and a keybindings.json that names it remains valid"
+  },
+  {
+   "id": "permissionPrompt:reportUnwanted",
+   "context": "PermissionPrompt",
+   "keys": [
+    "ctrl+x r",
+    "ctrl+x ctrl+r"
+   ],
+   "desc": "Report a permission prompt as unwanted when it shows the report unwanted prompt hint"
+  },
+  {
+   "id": "permissionPrompt:allowBlocked",
+   "context": "PermissionPrompt",
+   "keys": [
+    "ctrl+x y"
+   ],
+   "desc": "Allow the command shown in a Blocked by auto mode prompt"
+  },
+  {
+   "id": "permissionPrompt:allowBlockedOnce",
+   "context": "PermissionPrompt",
+   "keys": [
+    "ctrl+x o"
+   ],
+   "desc": "Choose the allow once option for the command shown in a Blocked by auto mode prompt"
+  },
+  {
+   "id": "transcript:toggleShowAll",
+   "context": "Transcript",
+   "keys": [
+    "ctrl+e"
+   ],
+   "desc": "Toggle show all content"
+  },
+  {
+   "id": "transcript:exit",
+   "context": "Transcript",
+   "keys": [
+    "q",
+    "ctrl+c",
+    "escape"
+   ],
+   "desc": "Exit transcript view"
+  },
+  {
+   "id": "historySearch:next",
+   "context": "HistorySearch",
+   "keys": [
+    "ctrl+r"
+   ],
+   "desc": "Next match"
+  },
+  {
+   "id": "historySearch:accept",
+   "context": "HistorySearch",
+   "keys": [
+    "escape",
+    "tab"
+   ],
+   "desc": "Accept selection"
+  },
+  {
+   "id": "historySearch:cancel",
+   "context": "HistorySearch",
+   "keys": [
+    "ctrl+c"
+   ],
+   "desc": "Cancel search"
+  },
+  {
+   "id": "historySearch:execute",
+   "context": "HistorySearch",
+   "keys": [
+    "enter"
+   ],
+   "desc": "Execute selected command"
+  },
+  {
+   "id": "historySearch:cycleScope",
+   "context": "HistorySearch",
+   "keys": [
+    "ctrl+s"
+   ],
+   "desc": "Cycle scope: session, project, everywhere"
+  },
+  {
+   "id": "task:background",
+   "context": "Task",
+   "keys": [
+    "ctrl+b",
+    "ctrl+x ctrl+b"
+   ],
+   "desc": "Background current task"
+  },
+  {
+   "id": "theme:toggleSyntaxHighlighting",
+   "context": "ThemePicker",
+   "keys": [
+    "ctrl+t"
+   ],
+   "desc": "Toggle syntax highlighting"
+  },
+  {
+   "id": "help:dismiss",
+   "context": "Help",
+   "keys": [
+    "escape"
+   ],
+   "desc": "Close help menu"
+  },
+  {
+   "id": "tabs:next",
+   "context": "Tabs",
+   "keys": [
+    "tab",
+    "right"
+   ],
+   "desc": "Next tab"
+  },
+  {
+   "id": "tabs:previous",
+   "context": "Tabs",
+   "keys": [
+    "shift+tab",
+    "left"
+   ],
+   "desc": "Previous tab"
+  },
+  {
+   "id": "attachments:next",
+   "context": "Attachments",
+   "keys": [
+    "right"
+   ],
+   "desc": "Next attachment"
+  },
+  {
+   "id": "attachments:previous",
+   "context": "Attachments",
+   "keys": [
+    "left"
+   ],
+   "desc": "Previous attachment"
+  },
+  {
+   "id": "attachments:remove",
+   "context": "Attachments",
+   "keys": [
+    "backspace",
+    "delete"
+   ],
+   "desc": "Remove selected attachment"
+  },
+  {
+   "id": "attachments:exit",
+   "context": "Attachments",
+   "keys": [
+    "down",
+    "escape"
+   ],
+   "desc": "Exit attachment navigation"
+  },
+  {
+   "id": "footer:next",
+   "context": "Footer",
+   "keys": [
+    "right"
+   ],
+   "desc": "Next footer item"
+  },
+  {
+   "id": "footer:previous",
+   "context": "Footer",
+   "keys": [
+    "left"
+   ],
+   "desc": "Previous footer item"
+  },
+  {
+   "id": "footer:up",
+   "context": "Footer",
+   "keys": [
+    "up",
+    "ctrl+p"
+   ],
+   "desc": "Navigate up in footer (deselects at top)"
+  },
+  {
+   "id": "footer:down",
+   "context": "Footer",
+   "keys": [
+    "down",
+    "ctrl+n"
+   ],
+   "desc": "Navigate down in footer"
+  },
+  {
+   "id": "footer:openSelected",
+   "context": "Footer",
+   "keys": [
+    "enter"
+   ],
+   "desc": "Open selected footer item"
+  },
+  {
+   "id": "footer:clearSelection",
+   "context": "Footer",
+   "keys": [
+    "escape"
+   ],
+   "desc": "Clear footer selection"
+  },
+  {
+   "id": "footer:close",
+   "context": "Footer",
+   "keys": [
+    "x"
+   ],
+   "desc": "Stop the selected agent or workflow, or dismiss its row if it's no longer running"
+  },
+  {
+   "id": "footer:dismiss",
+   "context": "Footer",
+   "keys": [],
+   "desc": "Binding a key to this action has no effect, and a keybindings.json that names it remains valid"
+  },
+  {
+   "id": "diff:dismiss",
+   "context": "DiffDialog",
+   "keys": [
+    "escape"
+   ],
+   "desc": "Close diff viewer; from the detail view, returns to the file list instead"
+  },
+  {
+   "id": "diff:previousSource",
+   "context": "DiffDialog",
+   "keys": [
+    "left"
+   ],
+   "desc": "Previous diff source"
+  },
+  {
+   "id": "diff:nextSource",
+   "context": "DiffDialog",
+   "keys": [
+    "right"
+   ],
+   "desc": "Next diff source"
+  },
+  {
+   "id": "diff:previousFile",
+   "context": "DiffDialog",
+   "keys": [
+    "up",
+    "k"
+   ],
+   "desc": "Previous file in the file list; scroll up one line in the detail view"
+  },
+  {
+   "id": "diff:nextFile",
+   "context": "DiffDialog",
+   "keys": [
+    "down",
+    "j"
+   ],
+   "desc": "Next file in the file list; scroll down one line in the detail view"
+  },
+  {
+   "id": "diff:back",
+   "context": "DiffDialog",
+   "keys": [],
+   "desc": "Go back in diff viewer"
+  },
+  {
+   "id": "scroll:pageUp",
+   "context": "DiffDialog",
+   "keys": [
+    "pageup"
+   ],
+   "desc": "Scroll up half a viewport"
+  },
+  {
+   "id": "scroll:pageDown",
+   "context": "DiffDialog",
+   "keys": [
+    "pagedown"
+   ],
+   "desc": "Scroll down half a viewport"
+  },
+  {
+   "id": "scroll:fullPageUp",
+   "context": "DiffDialog",
+   "keys": [
+    "shift+space",
+    "b"
+   ],
+   "desc": "Scroll up a full viewport"
+  },
+  {
+   "id": "scroll:fullPageDown",
+   "context": "DiffDialog",
+   "keys": [
+    "space"
+   ],
+   "desc": "Scroll down a full viewport"
+  },
+  {
+   "id": "scroll:top",
+   "context": "DiffDialog",
+   "keys": [
+    "g",
+    "home"
+   ],
+   "desc": "Jump to the top"
+  },
+  {
+   "id": "scroll:bottom",
+   "context": "DiffDialog",
+   "keys": [
+    "shift+g",
+    "end"
+   ],
+   "desc": "Jump to the bottom"
+  },
+  {
+   "id": "app:toggleReplTab",
+   "context": "Global",
+   "keys": [],
+   "desc": "Open or close the diff panel"
+  },
+  {
+   "id": "app:cycleDiffBase",
+   "context": "DiffPanel",
+   "keys": [
+    "ctrl+x b"
+   ],
+   "desc": "Cycle the panel's comparison base: this session, uncommitted, then branch"
+  },
+  {
+   "id": "app:diffFileListUp",
+   "context": "Global",
+   "keys": [
+    "ctrl+up",
+    "alt+up"
+   ],
+   "desc": "Scroll the panel's file list up when it overflows"
+  },
+  {
+   "id": "app:diffFileListDown",
+   "context": "Global",
+   "keys": [
+    "ctrl+down",
+    "alt+down"
+   ],
+   "desc": "Scroll the panel's file list down when it overflows"
+  },
+  {
+   "id": "app:toggleDiffNoiseFilter",
+   "context": "Global",
+   "keys": [],
+   "desc": "Show or hide test and generated files in the panel"
+  },
+  {
+   "id": "app:toggleDiffPreSession",
+   "context": "Global",
+   "keys": [],
+   "desc": "Expand or collapse the changes from before this session"
+  },
+  {
+   "id": "modelPicker:decreaseEffort",
+   "context": "ModelPicker",
+   "keys": [
+    "left"
+   ],
+   "desc": "Decrease effort level"
+  },
+  {
+   "id": "modelPicker:increaseEffort",
+   "context": "ModelPicker",
+   "keys": [
+    "right"
+   ],
+   "desc": "Increase effort level"
+  },
+  {
+   "id": "modelPicker:thisSessionOnly",
+   "context": "ModelPicker",
+   "keys": [
+    "s"
+   ],
+   "desc": "Apply highlighted model to this session only"
+  },
+  {
+   "id": "effortSlider:decreaseEffort",
+   "context": "EffortSlider",
+   "keys": [
+    "left"
+   ],
+   "desc": "Move the slider to the next lower effort level"
+  },
+  {
+   "id": "effortSlider:increaseEffort",
+   "context": "EffortSlider",
+   "keys": [
+    "right"
+   ],
+   "desc": "Move the slider to the next higher effort level"
+  },
+  {
+   "id": "effortSlider:toggleUltracode",
+   "context": "EffortSlider",
+   "keys": [
+    "tab"
+   ],
+   "desc": "Turn ultracode on or off for this session, when the slider offers it"
+  },
+  {
+   "id": "effortSlider:thisSessionOnly",
+   "context": "EffortSlider",
+   "keys": [
+    "s"
+   ],
+   "desc": "Apply the focused effort level to this session only"
+  },
+  {
+   "id": "select:next",
+   "context": "Select",
+   "keys": [
+    "down",
+    "j",
+    "ctrl+n"
+   ],
+   "desc": "Next option"
+  },
+  {
+   "id": "select:previous",
+   "context": "Select",
+   "keys": [
+    "up",
+    "k",
+    "ctrl+p"
+   ],
+   "desc": "Previous option"
+  },
+  {
+   "id": "select:pageUp",
+   "context": "Select",
+   "keys": [
+    "pageup"
+   ],
+   "desc": "Move up one page of options"
+  },
+  {
+   "id": "select:pageDown",
+   "context": "Select",
+   "keys": [
+    "pagedown"
+   ],
+   "desc": "Move down one page of options"
+  },
+  {
+   "id": "select:first",
+   "context": "Select",
+   "keys": [
+    "home"
+   ],
+   "desc": "First option"
+  },
+  {
+   "id": "select:last",
+   "context": "Select",
+   "keys": [
+    "end"
+   ],
+   "desc": "Last option"
+  },
+  {
+   "id": "select:accept",
+   "context": "Select",
+   "keys": [
+    "enter"
+   ],
+   "desc": "Accept selection"
+  },
+  {
+   "id": "select:cancel",
+   "context": "Select",
+   "keys": [
+    "escape"
+   ],
+   "desc": "Cancel selection"
+  },
+  {
+   "id": "plugin:toggle",
+   "context": "Plugin",
+   "keys": [
+    "space"
+   ],
+   "desc": "Toggle plugin selection"
+  },
+  {
+   "id": "plugin:install",
+   "context": "Plugin",
+   "keys": [
+    "i"
+   ],
+   "desc": "Install selected plugins"
+  },
+  {
+   "id": "plugin:favorite",
+   "context": "Plugin",
+   "keys": [
+    "f"
+   ],
+   "desc": "Favorite the selected plugin so it sorts near the top of the Installed tab"
+  },
+  {
+   "id": "abovePrompt:toggle",
+   "context": "Chat",
+   "keys": [
+    "ctrl+x ctrl+a"
+   ],
+   "desc": "Collapse the band to a one-row hint, or expand it again"
+  },
+  {
+   "id": "abovePrompt:focus",
+   "context": "Chat",
+   "keys": [
+    "ctrl+x tab"
+   ],
+   "desc": "Move keyboard focus into the band, then to each open pane, and from the last pane back to the prompt"
+  },
+  {
+   "id": "abovePrompt:next",
+   "context": "AbovePrompt",
+   "keys": [
+    "tab"
+   ],
+   "desc": "Focus the next control"
+  },
+  {
+   "id": "abovePrompt:previous",
+   "context": "AbovePrompt",
+   "keys": [
+    "shift+tab"
+   ],
+   "desc": "Focus the previous control"
+  },
+  {
+   "id": "abovePrompt:press",
+   "context": "AbovePrompt",
+   "keys": [
+    "enter"
+   ],
+   "desc": "Press the focused button, submit the focused input field, or pick the highlighted option in a select"
+  },
+  {
+   "id": "abovePrompt:leave",
+   "context": "AbovePrompt",
+   "keys": [
+    "escape"
+   ],
+   "desc": "Return keyboard focus to the prompt"
+  },
+  {
+   "id": "abovePrompt:highlightNext",
+   "context": "AbovePromptSelect",
+   "keys": [
+    "down"
+   ],
+   "desc": "Highlight the next option in a focused select"
+  },
+  {
+   "id": "abovePrompt:highlightPrevious",
+   "context": "AbovePromptSelect",
+   "keys": [
+    "up"
+   ],
+   "desc": "Highlight the previous option in a focused select"
+  },
+  {
+   "id": "pane:scrollUp",
+   "context": "Pane",
+   "keys": [
+    "up"
+   ],
+   "desc": "Scroll the pane up when it has more rows than it can show"
+  },
+  {
+   "id": "pane:scrollDown",
+   "context": "Pane",
+   "keys": [
+    "down"
+   ],
+   "desc": "Scroll the pane down when it has more rows than it can show"
+  },
+  {
+   "id": "pane:pageUp",
+   "context": "Pane",
+   "keys": [
+    "pageup"
+   ],
+   "desc": "Scroll the pane up a page"
+  },
+  {
+   "id": "pane:pageDown",
+   "context": "Pane",
+   "keys": [
+    "pagedown"
+   ],
+   "desc": "Scroll the pane down a page"
+  },
+  {
+   "id": "pane:top",
+   "context": "Pane",
+   "keys": [
+    "home"
+   ],
+   "desc": "Jump to the top of the pane"
+  },
+  {
+   "id": "pane:bottom",
+   "context": "Pane",
+   "keys": [
+    "end"
+   ],
+   "desc": "Jump to the bottom of the pane"
+  },
+  {
+   "id": "pane:grow",
+   "context": "Pane",
+   "keys": [
+    "ctrl+x left",
+    "ctrl+x up"
+   ],
+   "desc": "Give the pane more room: width when it sits beside the transcript, height when it sits above the prompt"
+  },
+  {
+   "id": "pane:shrink",
+   "context": "Pane",
+   "keys": [
+    "ctrl+x right",
+    "ctrl+x down"
+   ],
+   "desc": "Give the pane less room: width when it sits beside the transcript, height when it sits above the prompt"
+  },
+  {
+   "id": "pane:close",
+   "context": "Pane",
+   "keys": [
+    "ctrl+x x"
+   ],
+   "desc": "Close the pane"
+  },
+  {
+   "id": "pane:next",
+   "context": "Pane",
+   "keys": [],
+   "desc": "Show the next open pane"
+  },
+  {
+   "id": "pane:previous",
+   "context": "Pane",
+   "keys": [],
+   "desc": "Show the previous open pane"
+  },
+  {
+   "id": "settings:search",
+   "context": "Settings",
+   "keys": [
+    "/"
+   ],
+   "desc": "Enter search mode"
+  },
+  {
+   "id": "settings:retry",
+   "context": "Settings",
+   "keys": [
+    "r"
+   ],
+   "desc": "Retry loading usage data on error"
+  },
+  {
+   "id": "settings:fixUsage",
+   "context": "Settings",
+   "keys": [
+    "f"
+   ],
+   "desc": "Send your session the /usage recommendations Claude Code can apply, when the /usage footer offers a fix"
+  },
+  {
+   "id": "select:accept",
+   "context": "Settings",
+   "keys": [
+    "enter",
+    "space"
+   ],
+   "desc": "Change the selected setting or open its submenu"
+  },
+  {
+   "id": "confirm:no",
+   "context": "Settings",
+   "keys": [
+    "escape"
+   ],
+   "desc": "Close the panel"
+  },
+  {
+   "id": "agents:switchView",
+   "context": "Agents",
+   "keys": [
+    "ctrl+s"
+   ],
+   "desc": "Switch session grouping between state and directory"
+  },
+  {
+   "id": "agents:togglePin",
+   "context": "Agents",
+   "keys": [
+    "ctrl+t"
+   ],
+   "desc": "Pin or unpin the selected session"
+  },
+  {
+   "id": "agents:find",
+   "context": "Agents",
+   "keys": [
+    "ctrl+f"
+   ],
+   "desc": "Find sessions by name, with the n: filter"
+  },
+  {
+   "id": "agents:rename",
+   "context": "Agents",
+   "keys": [
+    "ctrl+r"
+   ],
+   "desc": "Rename the selected session"
+  },
+  {
+   "id": "agents:previousGroup",
+   "context": "Agents",
+   "keys": [
+    "ctrl+up",
+    "alt+up"
+   ],
+   "desc": "Jump to the previous group header"
+  },
+  {
+   "id": "agents:nextGroup",
+   "context": "Agents",
+   "keys": [
+    "ctrl+down",
+    "alt+down"
+   ],
+   "desc": "Jump to the next group header"
+  },
+  {
+   "id": "voice:pushToTalk",
+   "context": "Chat",
+   "keys": [
+    "space"
+   ],
+   "desc": "Dictate a prompt"
+  },
+  {
+   "id": "scroll:lineUp",
+   "context": "Scroll",
+   "keys": [
+    "wheelup"
+   ],
+   "desc": "Scroll up one line"
+  },
+  {
+   "id": "scroll:lineDown",
+   "context": "Scroll",
+   "keys": [
+    "wheeldown"
+   ],
+   "desc": "Scroll down one line"
+  },
+  {
+   "id": "scroll:pageUp",
+   "context": "Scroll",
+   "keys": [
+    "pageup"
+   ],
+   "desc": "Scroll up half the viewport height"
+  },
+  {
+   "id": "scroll:pageDown",
+   "context": "Scroll",
+   "keys": [
+    "pagedown"
+   ],
+   "desc": "Scroll down half the viewport height"
+  },
+  {
+   "id": "scroll:top",
+   "context": "Scroll",
+   "keys": [
+    "ctrl+home"
+   ],
+   "desc": "Jump to the start of the conversation"
+  },
+  {
+   "id": "scroll:bottom",
+   "context": "Scroll",
+   "keys": [
+    "ctrl+end"
+   ],
+   "desc": "Jump to the latest message and re-enable auto-follow"
+  },
+  {
+   "id": "scroll:halfPageUp",
+   "context": "Scroll",
+   "keys": [],
+   "desc": "Scroll up half the viewport height"
+  },
+  {
+   "id": "scroll:halfPageDown",
+   "context": "Scroll",
+   "keys": [],
+   "desc": "Scroll down half the viewport height"
+  },
+  {
+   "id": "scroll:fullPageUp",
+   "context": "Scroll",
+   "keys": [],
+   "desc": "Scroll up the full viewport height"
+  },
+  {
+   "id": "scroll:fullPageDown",
+   "context": "Scroll",
+   "keys": [],
+   "desc": "Scroll down the full viewport height"
+  },
+  {
+   "id": "selection:copy",
+   "context": "Scroll",
+   "keys": [
+    "ctrl+shift+c",
+    "cmd+c"
+   ],
+   "desc": "Copy the selected text to the clipboard"
+  },
+  {
+   "id": "selection:clear",
+   "context": "Scroll",
+   "keys": [],
+   "desc": "Clear the active text selection"
+  },
+  {
+   "id": "selection:extendLeft",
+   "context": "Scroll",
+   "keys": [
+    "shift+left"
+   ],
+   "desc": "Extend the active selection one column left"
+  },
+  {
+   "id": "selection:extendRight",
+   "context": "Scroll",
+   "keys": [
+    "shift+right"
+   ],
+   "desc": "Extend the active selection one column right"
+  },
+  {
+   "id": "selection:extendUp",
+   "context": "Scroll",
+   "keys": [
+    "shift+up"
+   ],
+   "desc": "Extend the active selection one row up"
+  },
+  {
+   "id": "selection:extendDown",
+   "context": "Scroll",
+   "keys": [
+    "shift+down"
+   ],
+   "desc": "Extend the active selection one row down"
+  },
+  {
+   "id": "selection:extendLineStart",
+   "context": "Scroll",
+   "keys": [
+    "shift+home"
+   ],
+   "desc": "Extend the active selection to the start of the line"
+  },
+  {
+   "id": "selection:extendLineEnd",
+   "context": "Scroll",
+   "keys": [
+    "shift+end"
+   ],
+   "desc": "Extend the active selection to the end of the line"
+  }
+ ],
+ "reserved": [
+  {
+   "key": "ctrl+c",
+   "reason": "ctrl+c always interrupts"
+  },
+  {
+   "key": "ctrl+d",
+   "reason": "ctrl+d always exits"
+  },
+  {
+   "key": "ctrl+m",
+   "reason": "Terminals send ctrl+m as Enter"
+  },
+  {
+   "key": "ctrl+[",
+   "reason": "Terminals send ctrl+[ as Escape"
+  },
+  {
+   "key": "ctrl+i",
+   "reason": "Terminals send ctrl+i as Tab"
+  },
+  {
+   "key": "ctrl+h",
+   "reason": "Terminals send ctrl+h as Backspace"
+  },
+  {
+   "key": "capslock",
+   "reason": "Caps Lock never reaches a terminal"
+  }
+ ],
+ "textEditing": [
+  {
+   "key": "ctrl+a",
+   "label": "Start of line"
+  },
+  {
+   "key": "ctrl+e",
+   "label": "End of line"
+  },
+  {
+   "key": "ctrl+k",
+   "label": "Delete to end of line"
+  },
+  {
+   "key": "ctrl+u",
+   "label": "Delete to start of line"
+  },
+  {
+   "key": "ctrl+w",
+   "label": "Delete back to a space"
+  },
+  {
+   "key": "ctrl+y",
+   "label": "Paste deleted text"
+  },
+  {
+   "key": "alt+y",
+   "label": "Cycle paste history"
+  },
+  {
+   "key": "alt+b",
+   "label": "Back one word"
+  },
+  {
+   "key": "alt+f",
+   "label": "Forward one word"
+  },
+  {
+   "key": "alt+d",
+   "label": "Delete to end of word"
+  }
+ ]
+}

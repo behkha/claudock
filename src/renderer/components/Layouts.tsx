@@ -17,6 +17,8 @@ export function ListDetailLayout({ list, detail, className }: { list: ReactNode;
 export interface PageLayoutProps {
   /** Serif 28px page title. */
   title: string
+  /** Beside the title (a Badge). */
+  badge?: ReactNode
   description?: ReactNode
   actions?: ReactNode
   /** Tabs / Segmented under the header. */
@@ -26,13 +28,20 @@ export interface PageLayoutProps {
 }
 
 /** Full-width screen frame (Overview, Settings, Storage): scrolling page with a header. */
-export function PageLayout({ title, description, actions, toolbar, children, className }: PageLayoutProps): JSX.Element {
+export function PageLayout({ title, badge, description, actions, toolbar, children, className }: PageLayoutProps): JSX.Element {
   return (
     <div className={cx('page', className)}>
       <div className="page__inner">
         <header className="page__header">
           <div className="page__headtext">
-            <h1 className="page__title">{title}</h1>
+            {badge ? (
+              <div className="page__titlerow">
+                <h1 className="page__title">{title}</h1>
+                {badge}
+              </div>
+            ) : (
+              <h1 className="page__title">{title}</h1>
+            )}
             {description ? <p className="page__description">{description}</p> : null}
           </div>
           {actions ? <div className="page__actions">{actions}</div> : null}

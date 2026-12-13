@@ -163,6 +163,20 @@ Short sentences. No emoji in commit messages.
   w('commands/standup.md', `---\ndescription: Summarise yesterday's commits as a standup note\nargument-hint: [author]\n---\n\nList commits from the last 24 hours by $ARGUMENTS and write three bullet points.\n`)
   w('commands/git/commit.md', `---\ndescription: Create a conventional commit from the staged diff\nallowed-tools: Bash(git add:*), Bash(git commit:*), Bash(git diff:*)\n---\n\nLook at \`git diff --staged\` and write a conventional commit message.\n`)
 
+  /* ------------------------------------------------------------------ keybindings (the Shortcuts screen) */
+  // External editor moved from ctrl+g to ctrl+e, stash off, /compact on opt+g (written the old way, as meta+g), and one
+  // action Claude Code does not know, on a key nothing else uses
+  w(
+    'keybindings.json',
+    json({
+      $schema: 'https://www.schemastore.org/claude-code-keybindings.json',
+      $docs: 'https://code.claude.com/docs/en/keybindings',
+      bindings: [
+        { context: 'Chat', bindings: { 'ctrl+g': null, 'ctrl+e': 'chat:externalEditor', 'ctrl+s': null, 'meta+g': 'command:compact', 'ctrl+q': 'chat:quickOpen' } }
+      ]
+    })
+  )
+
   /* ------------------------------------------------------------------ plans */
   w('plans/witty-soaring-turing.md', `# Plan: add dark mode\n\n## Steps\n\n1. Extract colour tokens.\n2. Add a theme switch.\n3. Test contrast.\n`, now - 12 * DAY)
   w('plans/sprightly-quiet-hopper.md', `# Plan: migrate to the new auth provider\n\n- [ ] Inventory callers\n- [ ] Dual-write sessions\n- [ ] Cut over\n`, now - 40 * DAY)
