@@ -1103,6 +1103,45 @@ body:has(.save-dock) .toasts {
   outline-color: #ffffff;
 }
 
+/* ---------- Load: one figure and the pieces that make it up ---------- */
+.load {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 32px;
+  padding: 2px 0 4px;
+}
+.load__total {
+  font-size: 58px;
+  font-weight: 450;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.load__total small {
+  color: var(--text-3);
+  font-size: 0.5em;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.load__total small:first-child {
+  margin-right: 6px;
+}
+.load__bar {
+  display: flex;
+  gap: 3px;
+  height: 54px;
+}
+.load__part {
+  flex: 1 0 0;
+  min-width: 3px;
+  border-radius: 6px;
+  background: var(--quiet);
+}
+.load__part--top {
+  background: repeating-linear-gradient(90deg, var(--rib) 0 1px, transparent 1px 7px) 4px 0, var(--accent);
+}
+
 /* ---------- SizeBar ---------- */
 .sizebar {
   display: flex;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { formatDate } from '@shared/format'
 import type { TeamItem, TeamState, Written } from '@shared/api/team'
-import { Button, Card, EmptyState, PageLayout, Spinner } from '@/components'
+import { Button, EmptyState, PageLayout, Spinner } from '@/components'
 import { api } from '@/lib/api'
 import { refreshCounts } from '@/lib/counts'
 import { cx } from '@/lib/cx'
@@ -14,7 +14,7 @@ import { JoinedView } from './JoinedView'
 import { NewTeamSheet } from './NewTeamSheet'
 import { ReviewSheet } from './ReviewSheet'
 import { WrittenSheet } from './WrittenSheet'
-import { FetchedDiff, STATE_LABEL, Total, dotOf, kindLine, tokensText } from './parts'
+import { FetchedDiff, STATE_LABEL, TeamLoad, dotOf, kindLine, tokensText } from './parts'
 import '../Context/context.css'
 import './team.css'
 
@@ -134,7 +134,7 @@ function repoLine(s: TeamState): string {
   const setup = s.setup
   if (!setup) return ''
   const where = setup.remote ? setup.remote.text : setup.dir
-  const sent = setup.sentAt ? `sent ${new Date(setup.sentAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'not sent yet'
+  const sent = setup.sentAt ? `sent ${formatDate(setup.sentAt)}` : 'not sent yet'
   return setup.remote ? `${where} · ${sent}` : `${where} · No remote yet · ${sent}`
 }
 
@@ -175,17 +175,14 @@ function TeamView({ state, onChoose, onReview, onForget, onReload, onSheet }: { 
           </button>
         </td>
         <td className="tm__state">{i.state ? STATE_LABEL[i.state] : ''}</td>
-        <td className="ctx__tokens ctx__num">{tokensText(i.tokens)}</td>
-        <td className="ctx__chev" aria-hidden>
-          {expanded ? <ChevronDown size={16} strokeWidth={1.8} /> : <ChevronRight size={16} strokeWidth={1.8} />}
-        </td>
+        <td className="ctx__tokens">{tokensText(i.tokens)}</td>
       </tr>
     ]
     if (expanded) {
       out.push(
         <tr key={`${i.id}:diff`} className="ctx__detail">
           <td />
-          <td colSpan={4} className="tm__diff">
+          <td colSpan={3}>
             <FetchedDiff load={() => api.team.itemDiff(i.id)} deps={[i.id, state]} beforeLabel="In the repo" afterLabel="Yours" />
             <div className="ctx__actions">
               {takeable(i) ? (
@@ -205,8 +202,8 @@ function TeamView({ state, onChoose, onReview, onForget, onReload, onSheet }: { 
   return (
     <PageLayout
       title="Team"
-      actions={<Total tokens={state.tokens} />}
-      toolbar={
+    >
+      <TeamLoad tokens={state.tokens} items={state.items.filter((i) => i.ticked)} />
         <div className="tm__bar">
           <span className="tm__repo" title={setup.dir}>
             {repoLine(state)}
@@ -224,25 +221,23 @@ function TeamView({ state, onChoose, onReview, onForget, onReload, onSheet }: { 
             </Button>
           </div>
         </div>
-      }
-    >
       {setup.missing ? (
         <p className="tm__error">
-          The team folder is gone or is no longer a git repo. <Button onClick={onForget}>Forget it</Button>
+          The team folder is gone or is no longer a git repo.
+          <Button onClick={onForget}>Forget it</Button>
         </p>
       ) : null}
       {!state.writable ? <p className="tm__error">This development build may not write to that folder.</p> : null}
       {rows.length === 0 ? (
         <EmptyState title="Nothing chosen yet" action={<Button onClick={onChoose}>Choose</Button>} />
       ) : (
-        <Card flush>
+        <section className="card ctx__card" aria-label="What the team gets">
           <table className="ctx__table">
             <colgroup>
               <col className="tm__c-dot" />
               <col />
               <col className="tm__c-state" />
               <col className="tm__c-tokens" />
-              <col className="ctx__c-chev" />
             </colgroup>
             <thead>
               <tr>
@@ -254,14 +249,11 @@ function TeamView({ state, onChoose, onReview, onForget, onReload, onSheet }: { 
                 <th scope="col" className="ctx__tokens">
                   Tokens
                 </th>
-                <th scope="col">
-                  <span className="sr-only">Details</span>
-                </th>
               </tr>
             </thead>
             <tbody>{rows.flatMap(row)}</tbody>
           </table>
-        </Card>
+        </section>
       )}
     </PageLayout>
   )

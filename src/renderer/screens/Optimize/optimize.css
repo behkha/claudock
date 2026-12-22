@@ -1,71 +1,64 @@
-/* Layer colors of the drawing: the approved mockup's, warm neutrals, in both themes. */
+/* Optimize: one session drawn to scale, and the prompt that comes of it. Clay marks what the prompt goes after. */
 .opt {
-  --opt-l1: #cfc6b6;
-  --opt-l2: #b5aa97;
-  --opt-l3: #e3dacc;
-  --opt-l4: #8f8676;
+  --opt-l1: #d0cdc6;
+  --opt-l2: #b5b2aa;
+  --opt-l3: #e7e5e0;
+  --opt-l4: #8d8a82;
 }
 :root[data-theme='dark'] .opt {
-  --opt-l1: #5b574e;
-  --opt-l2: #756f63;
-  --opt-l3: #45433d;
-  --opt-l4: #938c7d;
+  --opt-l1: #55534d;
+  --opt-l2: #6f6d65;
+  --opt-l3: #3a3a36;
+  --opt-l4: #928f86;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme='system'] .opt {
-    --opt-l1: #5b574e;
-    --opt-l2: #756f63;
-    --opt-l3: #45433d;
-    --opt-l4: #938c7d;
+    --opt-l1: #55534d;
+    --opt-l2: #6f6d65;
+    --opt-l3: #3a3a36;
+    --opt-l4: #928f86;
   }
-}
-.opt .page__inner {
-  max-width: 1040px;
-  gap: 16px;
 }
 
 .opt__progress {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
 }
 .opt__track {
-  width: 260px;
-  height: 6px;
-  border-radius: 3px;
+  width: 280px;
+  height: 8px;
+  border-radius: var(--radius-pill);
   background: var(--surface-sunken);
   overflow: hidden;
 }
 .opt__fill {
   display: block;
   height: 100%;
-  background: var(--accent);
+  border-radius: var(--radius-pill);
+  background: var(--mark);
 }
 .opt__num {
   font-variant-numeric: tabular-nums;
 }
 .opt__unpriced {
+  color: var(--text-3);
   font-size: var(--fs-small);
-  color: var(--text-2);
   overflow-wrap: anywhere;
 }
 
 /* the drawing */
 .opt__draw {
   flex: none;
-  padding: 8px 8px 4px;
-  background: var(--surface);
-  border: var(--hair) solid var(--border);
-  border-radius: var(--radius-card);
+  padding: 18px 24px 16px 12px;
   overflow: hidden;
 }
 .opt__draw svg {
   display: block;
 }
 .opt__draw text {
-  font-size: 12px;
-  fill: var(--text-2);
+  fill: var(--text-3);
+  font-size: 13px;
 }
 .opt__hatch-bg {
   fill: var(--accent-soft);
@@ -133,22 +126,19 @@
 .opt__pick:focus-visible {
   outline: none;
 }
+.opt__pill {
+  fill: var(--accent-soft);
+}
 .opt__pick:focus-visible .opt__pill {
   stroke: var(--focus);
   stroke-width: 2;
 }
-.opt__pill {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
-  stroke-width: 0.5;
-}
 .opt__pick--off .opt__pill {
-  fill: var(--bg);
-  stroke: var(--border-strong);
+  fill: var(--surface-sunken);
 }
 .opt__draw .opt__lab {
   fill: var(--text);
-  font-weight: 600;
+  font-weight: 500;
 }
 .opt__draw .opt__lab--num {
   font-variant-numeric: tabular-nums;
@@ -160,31 +150,15 @@
 
 /* the prompt */
 .opt__sheet {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 14px 18px 18px;
-  background: var(--surface);
-  border: var(--hair) solid var(--border);
-  border-radius: var(--radius-card);
-  min-width: 0;
-}
-.opt__head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  justify-content: flex-end;
-  padding: 8px 0;
-  margin: -10px 0 0;
-  background: var(--surface);
+  display: grid;
+  gap: 4px;
+  padding: 18px 24px;
 }
 .opt__row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 8px;
-  padding: 7px 0;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 16px;
+  padding: 8px 0;
 }
 .opt__row > :only-child {
   grid-column: 2;
@@ -194,9 +168,10 @@
   align-self: start;
 }
 .opt__para {
+  max-width: 100ch;
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.6;
+  font-size: var(--fs-caption);
+  line-height: 1.65;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;
@@ -234,6 +209,7 @@
   padding-top: 0;
 }
 .opt__row--flash {
+  border-radius: var(--radius-control);
   animation: opt-flash 0.9s;
 }
 @keyframes opt-flash {
@@ -244,14 +220,16 @@
 .opt__bars {
   display: flex;
   align-items: flex-end;
-  gap: 12px;
-  padding-top: 8px;
-  font-size: var(--fs-small);
+  gap: 14px;
+  padding-top: 10px;
   color: var(--text-2);
+  font-size: var(--fs-small);
+}
+.opt__bars rect {
+  rx: 4px;
 }
 .opt__copyline {
-  stroke: var(--accent);
-  stroke-width: 1.5;
+  stroke: var(--border-strong);
 }
 .opt__barnow {
   fill: var(--accent);

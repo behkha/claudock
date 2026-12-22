@@ -12,6 +12,7 @@ export { DetailPane, DetailTools, type DetailPaneProps, type Fact } from './Deta
 export { ChangedOnDisk, type ChangedOnDiskProps } from './ChangedOnDisk'
 export { SaveDock, type SaveDockProps } from './SaveDock'
 export { ListDetailLayout, PageLayout, Card, type PageLayoutProps, type CardProps } from './Layouts'
+export { Load, type LoadPart } from './Load'
 export { ErrorBoundary, type ErrorBoundaryProps } from './ErrorBoundary'
 export { EmptyState, type EmptyStateProps } from './EmptyState'
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog'

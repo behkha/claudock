@@ -6,6 +6,7 @@ import { formatBytes } from '@shared/format'
 import { Button, EmptyState, PageLayout, Spinner, Toggle, useToast } from '@/components'
 import { api, useApi, useEvent } from '@/lib/api'
 import { cx } from '@/lib/cx'
+import { ScreenTools } from '@/lib/tools'
 import { Drawing, shareLabel } from './Drawing'
 import './optimize.css'
 
@@ -112,15 +113,17 @@ function Session({ data, reload }: { data: Ready; reload: () => void }): JSX.Ele
 
   return (
     <>
-      <div className="opt__draw" ref={draw}>
+      <div className="card opt__draw" ref={draw}>
         {width > 0 ? <Drawing shape={data.shape} findings={data.findings} on={on} onFlip={flip} width={width} /> : null}
       </div>
-      <section className="opt__sheet" aria-label="Prompt">
+      <ScreenTools>
         <div className="opt__head">
-          <Button variant="primary" icon={<Copy size={15} strokeWidth={1.8} />} disabled={listed.length === 0} onClick={() => void copy()}>
+          <Button variant="primary" icon={<Copy />} disabled={listed.length === 0} onClick={() => void copy()}>
             <span aria-live="polite">{copied ? 'Copied' : 'Copy prompt'}</span>
           </Button>
         </div>
+      </ScreenTools>
+      <section className="card opt__sheet" aria-label="Prompt">
         <div className="opt__row">
           <div className="opt__para">{data.intro}</div>
         </div>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { formatEstimate } from '@shared/api/context'
 import { formatRelative } from '@shared/format'
 import type { TeamDiff, TeamItem, TeamItemState } from '@shared/api/team'
-import { Button, DiffView, Spinner } from '@/components'
+import { Button, DiffView, Load, Spinner } from '@/components'
 import { useApi } from '@/lib/api'
 
 export const STATE_LABEL: Record<TeamItemState, string> = {
@@ -24,14 +24,17 @@ export function usedText(i: TeamItem): string {
   if (i.uses === undefined) return ''
   const when = i.lastUsedAt ? formatRelative(i.lastUsedAt) : ''
   if (i.kind === 'mcp') return i.uses ? `${i.uses} · ${when}` : '0 in 30 d'
-  if (!i.uses && !when) return 'never'
+  if (!i.uses && !when) return 'Never'
   return [i.uses ? String(i.uses) : '', when].filter(Boolean).join(' · ')
 }
 
-/** A row's second line: its kind, or its kind and the problem it has. */
+export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** A row's quiet part: its kind, or its kind and the problem it has. */
 export function kindLine(i: TeamItem): { text: string; tone?: 'danger' | 'warning' } {
-  if (!i.problem) return { text: i.detail }
-  const kind = i.detail.split(' · ')[0]
+  const detail = capital(i.detail)
+  if (!i.problem) return { text: detail }
+  const kind = detail.split(' · ')[0]
   return { text: `${kind} · ${i.problem.text.charAt(0).toLowerCase()}${i.problem.text.slice(1)}`, tone: i.problem.blocks ? 'danger' : 'warning' }
 }
 
@@ -65,12 +68,7 @@ export function FetchedDiff({ load, deps, beforeLabel, afterLabel }: { load: () 
   return <DiffView before={d.data.before} after={d.data.after} beforeLabel={beforeLabel} afterLabel={afterLabel} />
 }
 
-/** The ≈ total of tokens every session gets from the team. */
-export function Total({ tokens, each = true }: { tokens: number; each?: boolean }): JSX.Element {
-  return (
-    <div className="ctx__total">
-      <b>{tokens > 0 ? formatEstimate(tokens) : '0'}</b>
-      <span>{each ? 'tokens per session, each' : 'tokens per session'}</span>
-    </div>
-  )
+/** What every session gets from the team, as one figure and its pieces. */
+export function TeamLoad({ tokens, items }: { tokens: number; items: Array<{ id: string; name: string; tokens: number | null }> }): JSX.Element {
+  return <Load total={tokens > 0 ? formatEstimate(tokens) : '0'} unit="tokens per session" parts={items.map((i) => ({ id: i.id, name: i.name, value: i.tokens ?? 0, text: formatEstimate(i.tokens ?? 0) }))} />
 }

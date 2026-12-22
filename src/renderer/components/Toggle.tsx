@@ -11,7 +11,7 @@ export interface ToggleProps {
   className?: string
 }
 
-/** Switch. Clay track when on. */
+/** Switch. Ink track when on. */
 export function Toggle({ checked, onChange, label, disabled, className, ...rest }: ToggleProps): JSX.Element {
   const id = useId()
   return (

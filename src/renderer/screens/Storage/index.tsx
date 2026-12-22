@@ -121,26 +121,28 @@ export default function StorageScreen({ selectId }: ScreenProps): JSX.Element {
         </Button>
       }
       toolbar={
-        <nav aria-label="Folder path" className="stor__crumbs">
-          {crumbs.map((c, i) => (
-            <span key={c.rel || 'root'} className="stor__crumb">
-              {i > 0 ? (
-                <span aria-hidden className="stor__sep">
-                  /
-                </span>
-              ) : null}
-              {i === crumbs.length - 1 ? (
-                <span aria-current="page" className="stor__here">
-                  {c.label}
-                </span>
-              ) : (
-                <button type="button" className="stor__crumbbtn" onClick={() => go(c.rel)}>
-                  {c.label}
-                </button>
-              )}
-            </span>
-          ))}
-        </nav>
+        rel === '' ? undefined : (
+          <nav aria-label="Folder path" className="stor__crumbs">
+            {crumbs.map((c, i) => (
+              <span key={c.rel || 'root'} className="stor__crumb">
+                {i > 0 ? (
+                  <span aria-hidden className="stor__sep">
+                    /
+                  </span>
+                ) : null}
+                {i === crumbs.length - 1 ? (
+                  <span aria-current="page" className="stor__here">
+                    {c.label}
+                  </span>
+                ) : (
+                  <button type="button" className="stor__crumbbtn" onClick={() => go(c.rel)}>
+                    {c.label}
+                  </button>
+                )}
+              </span>
+            ))}
+          </nav>
+        )
       }
     >
       {rel === '' ? <DiskLedger cost={cost.data} home={home} fm={fm} /> : null}
@@ -156,7 +158,7 @@ export default function StorageScreen({ selectId }: ScreenProps): JSX.Element {
       ) : null}
 
       {scoped.length > 0 || (found.scanning && rel === '') || found.error ? (
-        <Card title="Suggestions" description="Cleanups found in your real files." className="stor__sugg">
+        <Card title="Suggestions">
           <FindingsList findings={scoped} scanning={found.scanning && rel === ''} error={found.error} compact onChanged={reloadAll} />
         </Card>
       ) : null}
@@ -164,7 +166,7 @@ export default function StorageScreen({ selectId }: ScreenProps): JSX.Element {
       <Card
         flush
         title={rel ? parts[parts.length - 1] : 'Contents'}
-        description={folder.loading ? 'Reading folder…' : `${formatCount(rows.length)} ${rows.length === 1 ? 'item' : 'items'}${folder.scanning ? ' · measuring' : ` · ${formatBytes(total)}`}`}
+        description={folder.loading ? 'Reading…' : `${formatCount(rows.length)} ${rows.length === 1 ? 'item' : 'items'}${folder.scanning ? ' · measuring' : ` · ${formatBytes(total)}`}`}
         actions={folder.scanning ? <Spinner size={16} label="Measuring" /> : undefined}
       >
         {folder.error ? (
@@ -173,7 +175,7 @@ export default function StorageScreen({ selectId }: ScreenProps): JSX.Element {
           </p>
         ) : null}
         {!folder.loading && rows.length === 0 && !folder.error ? (
-          <EmptyState icon={<Folder />} title="This folder is empty" description="Nothing to show here." />
+          <EmptyState icon={<Folder />} title="This folder is empty" />
         ) : (
           <table className="stor__table">
             <colgroup>
@@ -270,7 +272,7 @@ function Row({ entry: e, max, biggest, highlighted, fm, onOpen, onTrash }: RowPr
           <span className="stor__name">
             <Lock size={16} strokeWidth={1.8} aria-hidden className="stor__icon" />
             <span className="stor__label">{e.name}</span>
-            <Badge tone="oat">hidden</Badge>
+            <Badge tone="oat">Hidden</Badge>
           </span>
         </td>
         <td />

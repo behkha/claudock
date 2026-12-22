@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { TeamItem, TeamKind, TeamState } from '@shared/api/team'
-import { Button, Card, Chip, EmptyState, PageLayout } from '@/components'
+import { Button, Chip, EmptyState, PageLayout } from '@/components'
 import { api } from '@/lib/api'
 import { cx } from '@/lib/cx'
 import { useNotify } from '../_ext/ui'
-import { Total, kindLine, tokensText, usedText } from './parts'
+import { TeamLoad, kindLine, tokensText, usedText } from './parts'
 
 type Filter = 'all' | TeamKind | 'fix' | 'stays'
 
@@ -59,7 +59,7 @@ export function ChooseView({ state, onChange, onDone }: { state: TeamState; onCh
           </label>
         </td>
         <td className="ctx__used">{usedText(i)}</td>
-        <td className="ctx__tokens ctx__num">{tokensText(i.tokens)}</td>
+        <td className="ctx__tokens">{tokensText(i.tokens)}</td>
       </tr>
     )
   }
@@ -67,8 +67,8 @@ export function ChooseView({ state, onChange, onDone }: { state: TeamState; onCh
   return (
     <PageLayout
       title="Choose"
-      actions={<Total tokens={state.tokens} />}
-      toolbar={
+    >
+      <TeamLoad tokens={state.tokens} items={state.items.filter((i) => i.ticked)} />
         <div className="tm__bar">
           <div className="ctx__filters">
             <Chip selected={filter === 'all'} onClick={() => setFilter('all')} count={counts.all}>
@@ -92,13 +92,11 @@ export function ChooseView({ state, onChange, onDone }: { state: TeamState; onCh
             </Button>
           </div>
         </div>
-      }
-    >
       {filter === 'stays' ? (
         state.stays.length === 0 ? (
           <EmptyState title="Nothing here" />
         ) : (
-          <Card flush>
+          <section className="card ctx__card">
             <table className="ctx__table">
               <colgroup>
                 <col />
@@ -121,17 +119,17 @@ export function ChooseView({ state, onChange, onDone }: { state: TeamState; onCh
                         <span className="ctx__kind">{s.reason}</span>
                       </span>
                     </td>
-                    <td className="ctx__tokens ctx__num">{tokensText(s.tokens)}</td>
+                    <td className="ctx__tokens">{tokensText(s.tokens)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </Card>
+          </section>
         )
       ) : view.length === 0 ? (
         <EmptyState title={filter === 'fix' ? 'Nothing to fix' : 'Nothing here'} />
       ) : (
-        <Card flush>
+        <section className="card ctx__card">
           <table className="ctx__table">
             <colgroup>
               <col className="ctx__c-switch" />
@@ -153,7 +151,7 @@ export function ChooseView({ state, onChange, onDone }: { state: TeamState; onCh
             </thead>
             <tbody>{view.map(row)}</tbody>
           </table>
-        </Card>
+        </section>
       )}
     </PageLayout>
   )

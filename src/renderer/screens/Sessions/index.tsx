@@ -221,7 +221,7 @@ export default function SessionsScreen({ selectId }: ScreenProps): JSX.Element {
                 </Chip>
                 {olderDays !== null ? (
                   <Chip selected={filter === 'older'} onClick={() => setFilter('older')} count={formatCount(olderCount)}>
-                    Older than {olderDays} days
+                    Older than {olderDays} days{' '}
                   </Chip>
                 ) : null}
               </div>

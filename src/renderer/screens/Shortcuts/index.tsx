@@ -21,7 +21,7 @@ import {
   type ShortcutsResult,
   type ShortcutsState
 } from '@shared/api/keybindings'
-import { Badge, Button, Chip, EmptyState, PageLayout, Segmented, Select, Spinner, useToast } from '@/components'
+import { Button, Chip, EmptyState, PageLayout, Segmented, Select, Spinner, useToast } from '@/components'
 import { api, useApi } from '@/lib/api'
 import { cx } from '@/lib/cx'
 import type { ScreenProps } from '@/lib/nav'
@@ -76,12 +76,6 @@ export default function ShortcutsScreen(_props: ScreenProps): JSX.Element {
 }
 
 function TerminalSide({ switcher }: { switcher: ReactNode }): JSX.Element {
-  const badge = (
-    <>
-      {switcher}
-      <Badge tone="oat">Claude Code in a terminal</Badge>
-    </>
-  )
   const loaded = useApi(() => api.shortcuts.load(), [])
   const { reload } = loaded
   // a write answers with the file as it is afterwards
@@ -100,7 +94,7 @@ function TerminalSide({ switcher }: { switcher: ReactNode }): JSX.Element {
   if (loaded.error && !data) return <EmptyState title="Could not read the shortcuts" description={loaded.error} action={<Button onClick={reload}>Try again</Button>} />
   if (!data)
     return (
-      <PageLayout title="Shortcuts" className="sc" actions={badge}>
+      <PageLayout title="Shortcuts" className="sc" actions={switcher}>
         <div className="sc-center">
           <Spinner />
         </div>
@@ -108,7 +102,7 @@ function TerminalSide({ switcher }: { switcher: ReactNode }): JSX.Element {
     )
   if (data.kind === 'broken')
     return (
-      <PageLayout title="Shortcuts" className="sc" actions={badge}>
+      <PageLayout title="Shortcuts" className="sc" actions={switcher}>
         <EmptyState
           title={`${KEYBINDINGS_FILE} could not be read`}
           description={data.error}
@@ -122,7 +116,7 @@ function TerminalSide({ switcher }: { switcher: ReactNode }): JSX.Element {
     )
   return (
     <Editor
-      badge={badge}
+      switcher={switcher}
       state={data}
       commands={(commands.data?.commands ?? []).map((c) => c.name)}
       onState={setAfter}
@@ -135,13 +129,13 @@ function TerminalSide({ switcher }: { switcher: ReactNode }): JSX.Element {
 }
 
 function Editor({
-  badge,
+  switcher,
   state,
   commands,
   onState,
   onFailed
 }: {
-  badge: ReactNode
+  switcher: ReactNode
   state: Extract<ShortcutsState, { kind: 'ok' }>
   commands: string[]
   onState: (s: ShortcutsState) => void
@@ -352,23 +346,15 @@ function Editor({
       <span className="sc-legend">
         <span>
           <i className="sc-sw sc-sw--used" />
-          runs here
+          Here
         </span>
         <span>
           <i className="sc-sw sc-sw--glob" />
-          runs everywhere
-        </span>
-        <span>
-          <i className="sc-sw sc-sw--pre" />
-          starts a chord
+          Everywhere
         </span>
         <span>
           <i className="sc-sw sc-sw--locked" />
-          fixed
-        </span>
-        <span>
-          <i className="sc-sw" />
-          free
+          Fixed
         </span>
       </span>
     )
@@ -537,10 +523,9 @@ function Editor({
       className="sc"
       actions={
         <>
-          {badge}
-          <span className="sc-path">{KEYBINDINGS_FILE}</span>
+          {switcher}
           {n ? (
-            <Button className="sc-sm" disabled={busy} onClick={() => void write({ op: 'resetAll' }, 'All shortcuts are back to default')}>
+            <Button disabled={busy} onClick={() => void write({ op: 'resetAll' }, 'All shortcuts are back to default')}>
               Reset all {n}
             </Button>
           ) : null}
@@ -563,24 +548,26 @@ function Editor({
         </div>
       }
     >
-      <div className={cx('sc-board', recording && 'sc-board--rec')}>{board}</div>
-      <div className="sc-insp">
-        {prefix ? (
-          <>
-            <Button
-              className="sc-sm"
-              onClick={() => {
-                setPrefix(null)
-                setSel(null)
-              }}
-            >
-              Back
-            </Button>
-            <Keys k={prefix} />
-            <i className="sc-then">then</i>
-          </>
-        ) : null}
-        {insp}
+      <div className={cx('sc-board', recording && 'sc-board--rec')}>
+        {board}
+        <div className="sc-insp">
+          {prefix ? (
+            <>
+              <Button
+                className="sc-sm"
+                onClick={() => {
+                  setPrefix(null)
+                  setSel(null)
+                }}
+              >
+                Back
+              </Button>
+              <Keys k={prefix} />
+              <i className="sc-then">then</i>
+            </>
+          ) : null}
+          {insp}
+        </div>
       </div>
       <div className="sc-list">
         <div className="sc-two">

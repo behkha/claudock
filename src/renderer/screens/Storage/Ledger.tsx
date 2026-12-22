@@ -37,8 +37,8 @@ export function DiskLedger({ cost, home, fm }: LedgerProps): JSX.Element {
     <Card flush className="ledger">
       <div className="ledger__body">
         <div className="ledger__row">
-          <div className="ledger__name">
-            Claude Code<small>{cost ? tildify(cost.config.path, home) : '~/.claude'}</small>
+          <div className="ledger__name" title={cost ? tildify(cost.config.path, home) : undefined}>
+            Claude Code
           </div>
           <div className="ledger__bar" aria-hidden>
             {cost ? <span className="ledger__seg ledger__seg--cc" style={{ width: pct(cost.config.bytes, scale) }} /> : null}
@@ -48,7 +48,7 @@ export function DiskLedger({ cost, home, fm }: LedgerProps): JSX.Element {
         </div>
         <div className="ledger__row">
           <div className="ledger__name">
-            Claudock<small>App data</small>
+            Claudock
           </div>
           <div className="ledger__bar" aria-hidden>
             {d ? (
@@ -89,22 +89,14 @@ export function DiskLedger({ cost, home, fm }: LedgerProps): JSX.Element {
             ))}
           </ul>
         ) : null}
-        <div className="ledger__legend">
-          <span>
-            <i className="ledger__sw ledger__seg--cc" />
-            Claude Code
-          </span>
-          <span>
-            <i className="ledger__sw ledger__seg--real" />
-            Claudock, on disk
-          </span>
-          {d && d.linked > 0 ? (
+        {d && d.linked > 0 ? (
+          <div className="ledger__legend">
             <span>
               <i className="ledger__sw ledger__seg--link" />
-              Linked to Claude Code&apos;s files, no extra space
+              Shared with Claude Code, no extra space
             </span>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </div>
     </Card>
   )

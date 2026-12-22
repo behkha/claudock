@@ -31,7 +31,7 @@ import {
   type MacWidePref,
   type MacWideValue
 } from '@shared/api/desktopShortcuts'
-import { Button, ConfirmDialog, EmptyState, Kbd, PageLayout, Select, useToast } from '@/components'
+import { Button, ConfirmDialog, EmptyState, Kbd, PageLayout, SaveDock, Select, useToast } from '@/components'
 import { api, useEvent } from '@/lib/api'
 import { cx } from '@/lib/cx'
 import { errorMessage } from '../_ext/ui'
@@ -77,24 +77,20 @@ export default function DesktopSide({ initial, switcher }: { initial: Shown; swi
   }, [reload])
   useEvent('desktopShortcuts:changed', (p) => p.folder === folderRef.current && reload())
 
-  const badge = (
-    <>
-      {switcher}
-      {state.folders.length > 1 ? (
-        <Select
-          className="sc-folder"
-          aria-label="Claude folder"
-          value={state.folder}
-          options={state.folders.map((f) => ({ value: f.path, label: f.name }))}
-          onChange={(v) => v && reload(v)}
-        />
-      ) : null}
-    </>
-  )
+  const folders =
+    state.folders.length > 1 ? (
+      <Select
+        className="sc-folder"
+        aria-label="Claude folder"
+        value={state.folder}
+        options={state.folders.map((f) => ({ value: f.path, label: f.name }))}
+        onChange={(v) => v && reload(v)}
+      />
+    ) : undefined
 
   if (state.kind === 'broken')
     return (
-      <PageLayout title="Shortcuts" className="sc" actions={badge}>
+      <PageLayout title="Shortcuts" className="sc" actions={switcher} toolbar={folders}>
         <EmptyState
           title={`${DESKTOP_CONFIG_FILE} could not be read`}
           description={state.error}
@@ -109,7 +105,8 @@ export default function DesktopSide({ initial, switcher }: { initial: Shown; swi
   return (
     <DeskEditor
       key={state.folder}
-      badge={badge}
+      switcher={switcher}
+      folders={folders}
       state={state}
       onState={(s) => s.kind !== 'none' && setState(s)}
       onFailed={(e) => {
@@ -133,7 +130,7 @@ function MacWideKeys({ v }: { v: MacWideValue }): JSX.Element {
   )
 }
 
-function DeskEditor({ badge, state, onState, onFailed }: { badge: ReactNode; state: Ok; onState: (s: DesktopState) => void; onFailed: (e: unknown) => void }): JSX.Element {
+function DeskEditor({ switcher, folders, state, onState, onFailed }: { switcher: ReactNode; folders: ReactNode; state: Ok; onState: (s: DesktopState) => void; onFailed: (e: unknown) => void }): JSX.Element {
   const m: DkModel = useMemo(() => dkModel(state.catalogue, true), [state.catalogue])
   const eff = useMemo(() => overlay(state.custom, state.pending), [state.custom, state.pending])
   const E = useMemo(() => dkBoard(m, eff), [m, eff])
@@ -332,15 +329,11 @@ function DeskEditor({ badge, state, onState, onFailed }: { badge: ReactNode; sta
       <span className="sc-legend">
         <span>
           <i className="sc-sw sc-sw--used" />
-          in use
+          In use
         </span>
         <span>
           <i className="sc-sw sc-sw--locked" />
-          kept by macOS or Claude
-        </span>
-        <span>
-          <i className="sc-sw" />
-          free
+          Kept by macOS or Claude
         </span>
       </span>
     )
@@ -534,15 +527,15 @@ function DeskEditor({ badge, state, onState, onFailed }: { badge: ReactNode; sta
       className="sc"
       actions={
         <>
-          {badge}
-          <span className="sc-path">{DESKTOP_CONFIG_FILE}</span>
+          {switcher}
           {n && !readOnly ? (
-            <Button className="sc-sm" disabled={busy} onClick={() => void write({ op: 'resetAll' }, 'All shortcuts are back to default')}>
+            <Button disabled={busy} onClick={() => void write({ op: 'resetAll' }, 'All shortcuts are back to default')}>
               Reset all {n}
             </Button>
           ) : null}
         </>
       }
+      toolbar={folders}
     >
       {state.flushError ? (
         <div className="sc-notice" role="alert">
@@ -560,8 +553,8 @@ function DeskEditor({ badge, state, onState, onFailed }: { badge: ReactNode; sta
           face={face}
           onKey={clickKey}
         />
+        <div className="sc-insp">{insp}</div>
       </div>
-      <div className="sc-insp">{insp}</div>
       {groups.map((g) => {
         const ids = g === MAC_WIDE_GROUP ? [] : m.cat.actions.filter((a) => a.group === g).map((a) => a.id)
         return (
@@ -579,20 +572,14 @@ function DeskEditor({ badge, state, onState, onFailed }: { badge: ReactNode; sta
         )
       })}
       {waiting ? (
-        <div className="sc-pend" role="status">
-          <span>
-            {waiting} change{waiting === 1 ? '' : 's'} wait{waiting === 1 ? 's' : ''} for Claude to close
-          </span>
-          <span className="sc-pend__sp" />
-          <Button className="sc-sm" disabled={busy} onClick={() => void api.desktopShortcuts.discard(folder).then(onState, onFailed)}>
-            Discard
-          </Button>
-          {state.running ? (
-            <Button className="sc-sm" disabled={busy} onClick={() => setRestarting('ask')}>
-              Restart Claude
-            </Button>
-          ) : null}
-        </div>
+        <SaveDock
+          className="sc-pend"
+          label={`${waiting} change${waiting === 1 ? '' : 's'} wait${waiting === 1 ? 's' : ''} for Claude to close`}
+          saveLabel="Restart Claude"
+          disabled={busy}
+          onSave={state.running ? () => setRestarting('ask') : undefined}
+          onDiscard={() => void api.desktopShortcuts.discard(folder).then(onState, onFailed)}
+        />
       ) : null}
       <ConfirmDialog
         open={restarting !== null}

@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { ContextItem } from '@shared/api/context'
 import { formatEstimate } from '@shared/api/context'
 import { formatRelative } from '@shared/format'
 import { SCREEN_BY_ID } from '@shared/nav'
-import { Button, Card, Chip, EmptyState, PageLayout, Spinner, Toggle } from '@/components'
+import { Button, Chip, EmptyState, Load, PageLayout, Spinner, Toggle } from '@/components'
 import { api, useApi, useEvent } from '@/lib/api'
 import { cx } from '@/lib/cx'
 import { useNav, type ScreenProps } from '@/lib/nav'
@@ -35,15 +34,15 @@ function kindLine(i: ContextItem): string {
     const tools = i.tools === undefined ? '' : `${i.tools} tool${i.tools === 1 ? '' : 's'}`
     return ['MCP', i.source === 'user' ? '' : i.source, tools].filter(Boolean).join(' · ')
   }
-  if (i.override === 'user-invocable-only') return `skill · /${i.id.slice('skill:'.length)}`
-  return ['skill', i.source, i.override === 'name-only' ? 'name only' : ''].filter(Boolean).join(' · ')
+  if (i.override === 'user-invocable-only') return `Skill · /${i.id.slice('skill:'.length)}`
+  return ['Skill', i.source, i.override === 'name-only' ? 'name only' : ''].filter(Boolean).join(' · ')
 }
 
 function usedText(i: ContextItem): string {
   if (i.kind === 'memory') return ''
   const when = i.lastUsedAt ? formatRelative(i.lastUsedAt) : ''
   if (i.kind === 'mcp') return i.uses === undefined ? '…' : i.uses ? `${i.uses} · ${when}` : '0 in 30 d'
-  if (!i.uses && !when) return 'never'
+  if (!i.uses && !when) return 'Never'
   return [i.uses ? String(i.uses) : '', when].filter(Boolean).join(' · ')
 }
 
@@ -94,13 +93,6 @@ export default function ContextScreen({ selectId }: ScreenProps): JSX.Element {
     }
   }
 
-  const total = data ? (
-    <div className="ctx__total">
-      <b>{formatEstimate(data.tokens)}</b>
-      <span>tokens per session</span>
-    </div>
-  ) : null
-
   if (!data) {
     return (
       <PageLayout title="Context">
@@ -130,21 +122,12 @@ export default function ContextScreen({ selectId }: ScreenProps): JSX.Element {
           </button>
         </td>
         <td className="ctx__used">{usedText(i)}</td>
-        <td className="ctx__tokens">
-          {i.tokens === null ? (
-            <span className="ctx__muted">{MISSING[i.missing ?? 'not-seen']}</span>
-          ) : (
-            <span className="ctx__cost">
-              <span className="ctx__track" aria-hidden>
-                {i.on && i.tokens > 0 ? <span className={cx('ctx__fill', i.id === top && 'ctx__fill--top')} style={{ width: `${Math.max(2, (i.tokens / max) * 100)}%` }} /> : null}
-              </span>
-              <span className={cx('ctx__num', !i.on && 'ctx__muted')}>{i.on ? formatEstimate(i.tokens) : '0'}</span>
-            </span>
-          )}
+        <td>
+          <span className="ctx__track" aria-hidden>
+            {i.on && i.tokens ? <span className={cx('ctx__fill', i.id === top && 'ctx__fill--top')} style={{ width: `${Math.max(8, (i.tokens / max) * 100)}%` }} /> : null}
+          </span>
         </td>
-        <td className="ctx__chev" aria-hidden>
-          {expanded ? <ChevronDown size={16} strokeWidth={1.8} /> : <ChevronRight size={16} strokeWidth={1.8} />}
-        </td>
+        <td className={cx('ctx__tokens', (!i.on || i.tokens === null) && 'ctx__muted')}>{i.tokens === null ? MISSING[i.missing ?? 'not-seen'] : i.on ? formatEstimate(i.tokens) : '0'}</td>
       </tr>
     ]
     if (expanded) {
@@ -170,46 +153,37 @@ export default function ContextScreen({ selectId }: ScreenProps): JSX.Element {
   return (
     <PageLayout
       title="Context"
-      actions={total}
-      toolbar={
-        <div className="ctx__toolbar">
-          <div className="ctx__stack" role="img" aria-label={segments.map((i) => `${i.name} ${formatEstimate(i.tokens ?? 0)}`).join(', ') || 'Nothing measured'}>
-            {segments.map((i) => (
-              <span key={i.id} className={cx('ctx__seg', i.id === top && 'ctx__seg--top')} style={{ flexGrow: i.tokens ?? 0 }} title={`${i.name} · ${formatEstimate(i.tokens ?? 0)}`} />
-            ))}
-          </div>
-          <div className="ctx__filters">
-            <Chip selected={filter === 'all'} onClick={() => setFilter('all')} count={counts.all}>
-              All
-            </Chip>
-            <Chip selected={filter === 'skill'} onClick={() => setFilter('skill')} count={counts.skill}>
-              Skills
-            </Chip>
-            <Chip selected={filter === 'mcp'} onClick={() => setFilter('mcp')} count={counts.mcp}>
-              MCP servers
-            </Chip>
-            <Chip selected={filter === 'memory'} onClick={() => setFilter('memory')} count={counts.memory}>
-              CLAUDE.md &amp; rules
-            </Chip>
-            <Chip selected={filter === 'unused'} onClick={() => setFilter('unused')} count={counts.unused}>
-              Unused
-            </Chip>
-          </div>
-        </div>
-      }
     >
+      <Load total={formatEstimate(data.tokens)} unit="tokens per session" parts={segments.map((i) => ({ id: i.id, name: i.name, value: i.tokens ?? 0, text: formatEstimate(i.tokens ?? 0) }))} />
+      <div className="ctx__filters" role="group" aria-label="Filter">
+          <Chip selected={filter === 'all'} onClick={() => setFilter('all')} count={counts.all}>
+            All
+          </Chip>
+          <Chip selected={filter === 'skill'} onClick={() => setFilter('skill')} count={counts.skill}>
+            Skills
+          </Chip>
+          <Chip selected={filter === 'mcp'} onClick={() => setFilter('mcp')} count={counts.mcp}>
+            MCP servers
+          </Chip>
+          <Chip selected={filter === 'memory'} onClick={() => setFilter('memory')} count={counts.memory}>
+            CLAUDE.md &amp; rules
+          </Chip>
+          <Chip selected={filter === 'unused'} onClick={() => setFilter('unused')} count={counts.unused}>
+            Unused
+          </Chip>
+      </div>
       {data.settingsError ? <p className="ctx__error">{data.settingsError}</p> : null}
       {view.length === 0 ? (
         <EmptyState title={filter === 'unused' ? 'Everything here was used in the last 30 days' : 'Nothing here adds to the context'} />
       ) : (
-        <Card flush className={cx('ctx__card', loading && 'ctx__card--loading')}>
+        <section className={cx('card ctx__card', loading && 'ctx__card--loading')} aria-label="What a session starts with">
           <table className="ctx__table" aria-busy={data.usesPending ? true : undefined}>
             <colgroup>
               <col className="ctx__c-switch" />
               <col />
               <col className="ctx__c-used" />
+              <col className="ctx__c-bar" />
               <col className="ctx__c-tokens" />
-              <col className="ctx__c-chev" />
             </colgroup>
             <thead>
               <tr>
@@ -218,11 +192,9 @@ export default function ContextScreen({ selectId }: ScreenProps): JSX.Element {
                 </th>
                 <th scope="col">Name</th>
                 <th scope="col">Used</th>
+                <td />
                 <th scope="col" className="ctx__tokens">
                   Tokens
-                </th>
-                <th scope="col">
-                  <span className="sr-only">Details</span>
                 </th>
               </tr>
             </thead>
@@ -230,13 +202,14 @@ export default function ContextScreen({ selectId }: ScreenProps): JSX.Element {
               {onRows.flatMap(row)}
               {offRows.length ? (
                 <tr className="ctx__group">
-                  <td colSpan={5}>Off · {offRows.length}</td>
+                  <td />
+                  <td colSpan={4}>Off</td>
                 </tr>
               ) : null}
               {offRows.flatMap(row)}
             </tbody>
           </table>
-        </Card>
+        </section>
       )}
       {data.session ? (
         <p className="ctx__from">

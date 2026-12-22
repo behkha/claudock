@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { JoinedItem, TeamJoined } from '@shared/api/team'
 import { formatEstimate } from '@shared/api/context'
 import { formatRelative } from '@shared/format'
-import { Card, PageLayout } from '@/components'
+import { PageLayout } from '@/components'
 import { api } from '@/lib/api'
 import { cx } from '@/lib/cx'
-import { FetchedDiff, Total } from './parts'
+import { FetchedDiff, TeamLoad, capital } from './parts'
 
 const CHANGE: Record<JoinedItem['change'], string> = { new: 'New', changed: 'Changed', removed: 'Removed', same: '' }
 const DOT: Record<JoinedItem['change'], string> = { new: 'new', changed: 'changed', removed: 'removed', same: 'published' }
@@ -33,21 +32,18 @@ export function JoinedView({ joined }: { joined: TeamJoined }): JSX.Element {
         <td>
           <button type="button" className="ctx__name" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : i.id)}>
             <span className="ctx__label">{i.name}</span>
-            <span className="ctx__kind">{i.detail}</span>
+            <span className="ctx__kind">{capital(i.detail)}</span>
           </button>
         </td>
         <td className="tm__state">{CHANGE[i.change]}</td>
-        <td className="ctx__tokens ctx__num">{signed(i.tokens)}</td>
-        <td className="ctx__chev" aria-hidden>
-          {expanded ? <ChevronDown size={16} strokeWidth={1.8} /> : <ChevronRight size={16} strokeWidth={1.8} />}
-        </td>
+        <td className="ctx__tokens">{signed(i.tokens)}</td>
       </tr>
     ]
     if (expanded) {
       out.push(
         <tr key={`${i.id}:diff`} className="ctx__detail">
           <td />
-          <td colSpan={4} className="tm__diff">
+          <td colSpan={3}>
             <FetchedDiff load={() => api.team.itemDiff(i.id)} deps={[i.id, joined.updatedAt]} beforeLabel="Before" afterLabel="Now" />
           </td>
         </tr>
@@ -56,15 +52,15 @@ export function JoinedView({ joined }: { joined: TeamJoined }): JSX.Element {
     return out
   }
 
-  const table = (rows: JoinedItem[]): JSX.Element => (
-    <Card flush>
+  const table = (title: string, rows: JoinedItem[]): JSX.Element => (
+    <section className="card ctx__card">
+      <h2 className="tm__sub">{title}</h2>
       <table className="ctx__table">
         <colgroup>
           <col className="tm__c-dot" />
           <col />
           <col className="tm__c-state" />
           <col className="tm__c-tokens" />
-          <col className="ctx__c-chev" />
         </colgroup>
         <thead>
           <tr>
@@ -76,38 +72,23 @@ export function JoinedView({ joined }: { joined: TeamJoined }): JSX.Element {
             <th scope="col" className="ctx__tokens">
               Tokens
             </th>
-            <th scope="col">
-              <span className="sr-only">Details</span>
-            </th>
           </tr>
         </thead>
         <tbody>{rows.flatMap(row)}</tbody>
       </table>
-    </Card>
+    </section>
   )
 
   return (
     <PageLayout
       title="Team"
-      actions={<Total tokens={joined.tokens} each={false} />}
-      toolbar={
+    >
+      <TeamLoad tokens={joined.tokens} items={joined.items.filter((i) => i.change !== 'removed')} />
         <div className="tm__bar">
           <span className="tm__repo">{[joined.source, updated, joined.enabled ? '' : 'turned off'].filter(Boolean).join(' · ')}</span>
         </div>
-      }
-    >
-      {changed.length ? (
-        <>
-          <h2 className="tm__sub">What changed</h2>
-          {table(changed)}
-        </>
-      ) : null}
-      {same.length ? (
-        <>
-          <h2 className="tm__sub">{changed.length ? 'The rest' : 'In the team'}</h2>
-          {table(same)}
-        </>
-      ) : null}
+      {changed.length ? table('What changed', changed) : null}
+      {same.length ? table(changed.length ? 'The rest' : 'In the team', same) : null}
     </PageLayout>
   )
 }

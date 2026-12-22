@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom'
+import { cx } from '@/lib/cx'
 import { Button } from './Button'
 
 export interface SaveDockProps {
@@ -10,23 +11,27 @@ export interface SaveDockProps {
   discardLabel?: string
   saving?: boolean
   disabled?: boolean
-  onSave: () => void
+  /** Without it the bar only offers to discard. */
+  onSave?: () => void
   onDiscard: () => void
+  className?: string
 }
 
 /** The dark bar at the foot of the window while the open screen holds edits. Render it only then: it is the "unsaved" mark. */
-export function SaveDock({ label = 'Unsaved changes', problem, saveLabel = 'Save', discardLabel = 'Discard', saving, disabled, onSave, onDiscard }: SaveDockProps): JSX.Element {
+export function SaveDock({ label = 'Unsaved changes', problem, saveLabel = 'Save', discardLabel = 'Discard', saving, disabled, onSave, onDiscard, className }: SaveDockProps): JSX.Element {
   return createPortal(
-    <div className="save-dock" role="region" aria-label="Unsaved changes">
+    <div className={cx('save-dock', className)} role="region" aria-label="Unsaved changes">
       <span className="save-dock__label" role="status">
         {problem ?? label}
       </span>
       <Button onClick={onDiscard} disabled={saving}>
         {discardLabel}
       </Button>
-      <Button variant="primary" onClick={onSave} loading={saving} disabled={disabled || !!problem}>
-        {saveLabel}
-      </Button>
+      {onSave ? (
+        <Button variant="primary" onClick={onSave} loading={saving} disabled={disabled || !!problem}>
+          {saveLabel}
+        </Button>
+      ) : null}
     </div>,
     document.body
   ) as JSX.Element

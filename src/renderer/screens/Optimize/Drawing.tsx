@@ -128,11 +128,11 @@ export function Drawing({ shape: s, findings, on, onFlip, width }: DrawingProps)
         }}
       >
         <path d={leader} className="opt__leader" />
-        <rect className="opt__pill" x={px} y={py - 13} width={w} height={26} rx={8} />
-        <text className="opt__lab" x={px + 12} y={py + 4}>
+        <rect className="opt__pill" x={px} y={py - 14} width={w} height={28} rx={14} />
+        <text className="opt__lab" x={px + 14} y={py + 4.5}>
           {f.name}
         </text>
-        <text className="opt__lab opt__lab--num" x={px + w - 10} y={py + 4} textAnchor="end">
+        <text className="opt__lab opt__lab--num" x={px + w - 14} y={py + 4.5} textAnchor="end">
           {shareLabel(f)}
         </text>
       </g>
@@ -193,7 +193,7 @@ export function Drawing({ shape: s, findings, on, onFlip, width }: DrawingProps)
           </g>
         )
       })}
-      {cold && cut !== null ? pick(cold, coldX, 24, coldW, `M${g + 4} 37L${g + 4} ${y(now.before) - 2}`) : null}
+      {cold && cut !== null ? pick(cold, coldX, 24, coldW, `M${g + 4} 38L${g + 4} ${y(now.before) - 2}`) : null}
       {tag('long', longAt, XR, longAt)}
       {tag('out', 162, XR, y(Math.max(end.skills, end.out - (end.out - end.skills) / 2)))}
       {tag('skills', 194, XR, y((end.rules + end.skills) / 2))}

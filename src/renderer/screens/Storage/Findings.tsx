@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { CheckCircle2 } from 'lucide-react'
 import type { Finding } from '@shared/api/overview'
 import { formatBytes } from '@shared/format'
 import { Button, ConfirmDialog, Spinner, useToast } from '@/components'
@@ -94,11 +93,11 @@ export function FindingsList({ findings, scanning, error, compact, onChanged }: 
       ) : null}
       {scanning ? (
         <p className="find__status" role="status">
-          <Spinner size={14} label="" /> {findings.length > 0 ? 'Still looking…' : 'Looking for things worth a look…'}
+          <Spinner size={14} label="" /> Looking…
         </p>
       ) : findings.length === 0 && !error ? (
         <p className="find__status find__status--ok">
-          <CheckCircle2 size={16} strokeWidth={1.8} aria-hidden /> Nothing to clean up right now.
+          Nothing to clean up
         </p>
       ) : null}
       <ConfirmDialog

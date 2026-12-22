@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AUTO_DELETE_DAYS, type AgeStep, type AutoDelete, type AutoDeleteRun } from '@shared/api/archive'
 import { formatBytes, formatCount, formatDate } from '@shared/format'
 import { Button, Card, ConfirmDialog, Select, Toggle, useToast } from '@/components'
@@ -23,7 +23,6 @@ const plural = (n: number): string => `${formatCount(n)} ${n === 1 ? 'session' :
 export function AgeCard({ steps, at: countedAt, total, readOnly, auto, onTrashed }: AgeCardProps): JSX.Element {
   const toast = useToast()
   const { navigate } = useNav()
-  const rangeId = useId()
   // the age picked, kept by days: after a move to the Trash the steps change, and a step that is gone falls back to the first
   const [days, setDays] = useState(30)
   const [asking, setAsking] = useState(false)
@@ -56,25 +55,22 @@ export function AgeCard({ steps, at: countedAt, total, readOnly, auto, onTrashed
             Sessions untouched for <b>{step.days} days</b>: <b>{formatCount(step.sessions)}</b> {step.sessions === 1 ? 'session' : 'sessions'}, <b>{formatBytes(step.bytes)}</b>
           </p>
           <div className="ages__acts">
-            <Button onClick={() => navigate('archive', `older:${step.days}`)}>See them</Button>
-            <Button variant="danger" disabled={readOnly} onClick={() => setAsking(true)}>
+            <Button variant="ghost" onClick={() => navigate('archive', `older:${step.days}`)}>See them</Button>
+            <Button variant="secondary" disabled={readOnly} onClick={() => setAsking(true)}>
               Move {formatCount(step.sessions)} to Trash
             </Button>
           </div>
           <div className="ages__gauge">
             {steps.length > 1 ? (
               <>
-                <label htmlFor={rangeId} className="ages__label">
-                  Older than
-                </label>
                 <input
-                  id={rangeId}
                   type="range"
                   className="ages__range"
                   min={0}
                   max={steps.length - 1}
                   step={1}
                   value={at}
+                  aria-label="Older than"
                   aria-valuetext={`${step.days} days`}
                   onChange={(e) => setDays(steps[Number(e.target.value)]?.days ?? days)}
                 />
@@ -98,7 +94,7 @@ export function AgeCard({ steps, at: countedAt, total, readOnly, auto, onTrashed
               </span>
               <span>
                 <i className="ledger__sw ages__seg--goes" />
-                Goes to the Trash
+                To the Trash
               </span>
             </div>
           </div>
@@ -122,10 +118,10 @@ export function AgeCard({ steps, at: countedAt, total, readOnly, auto, onTrashed
 const AGE_LABEL = (d: number): string => (d === 365 ? '1 year' : `${d} days`)
 const AUTO_OPTIONS = AUTO_DELETE_DAYS.map((d) => ({ value: String(d), label: AGE_LABEL(d) }))
 
-/** "today at 09:10", "yesterday at 09:10", "on Nov 20 at 09:10". */
+/** "today at 9:10 AM", "yesterday at 9:10 AM", "on Nov 20 at 9:10 AM". */
 function whenRan(ms: number): string {
   const d = new Date(ms)
-  const time = d.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  const time = d.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })
   const day = (x: Date): number => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
   const back = Math.round((day(new Date()) - day(d)) / 86_400_000)
   if (back === 0) return `today at ${time}`

@@ -92,8 +92,7 @@ const theme = EditorView.theme({
   '.cm-doc-meta': { display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '2px 12px', margin: '8px 0 0', fontSize: '12px' },
   '.cm-doc-meta dt': { color: 'var(--text-3)' },
   '.cm-doc-meta dd': { margin: '0', color: 'var(--text)', overflowWrap: 'anywhere' },
-  '.cm-doc-link': { display: 'inline-block', marginTop: '8px', fontSize: '12px', color: 'var(--focus)', textDecoration: 'none' },
-  '.cm-doc-link:hover': { textDecoration: 'underline' },
+  '.cm-doc-link': { display: 'inline-block', marginTop: '8px', fontSize: '12px', color: 'var(--text)', textDecoration: 'underline', textUnderlineOffset: '3px' },
   '.cm-doc-hint': { margin: '2px 0 0', fontSize: '11px', color: 'var(--text-3)' },
   '.cm-placeholder': { color: 'var(--text-3)' }
 })
@@ -101,14 +100,14 @@ const theme = EditorView.theme({
 const highlight = HighlightStyle.define([
   { tag: t.propertyName, color: 'var(--text)' },
   { tag: [t.string, t.special(t.string)], color: 'var(--success)' },
-  { tag: [t.number, t.bool, t.null, t.atom], color: 'var(--focus)' },
+  { tag: [t.number, t.bool, t.null, t.atom], color: 'var(--accent-text)' },
   { tag: [t.punctuation, t.separator, t.bracket, t.brace, t.squareBracket], color: 'var(--text-3)' },
   { tag: t.comment, color: 'var(--text-3)', fontStyle: 'italic' },
   { tag: t.heading, color: 'var(--text)', fontWeight: '500' },
   { tag: t.strong, fontWeight: '600' },
   { tag: t.emphasis, fontStyle: 'italic' },
-  { tag: t.link, color: 'var(--focus)' },
-  { tag: t.url, color: 'var(--focus)', textDecoration: 'underline' },
+  { tag: t.link, color: 'var(--text)' },
+  { tag: t.url, color: 'var(--text-2)', textDecoration: 'underline' },
   { tag: t.quote, color: 'var(--text-2)' },
   { tag: [t.monospace, t.processingInstruction, t.contentSeparator], color: 'var(--text-2)' },
   { tag: t.meta, color: 'var(--text-3)' },

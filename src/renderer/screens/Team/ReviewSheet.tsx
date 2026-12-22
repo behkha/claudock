@@ -96,7 +96,7 @@ export function ReviewSheet({ open, onClose, onTicked, onWritten }: { open: bool
         <div className="tm-sheet" aria-busy={review === null}>
           {findings.length ? (
             <>
-              <h3 className="tm-sheet__sub">Fix first · {todo.length}</h3>
+              <h3 className="tm-sheet__sub">Fix first <small>{todo.length}</small></h3>
               <div className="tm-sheet__list">
                 {[...todo, ...done].map((f) => (
                   <div key={f.key} className="tm-find">
@@ -123,7 +123,7 @@ export function ReviewSheet({ open, onClose, onTicked, onWritten }: { open: bool
               </div>
             </>
           ) : null}
-          <h3 className="tm-sheet__sub">Changes · {files.length === 1 ? '1 file' : `${files.length} files`}</h3>
+          <h3 className="tm-sheet__sub">Changes <small>{files.length === 1 ? '1 file' : `${files.length} files`}</small></h3>
           {files.length ? (
             <div className="tm-sheet__list">
               {files.map((f) => (
