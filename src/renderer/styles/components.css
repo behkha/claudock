@@ -1222,6 +1222,7 @@ body:has(.save-dock) .toasts {
 
 /* ---------- CodeEditor ---------- */
 .code-editor {
+  isolation: isolate; /* CodeMirror's own layers (up to 300) stay under the save bar and the search */
   border-radius: var(--radius-inner);
   overflow: hidden;
   background: var(--editor-bg, var(--surface));
