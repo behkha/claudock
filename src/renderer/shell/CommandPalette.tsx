@@ -145,7 +145,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
-        <div ref={listRef} id="palette-list" role="listbox" className="palette__list" aria-label="Results">
+        <div ref={listRef} id="palette-list" role="listbox" tabIndex={-1} className="palette__list" aria-label="Results">
           {shownError ? <div className="palette__empty">Search failed: {shownError}</div> : null}
           {items.length === 0 && !shownError ? <div className="palette__empty">No matches</div> : null}
           {items.map((it, i) => {

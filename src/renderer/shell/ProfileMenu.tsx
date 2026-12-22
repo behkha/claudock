@@ -234,12 +234,12 @@ export function ProfileMenu({
             role="menuitem"
             className="profile-menu__version"
             aria-haspopup="dialog"
-            aria-label={`Unofficial, version ${version}. What's new`}
             onClick={() => {
               close()
               onVersion()
             }}
           >
+            <span className="sr-only">What’s new, </span>
             Unofficial · v{version}
           </button>
         </div>

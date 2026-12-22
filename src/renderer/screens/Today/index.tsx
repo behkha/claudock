@@ -79,12 +79,12 @@ export default function TodayScreen({ selectId }: ScreenProps): JSX.Element {
       actions={
         <>
           {toCheck > 0 ? (
-            <button type="button" className="chip chip--button today__chip tool-opt" onClick={() => navigate('permissions', 'projects:to-check')}>
+            <button type="button" className="chip chip--button today__chip" onClick={() => navigate('permissions', 'projects:to-check')}>
               {toCheck === 1 ? '1 rule to check' : `${formatCount(toCheck)} rules to check`}
             </button>
           ) : null}
           {look ? (
-            <button type="button" className="chip chip--button today__chip tool-opt" onClick={() => navigate('storage')}>
+            <button type="button" className="chip chip--button today__chip" onClick={() => navigate('storage')}>
               {look}
             </button>
           ) : null}
@@ -133,11 +133,14 @@ function HistoryRow({ s, onOpen }: { s: TodaySession; onOpen: () => void }): JSX
   const span = s.last - s.first < 60_000 ? time(s.first) : `${time(s.first)}–${time(s.last)}`
   return (
     <li>
-      <button type="button" className="hist__row" onClick={onOpen} aria-label={`${s.title || s.folder} in ${s.folder}, ${span}, ${formatTokens(s.tokens)} tokens. Open transcript`}>
+      <button type="button" className="hist__row" onClick={onOpen}>
         <span className="hist__name">{s.title || s.folder}</span>
         <span className="hist__folder">{s.title ? s.folder : ''}</span>
         <span className="hist__time">{span}</span>
-        <span className="hist__tokens">{formatTokens(s.tokens)}</span>
+        <span className="hist__tokens">
+          {formatTokens(s.tokens)}
+          <span className="sr-only"> tokens</span>
+        </span>
       </button>
     </li>
   )

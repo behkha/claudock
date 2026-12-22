@@ -114,7 +114,7 @@
 }
 .stor__label,
 .stor__open {
-  min-width: 0;
+  min-width: 24px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

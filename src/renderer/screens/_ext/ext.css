@@ -406,6 +406,7 @@
   letter-spacing: -0.012em;
 }
 .ext-link {
+  position: relative;
   padding: 0;
   border: 0;
   background: transparent;
@@ -413,6 +414,11 @@
   text-decoration: underline;
   text-underline-offset: 2px;
   font-size: inherit;
+}
+.ext-link::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0; /* ≥32px hit target */
 }
 .ext-link:hover {
   color: var(--text-2);

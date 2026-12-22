@@ -463,6 +463,10 @@ textarea.field__control {
   margin: 24px;
   background: none;
 }
+/* with nothing in the list (yet) there is nothing to pick: the block stays, its "Select a …" goes */
+.ldl:has(.ldl__list :is(.empty, .spinner)) .ldl__detail > .empty:not(:has(.empty__description, .empty__action)) > * {
+  visibility: hidden;
+}
 
 /* ---------- ListPane ---------- */
 .list-pane {
@@ -616,6 +620,9 @@ textarea.field__control {
   font-size: var(--fs-caption);
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .list-row__trailing {
@@ -762,7 +769,8 @@ textarea.field__control {
     color: var(--text-2);
   }
   .facts__row {
-    gap: 5px;
+    align-items: center;
+    gap: 6px;
     max-width: 100%;
   }
   .facts__row dd {
@@ -838,6 +846,11 @@ textarea.field__control {
   display: flex;
   flex-direction: column;
   gap: var(--gap);
+}
+/* a screen that is still reading: one spinner in the middle of its row */
+.page__inner > .spinner {
+  align-self: center;
+  margin-top: 64px;
 }
 
 .card {

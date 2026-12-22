@@ -382,7 +382,7 @@
   gap: 8px;
   padding: 12px 0 8px;
 }
-.sc-grp > header h3 {
+.sc-grp > header h2 {
   font-size: var(--fs-heading);
   font-weight: 500;
 }

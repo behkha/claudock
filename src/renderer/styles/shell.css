@@ -95,6 +95,18 @@
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+  scroll-padding-inline: 36px;
+  --before: 0px;
+  --after: 0px;
+}
+.words__nav[data-more-before] {
+  --before: 32px;
+}
+.words__nav[data-more-after] {
+  --after: 32px;
+}
+.words__nav:is([data-more-before], [data-more-after]) {
+  mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent);
 }
 .words__item {
   flex: none;
@@ -126,6 +138,9 @@
   gap: 8px;
   margin-left: auto;
 }
+.words__tools:empty {
+  display: none;
+}
 @media (max-width: 1000px) {
   .places__item {
     padding: 0 13px;
@@ -139,10 +154,6 @@
   }
   .words__item {
     font-size: 21px;
-  }
-  /* tools that another screen offers too step back when the row is short */
-  .words__tools .tool-opt {
-    display: none;
   }
 }
 

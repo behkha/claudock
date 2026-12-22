@@ -1085,7 +1085,7 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
       // 1. the cmd layer with real defaults, the shift layer, the list in groups with the Mac-wide one first
       await waitFor(`${keyTitled('cmd+b')}?.classList.contains('sc-key--used') && ${keyTitled('cmd+b')}.textContent.includes('Toggle sidebar')`, 'cmd+b Toggle sidebar')
       if (!(await js<boolean>(`${keyTitled('cmd+q')}?.classList.contains('sc-key--locked')`))) throw new Error('shortcuts-desktop: cmd+q is not kept')
-      const groups = await js<string[]>(`[...document.querySelectorAll('.sc-grp > header h3')].map((h) => h.textContent)`)
+      const groups = await js<string[]>(`[...document.querySelectorAll('.sc-grp > header h2')].map((h) => h.textContent)`)
       if (groups[0] !== 'Anywhere on the Mac' || !groups.includes('General') || !groups.includes('Composer')) throw new Error(`shortcuts-desktop: groups ${groups.join(', ')}`)
       if (await js<boolean>(`!!document.querySelector('.sc-chips')`)) throw new Error('shortcuts-desktop: place chips on the desktop side')
       await js(`[...document.querySelectorAll('.sc-key--mod')].find((k) => k.textContent === 'shift').click()`)

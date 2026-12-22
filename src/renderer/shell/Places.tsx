@@ -33,10 +33,28 @@ export function Places(): JSX.Element {
 export function ScreenWords({ toolsRef }: { toolsRef: (el: HTMLElement | null) => void }): JSX.Element {
   const { screen, navigate } = useNav()
   const place = SCREEN_BY_ID[screen].group
-  // however you got here (the palette, a link on another screen), the open screen's word is in view
+  // however you got here (the palette, a link on another screen), the open screen's word is in view, also once its tools
+  // have taken their room; the row fades at an edge that cuts it
   const nav = useRef<HTMLElement>(null)
   useEffect(() => {
-    nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    const el = nav.current
+    if (!el) return
+    const edges = (): void => {
+      el.toggleAttribute('data-more-before', el.scrollLeft > 1)
+      el.toggleAttribute('data-more-after', el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
+    }
+    const show = (): void => {
+      el.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      edges()
+    }
+    show()
+    const ro = new ResizeObserver(show)
+    ro.observe(el)
+    el.addEventListener('scroll', edges, { passive: true })
+    return () => {
+      ro.disconnect()
+      el.removeEventListener('scroll', edges)
+    }
   }, [screen])
   return (
     <div className="words">
@@ -47,7 +65,7 @@ export function ScreenWords({ toolsRef }: { toolsRef: (el: HTMLElement | null) =
           </button>
         ))}
       </nav>
-      <div className="words__tools" ref={toolsRef} />
+      <div className="words__tools" role="region" aria-label="Tools" ref={toolsRef} />
     </div>
   )
 }

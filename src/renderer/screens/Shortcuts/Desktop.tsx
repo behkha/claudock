@@ -560,7 +560,7 @@ function DeskEditor({ switcher, folders, state, onState, onFailed }: { switcher:
         return (
           <section className="sc-list sc-grp" key={g} aria-label={g}>
             <header>
-              <h3>{g}</h3>
+              <h2>{g}</h2>
               <span>{g === MAC_WIDE_GROUP ? MAC_WIDE.length : ids.length}</span>
             </header>
             <div className="sc-two">
