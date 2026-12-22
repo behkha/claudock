@@ -1024,7 +1024,7 @@ textarea.field__control {
   flex: none;
 }
 .save-dock .btn--secondary {
-  border-color: transparent;
+  box-shadow: none;
   background: transparent;
   color: var(--on-dock-2);
 }
