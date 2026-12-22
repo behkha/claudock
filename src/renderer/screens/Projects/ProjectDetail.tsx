@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, FolderOpen, Trash2, Eraser } from 'lucide-react'
 import type { CleanupPreview, ProjectSummary, SessionSummary } from '@shared/api/projects'
-import { formatBytes, formatCount, formatDateTime, formatRelative, tildify } from '@shared/format'
+import { formatBytes, formatCount, formatDateTime, tildify } from '@shared/format'
 import {
   Badge,
   Button,
@@ -14,6 +13,7 @@ import {
   useToast
 } from '@/components'
 import { api, useApi } from '@/lib/api'
+import { shortWhen } from '@/lib/dates'
 import { SessionTable } from './SessionTable'
 import { Transcript } from './Transcript'
 
@@ -264,11 +264,7 @@ export function ProjectDetail({ project, bytes, sessionId, onOpenSession, onChan
       return (
         <DetailPane
           title="Session not found"
-          actions={
-            <Button icon={<ArrowLeft size={15} />} onClick={() => onOpenSession(undefined)}>
-              Back to sessions
-            </Button>
-          }
+          back={{ label: `Sessions of ${project.name}`, onClick: () => onOpenSession(undefined) }}
         >
           <p style={{ color: 'var(--text-2)' }}>This transcript is no longer in the project folder.</p>
         </DetailPane>
@@ -278,24 +274,23 @@ export function ProjectDetail({ project, bytes, sessionId, onOpenSession, onChan
       <>
         <DetailPane
           title={titles[session.id] || 'Untitled session'}
+          back={{ label: `Sessions of ${project.name}`, onClick: () => onOpenSession(undefined) }}
+          facts={[
+            ['Project', project.name],
+            ['Last active', <span title={formatDateTime(session.mtimeMs)}>{shortWhen(session.mtimeMs)}</span>],
+            ['On disk', formatBytes(session.bytes)]
+          ]}
           path={absOf(session.rel)}
           reveal={session.rel}
-          badges={<Badge tone="oat">{project.name}</Badge>}
           actions={
-            <>
-              <Button icon={<ArrowLeft size={15} />} onClick={() => onOpenSession(undefined)}>
-                Sessions
-              </Button>
-              <Button variant="danger" icon={<Trash2 size={15} />} onClick={() => setDialog({ kind: 'session', session })}>
-                Move to Trash
-              </Button>
-            </>
+            <Button variant="danger" onClick={() => setDialog({ kind: 'session', session })}>
+              Move to Trash
+            </Button>
           }
         >
           <Transcript
             source={`${project.id}/${session.id}`}
             read={(offset, limit) => api.projects.readSession(project.id, session.id, offset, limit)}
-            totalBytes={session.bytes}
           />
         </DetailPane>
         {dialogs}
@@ -308,45 +303,34 @@ export function ProjectDetail({ project, bytes, sessionId, onOpenSession, onChan
     <>
       <DetailPane
         title={project.name}
-        path={project.path ?? absOf(`projects/${project.id}`)}
-        reveal={false}
+        facts={[
+          ['Sessions', formatCount(project.sessions)],
+          ['Last active', <span title={formatDateTime(project.lastActiveMs)}>{shortWhen(project.lastActiveMs)}</span>],
+          ['On disk', formatBytes(bytes)],
+          !!project.path && [
+            'Folder',
+            <button type="button" className="path path--link" onClick={reveal} disabled={project.missing} title={project.path}>
+              <span className="path__text">
+                <span className="path__tail">{project.path}</span>
+              </span>
+            </button>
+          ]
+        ]}
+        path={absOf(`projects/${project.id}`)}
+        pathName="In Claude"
+        reveal={`projects/${project.id}`}
         badges={project.missing ? <Badge tone="danger">Folder missing</Badge> : undefined}
         actions={
           <>
-            <Button icon={<FolderOpen size={15} />} onClick={reveal} disabled={!project.path || project.missing}>
-              Reveal
+            <Button onClick={() => setDialog({ kind: 'cleanup' })} disabled={project.sessions === 0}>
+              Clean up…
             </Button>
-            <Button icon={<Eraser size={15} />} onClick={() => setDialog({ kind: 'cleanup' })} disabled={project.sessions === 0}>
-              Clean up older than…
-            </Button>
-            <Button variant="danger" icon={<Trash2 size={15} />} onClick={() => setDialog({ kind: 'project' })}>
-              Move project to Trash
+            <Button variant="danger" onClick={() => setDialog({ kind: 'project' })}>
+              Move to Trash
             </Button>
           </>
         }
       >
-        <dl className="prj-stats">
-          <div className="prj-stat">
-            <dt>Sessions</dt>
-            <dd>{formatCount(project.sessions)}</dd>
-          </div>
-          <div className="prj-stat">
-            <dt>Size in Claude folder</dt>
-            <dd>{formatBytes(bytes)}</dd>
-          </div>
-          <div className="prj-stat">
-            <dt>Last active</dt>
-            <dd title={formatDateTime(project.lastActiveMs)}>{formatRelative(project.lastActiveMs)}</dd>
-          </div>
-          <div className="prj-stat">
-            <dt>Folder</dt>
-            <dd style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-small)' }} className="selectable">
-              projects/{project.id}
-            </dd>
-          </div>
-        </dl>
-
-        <h2 className="prj-sessions__heading">Sessions</h2>
         {error ? (
           <p role="alert" style={{ color: 'var(--danger)' }}>
             {error}
@@ -354,7 +338,7 @@ export function ProjectDetail({ project, bytes, sessionId, onOpenSession, onChan
         ) : !sessions ? (
           <Spinner />
         ) : sessions.length === 0 ? (
-          <EmptyState title="No sessions" description="This folder has no transcripts. It may only hold memory files." />
+          <EmptyState title="No sessions" />
         ) : (
           <>
             <div className="prj-sessions__bar">

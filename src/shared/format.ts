@@ -26,7 +26,7 @@ export function formatDate(ms: number | string | Date): string {
 export function formatDateTime(ms: number | string | Date): string {
   const d = new Date(ms)
   if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleString('en', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleString('en', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
 export function formatRelative(ms: number | string | Date, now = Date.now()): string {

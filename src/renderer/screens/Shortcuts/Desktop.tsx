@@ -94,7 +94,7 @@ export default function DesktopSide({ initial, switcher }: { initial: Shown; swi
 
   if (state.kind === 'broken')
     return (
-      <PageLayout title="Shortcuts" className="sc" badge={badge}>
+      <PageLayout title="Shortcuts" className="sc" actions={badge}>
         <EmptyState
           title={`${DESKTOP_CONFIG_FILE} could not be read`}
           description={state.error}
@@ -532,9 +532,9 @@ function DeskEditor({ badge, state, onState, onFailed }: { badge: ReactNode; sta
     <PageLayout
       title="Shortcuts"
       className="sc"
-      badge={badge}
       actions={
         <>
+          {badge}
           <span className="sc-path">{DESKTOP_CONFIG_FILE}</span>
           {n && !readOnly ? (
             <Button className="sc-sm" disabled={busy} onClick={() => void write({ op: 'resetAll' }, 'All shortcuts are back to default')}>

@@ -21,10 +21,10 @@ export function limitView(w: LimitWindow | null | undefined, now = Date.now()): 
   return { percent, fill: Math.max(0, Math.min(100, w.usedPercentage)), resetsAt: w.resetsAt, reset: false }
 }
 
-/** "16:30" today, "Mon 09:00" within a week, else "3 Nov 09:00". */
+/** "4:30 PM" today, "Mon 9:00 AM" within a week, else "3 Nov 9:00 AM", in the system's own clock. */
 export function formatResetTime(ms: number, now = Date.now()): string {
   const d = new Date(ms)
-  const time = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
   const sameDay = new Date(now).toDateString() === d.toDateString()
   if (sameDay) return time
   if (Math.abs(ms - now) < 6.5 * 86_400_000) return `${d.toLocaleDateString(undefined, { weekday: 'short' })} ${time}`

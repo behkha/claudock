@@ -7,17 +7,30 @@ import { Button, ConfirmDialog, TextField, useToast } from '@/components'
 import { api, isMac, isWindows, useApi, useEvent } from '@/lib/api'
 import { useNav } from '@/lib/nav'
 import { AddProfile } from './AddProfile'
+import { ClaudockMark } from './Mark'
 import './profiles.css'
 
 const TICK_MS = 30_000
 
 /**
- * The title bar's folder, as the profile switcher (item 42, decision 1 A): the open profile's name (once there are
- * several), its folder and size. The menu lists every profile with its limit and a clay dot while one of its sessions
+ * The header's folder, as the profile switcher (item 42, decision 1 A): the open profile's name (once there are
+ * several) or its folder, and its size. The menu lists every profile with its limit and a clay dot while one of its sessions
  * waits, the command that starts Claude Code on the open one, and Add profile. Right-click a profile (or press the
- * context menu key) to rename it, show its folder or remove it.
+ * context menu key) to rename it, show its folder or remove it. The foot holds the version, which opens What's new.
  */
-export function ProfileMenu({ dir, home, size }: { dir: string; home: string; size: string }): JSX.Element {
+export function ProfileMenu({
+  dir,
+  home,
+  size,
+  version,
+  onVersion
+}: {
+  dir: string
+  home: string
+  size: string
+  version: string
+  onVersion: () => void
+}): JSX.Element {
   const { whenClean } = useNav()
   const toast = useToast()
   const profiles = useApi(() => api.profiles.get(), [])
@@ -130,11 +143,10 @@ export function ProfileMenu({ dir, home, size }: { dir: string; home: string; si
         title={shownDir}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        {several && current ? <span className="titlebar__profile-name">{current.name}</span> : null}
-        <span className="titlebar__path">
-          {tildify(shownDir, home)} · {size}
-        </span>
-        <ChevronDown size={14} strokeWidth={1.8} aria-hidden className="titlebar__caret" />
+        <ClaudockMark size={24} className="titlebar__mark" />
+        <span className="titlebar__profile-name">{several && current ? current.name : tildify(shownDir, home)}</span>
+        <span className="titlebar__size">{size}</span>
+        <ChevronDown size={16} strokeWidth={1.7} aria-hidden className="titlebar__caret" />
       </button>
       {open ? (
         <div className="profile-menu" role="menu" aria-label="Profiles" ref={menu} onKeyDown={onKey}>
@@ -216,6 +228,19 @@ export function ProfileMenu({ dir, home, size }: { dir: string; home: string; si
             }}
           >
             Add profile…
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="profile-menu__version"
+            aria-haspopup="dialog"
+            aria-label={`Unofficial, version ${version}. What's new`}
+            onClick={() => {
+              close()
+              onVersion()
+            }}
+          >
+            Unofficial · v{version}
           </button>
         </div>
       ) : null}

@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AlertTriangle, FolderOpen, Save, Trash2 } from 'lucide-react'
 import type { PlanInfo } from '@shared/api/plans'
 import { formatBytes, formatDateTime, tildify } from '@shared/format'
-import { Badge, Button, CodeEditor, ConfirmDialog, DetailPane, MarkdownView, Segmented, Spinner, useToast } from '@/components'
+import { Button, ChangedOnDisk, CodeEditor, ConfirmDialog, DetailPane, DetailTools, MarkdownView, SaveDock, Segmented, Spinner, useToast } from '@/components'
 import { api, useApi } from '@/lib/api'
+import { shortWhen } from '@/lib/dates'
 import { useNavGuard } from '@/lib/nav'
+
+/** The text without its first heading when that is the title, which stands above it already. */
+function bodyOf(text: string, title: string): string {
+  const m = /^\s*#[ \t]+(.+?)[ \t#]*\r?\n/.exec(text)
+  return m && m[1] === title ? text.slice(m[0].length) : text
+}
 
 interface Props {
   plan: PlanInfo
@@ -18,7 +24,7 @@ export function PlanDetail({ plan, onDirtyChange, onSaved, onTrashed }: Props): 
   const [saved, setSaved] = useState<string | null>(null)
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [mode, setMode] = useState<'preview' | 'edit'>('preview')
+  const [mode, setMode] = useState<'read' | 'edit'>('read')
   const [saving, setSaving] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -43,7 +49,7 @@ export function PlanDetail({ plan, onDirtyChange, onSaved, onTrashed }: Props): 
 
   useEffect(() => {
     setSaved(null)
-    setMode('preview')
+    setMode('read')
     void load()
   }, [load])
 
@@ -135,22 +141,14 @@ export function PlanDetail({ plan, onDirtyChange, onSaved, onTrashed }: Props): 
         title={plan.title}
         path={absPath}
         reveal={plan.rel}
-        badges={<Badge tone="oat">{formatBytes(plan.bytes)}</Badge>}
+        facts={[
+          ['Changed', <span title={formatDateTime(plan.mtimeMs)}>{shortWhen(plan.mtimeMs)}</span>],
+          ['Size', formatBytes(plan.bytes)]
+        ]}
         actions={
-          <>
-            {mode === 'edit' || dirty ? (
-              <Button variant="primary" icon={<Save size={15} />} onClick={() => void save()} loading={saving} disabled={!dirty || stale} title="Save (⌘S / Ctrl+S)">
-                Save
-              </Button>
-            ) : null}
-            <Button icon={<FolderOpen size={15} />} onClick={() => api.system.reveal(plan.rel).catch((e: Error) => toast(e.message, { kind: 'error' }))}>
-              Reveal
-            </Button>
-            <Button variant="danger" icon={<Trash2 size={15} />} onClick={() => setConfirm(true)}>
-              Move to Trash
-            </Button>
-            {dirty ? <span className="pln-dirty">Unsaved changes</span> : null}
-          </>
+          <Button variant="danger" onClick={() => setConfirm(true)}>
+            Move to Trash
+          </Button>
         }
       >
         {error ? (
@@ -161,37 +159,23 @@ export function PlanDetail({ plan, onDirtyChange, onSaved, onTrashed }: Props): 
           <Spinner />
         ) : (
           <>
-            {stale ? (
-              <div className="pln-banner" role="alert">
-                <AlertTriangle size={16} strokeWidth={1.8} aria-hidden />
-                <span className="pln-banner__text">
-                  {plan.file} changed on disk after you started editing. Saving is paused until you choose. Keeping your edits will overwrite the
-                  newer file (the newer version stays in Backups).
-                </span>
-                <Button onClick={() => void reloadFromDisk()}>Reload and drop my edits</Button>
-                <Button onClick={keepMine}>Keep my edits</Button>
-              </div>
-            ) : null}
-            <div className="pln-tabs">
+            <DetailTools>
               <Segmented
-                aria-label="Plan view"
+                aria-label="Show"
                 value={mode}
                 onChange={setMode}
                 options={[
-                  { value: 'preview', label: 'Preview' },
+                  { value: 'read', label: 'Read' },
                   { value: 'edit', label: 'Edit' }
                 ]}
               />
-              <span className="pln-tabs__hint">{mode === 'edit' ? 'Press Cmd+S or Ctrl+S to save' : `Modified ${formatDateTime(plan.mtimeMs)}`}</span>
-            </div>
+            </DetailTools>
+            {dirty ? <SaveDock saving={saving} disabled={stale} onSave={() => void save()} onDiscard={() => setText(saved)} /> : null}
+            {stale ? <ChangedOnDisk file={plan.file} dirty onReload={() => void reloadFromDisk()} onKeep={keepMine} /> : null}
             {mode === 'edit' ? (
-              <div className="pln-editor">
-                <CodeEditor aria-label="Plan text" language="markdown" value={text} onChange={setText} minHeight={360} onSave={onEditorSave} />
-              </div>
+              <CodeEditor aria-label="Plan text" language="markdown" value={text} onChange={setText} minHeight={360} onSave={onEditorSave} />
             ) : (
-              <div className="pln-preview">
-                <MarkdownView source={text} />
-              </div>
+              <MarkdownView source={bodyOf(text, plan.title)} />
             )}
           </>
         )}
@@ -203,7 +187,7 @@ export function PlanDetail({ plan, onDirtyChange, onSaved, onTrashed }: Props): 
         title="Move this plan to Trash?"
         description={
           <p>
-            <code>{plan.file}</code> goes to the Trash. Claude Code writes a new plan file each time you use plan mode, so nothing else depends on it.
+            <code>{plan.file}</code> goes to the Trash.
           </p>
         }
         confirmLabel="Move to Trash"

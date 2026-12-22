@@ -6,7 +6,7 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
   'aria-label': string
   icon: ReactNode
   variant?: 'ghost' | 'secondary' | 'danger'
-  /** sm = 28px visual (hit area still 32px), md = 32px. */
+  /** sm = 28px visual (hit area still 32px), md = 36px. */
   size?: 'sm' | 'md'
 }
 

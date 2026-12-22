@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { SessionSummary } from '@shared/api/projects'
-import { formatBytes, formatDate } from '@shared/format'
+import { formatBytes } from '@shared/format'
+import { shortWhen } from '@/lib/dates'
 
 const ROW_H = 44
 const MAX_VIEW_H = 460
@@ -76,7 +77,7 @@ export function SessionTable({ sessions, titles, onOpen, onVisible }: Props): JS
     <div className="prj-table">
       <div className="prj-table__head" aria-hidden>
         <span>Title</span>
-        <span>Date</span>
+        <span>Last active</span>
         <span className="prj-table__num--right">Size</span>
       </div>
       <div
@@ -105,7 +106,7 @@ export function SessionTable({ sessions, titles, onOpen, onVisible }: Props): JS
                   title={s.id}
                 >
                   <span className={`prj-table__title${title ? '' : ' prj-table__title--muted'}`}>{!loaded ? 'Reading title…' : title || 'Untitled session'}</span>
-                  <span className="prj-table__num">{formatDate(s.mtimeMs)}</span>
+                  <span className="prj-table__num">{shortWhen(s.mtimeMs)}</span>
                   <span className="prj-table__num prj-table__num--right">{formatBytes(s.bytes)}</span>
                 </button>
               </div>

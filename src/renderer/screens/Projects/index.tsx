@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FolderOpen } from 'lucide-react'
-import { formatBytes, formatCount, formatRelative, tildify } from '@shared/format'
-import { Badge, Chip, EmptyState, ListDetailLayout, ListPane, ListRow } from '@/components'
+import { formatBytes, formatCount, tildify } from '@shared/format'
+import { Chip, EmptyState, ListDetailLayout, ListPane, ListRow } from '@/components'
 import { api, useApi } from '@/lib/api'
+import { shortWhen } from '@/lib/dates'
 import { useSelectId } from '@/lib/hooks'
 import type { ScreenProps } from '@/lib/nav'
 import { ProjectDetail } from './ProjectDetail'
@@ -88,7 +89,6 @@ export default function ProjectsScreen({ selectId }: ScreenProps): JSX.Element {
             <EmptyState
               icon={<FolderOpen />}
               title={query ? 'No match' : 'No projects yet'}
-              description={query ? 'Try another name or path.' : 'Claude Code adds a folder here for each directory you open it in.'}
             />
           }
         >
@@ -96,17 +96,8 @@ export default function ProjectsScreen({ selectId }: ScreenProps): JSX.Element {
             <ListRow
               key={p.id}
               title={p.name}
-              subtitle={
-                <>
-                  {p.missing ? (
-                    <span className="prj-missing">
-                      <Badge tone="danger">Folder missing</Badge>
-                    </span>
-                  ) : null}
-                  {p.sessions} {p.sessions === 1 ? 'session' : 'sessions'} · {formatRelative(p.lastActiveMs)}
-                </>
-              }
-              meta={formatBytes(bytesOf(p.id, p.bytes))}
+              subtitle={`${p.missing ? 'Folder missing' : `${formatCount(p.sessions)} ${p.sessions === 1 ? 'session' : 'sessions'}`} · ${formatBytes(bytesOf(p.id, p.bytes))}`}
+              meta={shortWhen(p.lastActiveMs)}
               selected={p.id === projectId}
               onSelect={() => setSelected(p.id)}
             />
@@ -131,7 +122,7 @@ export default function ProjectsScreen({ selectId }: ScreenProps): JSX.Element {
           <EmptyState
             icon={<FolderOpen />}
             title={projectId && list.data ? 'Project not found' : 'Select a project'}
-            description={projectId && list.data ? 'It may have been moved to the Trash.' : 'Pick a project to see its sessions.'}
+            description={projectId && list.data ? 'It may have been moved to the Trash.' : undefined}
           />
         )
       }

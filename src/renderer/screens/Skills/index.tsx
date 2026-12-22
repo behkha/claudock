@@ -1,33 +1,36 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ExternalLink, Plus, Sparkles } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Plus, Sparkles } from 'lucide-react'
+import { formatEstimate, type ContextItem } from '@shared/api/context'
 import { RESERVED_NAME_ERROR, isReservedName } from '@shared/names'
 import { SKILL_NAME_RE, type SkillInfo } from '@shared/api/skills'
 import { formatBytes, formatCount } from '@shared/format'
 import { parseFrontmatter } from '@shared/frontmatter'
 import {
-  Badge,
   Button,
   Chip,
+  CodeEditor,
   ConfirmDialog,
   DetailPane,
+  DetailTools,
   EmptyState,
-  IconButton,
   ListDetailLayout,
   ListGroup,
   ListPane,
   ListRow,
+  MarkdownView,
+  SaveDock,
+  Segmented,
   Spinner,
   Toggle
 } from '@/components'
 import { api, useApi } from '@/lib/api'
 import { useSelectId } from '@/lib/hooks'
 import { useNav, type ScreenProps, useNavGuard } from '@/lib/nav'
-import { Dot, FrontmatterFacts, MarkdownPane, PromptDialog, Spacer, Tabs, useDirtyGuard, useNotify, useSaveShortcut } from '../_ext/ui'
+import { FrontmatterFacts, PromptDialog, useDirtyGuard, useNotify, useSaveShortcut } from '../_ext/ui'
 import { FileTree } from './FileTree'
 import { TeamBadge, useTeamMembers } from '../Team/members'
 
 type Filter = 'all' | 'on' | 'off' | 'synced' | 'plugin'
-type SizeInfo = { bytes: number; files: number } | 'err'
 
 const BIG_COPY_BYTES = 200 * 1024 * 1024
 
@@ -41,13 +44,13 @@ function findSkill(skills: SkillInfo[], sel: string): SkillInfo | undefined {
   )
 }
 
-function stateText(s: SkillInfo): string {
-  if (s.source === 'override') return `${s.enabled ? 'On' : 'Off'} · override only`
-  if (s.source === 'plugin' && s.pluginEnabled === false) return `Off · ${s.label} (plugin off)`
+/** At the right of a row: that it is off or half off, else what it adds to every session. */
+function stateText(s: SkillInfo, item: ContextItem | undefined): string | undefined {
+  if (!s.enabled) return 'Off'
   // the two values between on and off: Claude sees only the name, or nothing while /name still runs it (Context's switch)
-  if (s.override === 'name-only') return `Name only · ${s.label}`
-  if (s.override === 'user-invocable-only') return `/${s.key} only · ${s.label}`
-  return `${s.enabled ? 'On' : 'Off'} · ${s.label}`
+  if (s.override === 'name-only') return 'Name only'
+  if (s.override === 'user-invocable-only') return `/${s.key} only`
+  return item?.tokens ? formatEstimate(item.tokens) : undefined
 }
 
 export default function SkillsScreen({ selectId }: ScreenProps): JSX.Element {
@@ -65,45 +68,9 @@ export default function SkillsScreen({ selectId }: ScreenProps): JSX.Element {
 
   const skills = useMemo(() => data?.skills ?? [], [data])
 
-  /* ---------------------------------------------------------------- lazy sizes (a skill can be over a gigabyte) */
-  const [sizes, setSizes] = useState<Record<string, SizeInfo>>({})
-  const queue = useRef<string[]>([])
-  const inflight = useRef(new Set<string>())
-  const finished = useRef(new Set<string>())
-  const alive = useRef(true)
-
-  const pump = useCallback(() => {
-    while (inflight.current.size < 3 && queue.current.length > 0) {
-      const id = queue.current.shift() as string
-      if (finished.current.has(id) || inflight.current.has(id)) continue
-      inflight.current.add(id)
-      api.skills
-        .size(id)
-        .then((r) => alive.current && setSizes((s) => ({ ...s, [id]: r })))
-        .catch(() => alive.current && setSizes((s) => ({ ...s, [id]: 'err' })))
-        .finally(() => {
-          inflight.current.delete(id)
-          finished.current.add(id)
-          if (alive.current) pump()
-        })
-    }
-  }, [])
-
-  useEffect(() => {
-    alive.current = true
-    return () => {
-      alive.current = false
-    }
-  }, [])
-
-  useEffect(() => {
-    const order = [...skills.filter((s) => s.source !== 'plugin'), ...skills.filter((s) => s.source === 'plugin')]
-    for (const s of order) {
-      if (!s.rel || finished.current.has(s.id) || inflight.current.has(s.id) || queue.current.includes(s.id)) continue
-      queue.current.push(s.id)
-    }
-    pump()
-  }, [skills, pump])
+  /* what each skill adds to a session, from the Context screen's own count */
+  const context = useApi(() => api.context.list(), [])
+  const load = useMemo(() => new Map((context.data?.items ?? []).filter((i) => i.kind === 'skill').map((i) => [i.id, i])), [context.data])
 
   /* ---------------------------------------------------------------- filtering */
   const q = query.trim().toLowerCase()
@@ -130,15 +97,6 @@ export default function SkillsScreen({ selectId }: ScreenProps): JSX.Element {
     [skills, filter, q]
   )
   const current = useMemo(() => (selected === undefined ? view[0] : findSkill(skills, selected)), [selected, view, skills])
-
-  // read the selected skill's size first
-  useEffect(() => {
-    if (!current?.rel) return
-    const id = current.id
-    if (finished.current.has(id) || inflight.current.has(id)) return
-    queue.current = [id, ...queue.current.filter((x) => x !== id)]
-    pump()
-  }, [current, pump])
 
   const toOn = view.filter((s) => s.override === 'off')
   const toOff = view.filter((s) => s.source !== 'override' && s.override !== 'off' && s.pluginEnabled !== false)
@@ -175,18 +133,19 @@ export default function SkillsScreen({ selectId }: ScreenProps): JSX.Element {
     }
   }
 
-  const groups: Array<{ key: string; title: string; items: SkillInfo[] }> = [
-    { key: 'user', title: 'Your skills', items: view.filter((s) => s.source === 'user') },
-    { key: 'synced', title: 'Synced skills', items: view.filter((s) => s.source === 'synced') },
-    { key: 'plugin', title: 'Plugin skills', items: view.filter((s) => s.source === 'plugin') },
-    { key: 'override', title: 'Override only', items: view.filter((s) => s.source === 'override') }
+  const plugins = [...new Set(view.filter((s) => s.source === 'plugin').map((s) => s.plugin ?? ''))]
+  const groups: Array<{ key: string; title: string | null; items: SkillInfo[] }> = [
+    { key: 'user', title: null, items: view.filter((s) => s.source === 'user') },
+    { key: 'synced', title: 'Synced', items: view.filter((s) => s.source === 'synced') },
+    ...plugins.map((p) => ({ key: `plugin:${p}`, title: p, items: view.filter((s) => s.source === 'plugin' && (s.plugin ?? '') === p) })),
+    { key: 'override', title: 'Override without a skill', items: view.filter((s) => s.source === 'override') }
   ]
 
   const list = (
     <ListPane
       title="Skills"
       count={data ? view.length : undefined}
-      actions={<IconButton aria-label="New skill" icon={<Plus />} onClick={() => setCreating(true)} />}
+      actions={<Button icon={<Plus aria-hidden />} onClick={() => setCreating(true)}>New skill</Button>}
       search={{ value: query, onChange: setQuery, placeholder: 'Filter skills' }}
       filters={
         <>
@@ -199,9 +158,11 @@ export default function SkillsScreen({ selectId }: ScreenProps): JSX.Element {
           <Chip selected={filter === 'off'} onClick={() => setFilter('off')} count={counts.off}>
             Off
           </Chip>
-          <Chip selected={filter === 'synced'} onClick={() => setFilter('synced')} count={counts.synced}>
-            Synced
-          </Chip>
+          {counts.synced > 0 ? (
+            <Chip selected={filter === 'synced'} onClick={() => setFilter('synced')} count={counts.synced}>
+              Synced
+            </Chip>
+          ) : null}
           <Chip selected={filter === 'plugin'} onClick={() => setFilter('plugin')} count={counts.plugin}>
             Plugin
           </Chip>
@@ -215,7 +176,6 @@ export default function SkillsScreen({ selectId }: ScreenProps): JSX.Element {
           <EmptyState
             icon={<Sparkles />}
             title="No skills yet"
-            description="A skill is a folder with a SKILL.md that teaches Claude one task. Create one and Claude will use it when it fits."
             action={
               <Button variant="primary" icon={<Plus size={14} />} onClick={() => setCreating(true)}>
                 New skill
@@ -223,17 +183,17 @@ export default function SkillsScreen({ selectId }: ScreenProps): JSX.Element {
             }
           />
         ) : (
-          <EmptyState title="No skills match" description="Try another filter or clear the search." />
+          <EmptyState title="No skills match" />
         )
       }
       footer={
         data && view.length > 0 ? (
-          <div className="ext-toggle-row">
-            <Button variant="secondary" disabled={toOff.length === 0} onClick={() => setBulk({ enabled: false, keys: toOff.map((s) => s.key) })}>
-              Turn off all in view{toOff.length ? ` (${toOff.length})` : ''}
+          <div className="ext-bulk">
+            <Button variant="ghost" size="sm" disabled={toOff.length === 0} onClick={() => setBulk({ enabled: false, keys: toOff.map((s) => s.key) })}>
+              Turn off {toOff.length}
             </Button>
-            <Button variant="secondary" disabled={toOn.length === 0} onClick={() => setBulk({ enabled: true, keys: toOn.map((s) => s.key) })}>
-              Turn on{toOn.length ? ` (${toOn.length})` : ''}
+            <Button variant="ghost" size="sm" disabled={toOn.length === 0} onClick={() => setBulk({ enabled: true, keys: toOn.map((s) => s.key) })}>
+              Turn on {toOn.length}
             </Button>
           </div>
         ) : undefined
@@ -243,31 +203,21 @@ export default function SkillsScreen({ selectId }: ScreenProps): JSX.Element {
         ? groups
             .filter((g) => g.items.length > 0)
             .flatMap((g) => [
-              <ListGroup key={`g:${g.key}`}>
-                {g.title} · {g.items.length}
-              </ListGroup>,
-              ...g.items.map((s) => {
-                const sz = sizes[s.id]
-                return (
-                  <ListRow
-                    key={s.id}
-                    leading={<Dot on={s.enabled} />}
-                    title={s.name}
-                    subtitle={stateText(s)}
-                    meta={
-                      team.has(s.id) || (sz && sz !== 'err') ? (
-                        <>
-                          {team.has(s.id) ? <TeamBadge /> : null}
-                          {sz && sz !== 'err' ? <span className="ext-size">{formatBytes(sz.bytes)}</span> : null}
-                        </>
-                      ) : undefined
-                    }
-                    dimmed={!s.enabled}
-                    selected={current?.id === s.id}
-                    onSelect={() => guard.request(s.id)}
-                  />
-                )
-              })
+              g.title ? <ListGroup key={`g:${g.key}`}>{g.title}</ListGroup> : null,
+              ...g.items.map((s) => (
+                <ListRow
+                  key={s.id}
+                  title={s.name}
+                  meta={
+                    <>
+                      {team.has(s.id) ? <TeamBadge /> : null} {stateText(s, load.get(`skill:${s.key}`))}
+                    </>
+                  }
+                  dimmed={!s.enabled}
+                  selected={current?.id === s.id}
+                  onSelect={() => guard.request(s.id)}
+                />
+              ))
             ])
         : undefined}
     </ListPane>
@@ -293,7 +243,7 @@ export default function SkillsScreen({ selectId }: ScreenProps): JSX.Element {
       />
     )
   } else if (!current) {
-    detail = <EmptyState icon={<Sparkles />} title="Select a skill" description="Pick a skill on the left to see what it does and turn it on or off." />
+    detail = <EmptyState icon={<Sparkles />} title="Select a skill" />
   } else if (current.source === 'override') {
     detail = (
       <OverrideDetail
@@ -310,7 +260,7 @@ export default function SkillsScreen({ selectId }: ScreenProps): JSX.Element {
       <SkillDetail
         key={current.id}
         skill={current}
-        size={sizes[current.id]}
+        load={load.get(`skill:${current.key}`)}
         setDirty={guard.setDirty}
         onChanged={reload}
         onGone={() => {
@@ -381,8 +331,7 @@ function OverrideDetail({ skill, onDone }: { skill: SkillInfo; onDone: () => voi
   return (
     <DetailPane
       title={skill.name}
-      badges={<Badge tone="oat">override only</Badge>}
-      actions={
+            actions={
         <Button variant="primary" loading={busy} onClick={() => void clear()}>
           Clear override
         </Button>
@@ -390,9 +339,8 @@ function OverrideDetail({ skill, onDone }: { skill: SkillInfo; onDone: () => voi
     >
       <div className="ext-body">
         <p className="ext-desc">
-          settings.json has an override for <span className="ext-mono">{skill.key}</span> ({skill.override}), but no skill with that name is installed. It has no effect. Clear it to keep skillOverrides tidy.
+          settings.json has an override for <span className="ext-mono">{skill.key}</span> ({skill.override}), but no skill with that name is installed. It has no effect.
         </p>
-        <p className="ext-foot">Clearing it removes the key from skillOverrides in settings.json. A snapshot is kept in Backups.</p>
       </div>
     </DetailPane>
   )
@@ -400,27 +348,22 @@ function OverrideDetail({ skill, onDone }: { skill: SkillInfo; onDone: () => voi
 
 /* ------------------------------------------------------------------ skill detail */
 
-function sourceLine(s: SkillInfo): string {
-  if (s.source === 'user') return s.symlink ? 'your skill (symlink)' : 'your skill'
-  if (s.source === 'synced') {
-    const bits = ['synced skill']
-    if (s.syncSource) bits.push(s.syncSource)
-    if (s.copies && s.copies > 1) bits.push(`${s.copies} copies, newest shown`)
-    return bits.join(' · ')
-  }
-  return `plugin ${s.plugin}`
+function from(s: SkillInfo): string | null {
+  if (s.source === 'plugin') return `Plugin ${s.plugin}`
+  if (s.source === 'user') return s.symlink ? 'Symlink' : null
+  return ['Synced', s.syncSource, s.copies && s.copies > 1 ? `newest of ${s.copies}` : null].filter(Boolean).join(' · ')
 }
 
 function SkillDetail({
   skill,
-  size,
+  load,
   setDirty,
   onChanged,
   onGone,
   onOpen
 }: {
   skill: SkillInfo
-  size: SizeInfo | undefined
+  load: ContextItem | undefined
   setDirty: (d: boolean) => void
   onChanged: () => void
   onGone: () => void
@@ -428,7 +371,9 @@ function SkillDetail({
 }): JSX.Element {
   const notify = useNotify()
   const { navigate } = useNav()
-  const [tab, setTab] = useState<'md' | 'files'>('md')
+  const [view, setView] = useState<'read' | 'edit' | 'files'>('read')
+  // a skill can be over a gigabyte, so its size comes after the rest
+  const { data: size, error: sizeError } = useApi(() => api.skills.size(skill.id), [skill.id])
   const [busy, setBusy] = useState(false)
   const [confirmTrash, setConfirmTrash] = useState(false)
   const [confirmCopy, setConfirmCopy] = useState(false)
@@ -475,38 +420,39 @@ function SkillDetail({
     }
   }
 
-  const sizeText = size === undefined ? 'calculating size…' : size === 'err' ? 'size unavailable' : `${formatBytes(size.bytes)} · ${formatCount(size.files)} file${size.files === 1 ? '' : 's'}`
   const user = !skill.readOnly
 
   return (
     <DetailPane
       title={skill.name}
       path={skill.dir}
+      pathName="Folder"
       reveal={skill.rel}
-      badges={
-        <>
-          <Badge tone={user ? 'neutral' : 'oat'}>{skill.label}</Badge>
-          {skill.symlink ? <Badge>symlink</Badge> : null}
-          {skill.override && skill.override !== 'off' ? <Badge>override: {skill.override}</Badge> : null}
-        </>
-      }
+      facts={[
+        [
+          'On',
+          pluginOff ? (
+            <button type="button" className="ext-link" onClick={() => navigate('plugins', `${skill.plugin}`)}>
+              Plugin off
+            </button>
+          ) : (
+            <Toggle checked={skill.enabled} disabled={busy} onChange={(v) => void toggle(v)} aria-label={skill.name} />
+          )
+        ],
+        !!skill.override && skill.override !== 'off' && ['Override', skill.override],
+        load?.uses !== undefined && ['Used', load.uses === 0 ? 'Never' : load.uses === 1 ? 'Once' : `${formatCount(load.uses)} times`],
+        !!load?.tokens && ['Context', `${formatEstimate(load.tokens)} tokens`],
+        ['Files', size ? `${formatCount(size.files)} · ${formatBytes(size.bytes)}` : sizeError ? '–' : <Spinner size={14} />],
+        !!from(skill) && ['From', from(skill)]
+      ]}
       actions={
         <>
-          <Button variant="primary" icon={<ExternalLink size={14} />} onClick={() => void api.system.openInEditor(skill.skillFile).catch(notify.failed)}>
+          <Button variant="primary" onClick={() => void api.system.openInEditor(skill.skillFile).catch(notify.failed)}>
             Open in editor
           </Button>
-          <Button variant="secondary" onClick={() => void api.system.reveal(skill.skillFile).catch(notify.failed)}>
-            Reveal
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={busy}
-            title={user ? undefined : 'Make an editable copy in your own skills'}
-            onClick={() => (size && size !== 'err' && size.bytes > BIG_COPY_BYTES ? setConfirmCopy(true) : void duplicate())}
-          >
+          <Button disabled={busy} onClick={() => (size && size.bytes > BIG_COPY_BYTES ? setConfirmCopy(true) : void duplicate())}>
             {user ? 'Duplicate' : 'Copy to my skills'}
           </Button>
-          <Spacer />
           {user ? (
             <Button variant="danger" disabled={busy} onClick={() => setConfirmTrash(true)}>
               Move to Trash
@@ -516,50 +462,26 @@ function SkillDetail({
       }
     >
       <div className="ext-body">
-        <div className="ext-metaline">
-          {sizeText} · {sourceLine(skill)}
-        </div>
-
-        <div className="ext-toggle-row">
-          <Toggle checked={skill.enabled} disabled={busy || pluginOff} onChange={(v) => void toggle(v)} label="Enabled" />
-          {pluginOff ? (
-            <span className="ext-hint">
-              The plugin {skill.plugin} is off, so its skills are not loaded.{' '}
-              <button type="button" className="ext-link" onClick={() => navigate('plugins', `${skill.plugin}`)}>
-                Open Plugins
-              </button>
-            </span>
-          ) : null}
-        </div>
-
-        <p className={skill.description ? 'ext-desc' : 'ext-desc ext-desc--muted'}>{skill.description || 'This skill has no description in its frontmatter, so Claude has little to go on.'}</p>
-
-        <div className="ext-card">
-          <Tabs
-            label="Skill content"
-            value={tab}
-            onChange={setTab}
-            tabs={[
-              { value: 'md', label: 'SKILL.md' },
-              { value: 'files', label: 'Files' }
-            ]}
+        <p className={skill.description ? 'ext-desc' : 'ext-desc ext-desc--muted'}>{skill.description || 'No description in its frontmatter, so Claude has little to go on.'}</p>
+        <DetailTools>
+          <Segmented
+            aria-label="Show"
+            value={view}
+            onChange={setView}
+            options={[{ value: 'read', label: 'Read' }, ...(user ? [{ value: 'edit' as const, label: 'Edit' }] : []), { value: 'files', label: 'Files' }]}
           />
-          {tab === 'md' ? (
-            <SkillMdTab skill={skill} editable={user} setDirty={setDirty} onSaved={onChanged} />
-          ) : (
-            <div className="ext-card__content ext-card__content--flush">
-              <FileTree skillId={skill.id} skillRel={skill.rel} />
-            </div>
-          )}
+        </DetailTools>
+        {/* stays mounted behind Files, so an unsaved edit does too */}
+        <div hidden={view === 'files'}>
+          <SkillFile skill={skill} editing={view === 'edit'} setDirty={setDirty} onSaved={onChanged} />
         </div>
-
-        <p className="ext-foot">Turning a skill on or off writes skillOverrides in settings.json. A snapshot is kept in Backups.</p>
+        {view === 'files' ? <FileTree skillId={skill.id} skillRel={skill.rel} /> : null}
       </div>
 
       <ConfirmDialog
         open={confirmTrash}
         title={`Move ${skill.name} to Trash?`}
-        description={`The skill folder${size && size !== 'err' ? ` (${formatBytes(size.bytes)}, ${formatCount(size.files)} files)` : ''} goes to the Trash. You can put it back from there. Any override for it stays in settings.json.`}
+        description={`The skill folder${size ? ` (${formatBytes(size.bytes)}, ${formatCount(size.files)} files)` : ''} goes to the Trash. You can put it back from there. Any override for it stays in settings.json.`}
         confirmLabel="Move to Trash"
         tone="danger"
         busy={busy}
@@ -569,7 +491,7 @@ function SkillDetail({
       <ConfirmDialog
         open={confirmCopy}
         title="Copy a large skill?"
-        description={`This skill is ${size && size !== 'err' ? formatBytes(size.bytes) : 'large'}. Copying duplicates every file and can take a while.`}
+        description={`This skill is ${size ? formatBytes(size.bytes) : 'large'}. Copying duplicates every file and can take a while.`}
         confirmLabel="Copy it"
         onConfirm={() => void duplicate()}
         onCancel={() => setConfirmCopy(false)}
@@ -578,11 +500,11 @@ function SkillDetail({
   )
 }
 
-/* ------------------------------------------------------------------ SKILL.md tab */
+/* ------------------------------------------------------------------ SKILL.md */
 
-function SkillMdTab({ skill, editable, setDirty, onSaved }: { skill: SkillInfo; editable: boolean; setDirty: (d: boolean) => void; onSaved: () => void }): JSX.Element {
+function SkillFile({ skill, editing, setDirty, onSaved }: { skill: SkillInfo; editing: boolean; setDirty: (d: boolean) => void; onSaved: () => void }): JSX.Element {
   const notify = useNotify()
-  const { data: doc, error, loading, reload } = useApi(() => api.skills.read(skill.id), [skill.id])
+  const { data: doc, error, reload } = useApi(() => api.skills.read(skill.id), [skill.id])
   const [draft, setDraft] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -595,7 +517,7 @@ function SkillMdTab({ skill, editable, setDirty, onSaved }: { skill: SkillInfo; 
   }, [dirty, setDirty])
 
   const fm = useMemo(() => parseFrontmatter(doc?.text ?? ''), [doc])
-  useSaveShortcut(dirty && editable && !!doc && !doc.truncated, () => void save())
+  useSaveShortcut(dirty, () => void save())
 
   async function save(): Promise<void> {
     if (!doc || draft === null || draft === doc.text || saving) return
@@ -614,48 +536,22 @@ function SkillMdTab({ skill, editable, setDirty, onSaved }: { skill: SkillInfo; 
 
   if (error && !doc) {
     return (
-      <div className="ext-card__content">
-        <p className="ext-error" role="alert">
-          {error}
-        </p>
-      </div>
+      <p className="ext-error" role="alert">
+        {error}
+      </p>
     )
   }
-  if (!doc) {
-    return (
-      <div className="ext-card__content">
-        <Spinner />
-      </div>
-    )
-  }
-  const canEdit = editable && !doc.truncated
+  if (!doc) return <Spinner />
   return (
-    <div className="ext-card__content">
-      {doc.truncated ? <p className="ext-hint">This file is {formatBytes(doc.size)}. Only the first 1.5 MB is shown and it cannot be edited here.</p> : null}
-      {!canEdit && !doc.truncated ? <p className="ext-hint">{skill.source === 'plugin' ? 'Provided by a plugin' : 'Synced from your Claude account'}, so it is read-only here.</p> : null}
+    <div className="ext-form">
+      {doc.truncated ? <p className="ext-error">{formatBytes(doc.size)}: only the first 1.5 MB is shown, and it cannot be edited here.</p> : null}
       <FrontmatterFacts data={fm.data} skip={['name', 'description']} />
-      <MarkdownPane
-        label="SKILL.md"
-        value={draft ?? doc.text}
-        onChange={setDraft}
-        editable={canEdit}
-        onSave={() => void save()}
-        toolbar={
-          dirty ? (
-            <>
-              <span className="ext-savebar__status">Unsaved changes</span>
-              <Button variant="secondary" onClick={() => setDraft(null)} disabled={saving}>
-                Revert
-              </Button>
-              <Button variant="primary" onClick={() => void save()} loading={saving}>
-                Save
-              </Button>
-            </>
-          ) : loading ? (
-            <Spinner size={14} />
-          ) : null
-        }
-      />
+      {editing && !doc.truncated ? (
+        <CodeEditor aria-label="SKILL.md" language="markdown" value={draft ?? doc.text} onChange={setDraft} onSave={() => void save()} minHeight={320} />
+      ) : (
+        <MarkdownView source={draft ?? doc.text} />
+      )}
+      {dirty ? <SaveDock saving={saving} onSave={() => void save()} onDiscard={() => setDraft(null)} /> : null}
     </div>
   )
 }

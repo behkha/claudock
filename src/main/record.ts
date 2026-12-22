@@ -283,7 +283,7 @@ export async function runRecord(win: BrowserWindow, opts: { dir: string; only: s
         await c.hold(500)
         c.cue('reveal')
         emit('system:reveal', null)
-        await waitFor(`document.querySelector('.reveal__stats[aria-busy="false"]') && !document.querySelector('.sidebar')`, 'the reveal with its numbers')
+        await waitFor(`document.querySelector('.reveal__stats[aria-busy="false"]') && !document.querySelector('.places')`, 'the reveal with its numbers')
         c.cue('stats')
         await c.hold(2200)
         await c.still('reveal')
@@ -314,7 +314,7 @@ export async function runRecord(win: BrowserWindow, opts: { dir: string; only: s
         await c.hold(1500)
         const alerts = postedAlertTexts().length
         await advanceSessions(steps, sessions)
-        await waitFor(`document.querySelectorAll('.cc__row--waiting').length === 1`, 'one waiting session')
+        await waitFor(`document.querySelectorAll('.berth--waiting').length === 1`, 'one waiting session')
         c.cue('waiting')
         strings.trayWaiting = glanceForShots()
         // the alert goes out once the grouping window closes (real time)
@@ -433,7 +433,7 @@ export async function runRecord(win: BrowserWindow, opts: { dir: string; only: s
       await waitFor(`document.querySelectorAll('.profile-row').length === 2`, 'the profile menu')
       await js(`[...document.querySelectorAll('.profile-row')].find((r) => r.textContent.includes('Work'))?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`)
       await click('Remove from Claudock', `document.querySelector('.profile-menu')`)
-      await waitFor(`!document.querySelector('.titlebar__profile-name')`, 'Work removed')
+      await waitFor(`document.querySelector('.titlebar__profile-name')?.textContent === '~/.claude'`, 'Work removed')
       await js(`document.querySelector('.titlebar__profile').click()`)
       await closeToasts()
 
@@ -578,7 +578,7 @@ export async function runRecord(win: BrowserWindow, opts: { dir: string; only: s
 
       // 11. share: the week's card beside a plan (set off camera), a week back, the cursor on Post on X, which isn't clicked
       await go('today', theme)
-      const shareOpen = `[...document.querySelectorAll('.today__actions button')].find((b) => b.textContent.trim() === 'Share' && !b.disabled)`
+      const shareOpen = `document.querySelector('.words__tools [aria-label="Share"]:not(:disabled)')`
       const cardReady = `document.querySelector('.share__canvas[data-ready="true"]')`
       await js(`${shareOpen}.click()`)
       await waitFor(cardReady, 'the week card')

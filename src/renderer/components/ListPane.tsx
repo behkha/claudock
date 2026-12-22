@@ -1,15 +1,16 @@
-import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Children, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Lock } from 'lucide-react'
 import { cx } from '@/lib/cx'
+import { ScreenTools } from '@/lib/tools'
 import { SearchField } from './SearchField'
 import { Spinner } from './Spinner'
 
 export interface ListPaneProps {
-  /** Serif 24px heading. */
+  /** The list's name, read out only: the row of screen names above already shows it. */
   title: string
-  /** Small count next to the title, e.g. 12. */
+  /** How many rows there are. Shown in the search field when no filter chips carry counts. */
   count?: number | string
-  /** Buttons on the right of the title (IconButton / Button). */
+  /** The screen's buttons, at the right end of the row of screen names. */
   actions?: ReactNode
   search?: { value: string; onChange: (v: string) => void; placeholder?: string }
   /** Row of <Chip>s. */
@@ -23,14 +24,16 @@ export interface ListPaneProps {
   isEmpty?: boolean
   footer?: ReactNode
   /**
-   * Opt-in windowing for long lists: only the rows near the viewport are mounted. Every child (rows AND groups) is
-   * drawn exactly `rowHeight` px tall, so pass direct `ListRow` / `ListGroup` children (no wrapper components).
+   * Opt-in windowing for long lists: only the rows near the viewport are mounted. Every row is
+   * drawn exactly `rowHeight` px tall and every group 38, so pass direct `ListRow` / `ListGroup` children (no wrapper components).
    */
   windowed?: { rowHeight: number }
   className?: string
 }
 
 const OVERSCAN = 8
+/** A group's height in a windowed list. */
+const GROUP_H = 38
 /** Below this many rows windowing is not worth it and everything is rendered. */
 const WINDOW_MIN = 40
 
@@ -136,18 +139,14 @@ export function ListPane({
 
   return (
     <section className={cx('list-pane', className)} aria-label={title}>
+      {actions ? <ScreenTools>{actions}</ScreenTools> : null}
       <header className="list-pane__header">
-        <div className="list-pane__titlebar">
-          <h2 className="list-pane__title">{title}</h2>
-          {count !== undefined ? <span className="list-pane__count">{count}</span> : null}
-          <span className="list-pane__spacer" />
-          {actions ? <div className="list-pane__actions">{actions}</div> : null}
-        </div>
         {search ? (
           <SearchField
             value={search.value}
             onChange={search.onChange}
             placeholder={search.placeholder ?? `Filter ${title.toLowerCase()}`}
+            hint={count !== undefined && !filters ? <span className="list-pane__count">{count}</span> : undefined}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown' && focusRow('first')) e.preventDefault()
             }}
@@ -172,7 +171,7 @@ export function ListPane({
             ref={listRef}
             role="list"
             className={cx('list-pane__rows', isWindowed && 'list-pane__rows--windowed')}
-            style={isWindowed ? ({ '--row-h': `${rowHeight}px` } as React.CSSProperties) : undefined}
+            style={isWindowed ? ({ '--row-h': `${rowHeight}px`, '--group-h': `${GROUP_H}px` } as React.CSSProperties) : undefined}
             aria-busy={loading || undefined}
           >
             {isWindowed && items ? <WindowRows items={items} rowHeight={rowHeight} top={view.top} height={view.height} /> : children}
@@ -233,14 +232,22 @@ export function ListGroup({ children }: { children: ReactNode }): JSX.Element {
   )
 }
 
+/** Rows are `rowHeight` tall and groups GROUP_H, so where each child starts is known without measuring. */
 function WindowRows({ items, rowHeight, top, height }: { items: ReactNode[]; rowHeight: number; top: number; height: number }): JSX.Element {
-  const start = Math.max(0, Math.floor(top / rowHeight) - OVERSCAN)
-  const end = Math.min(items.length, Math.ceil((top + height) / rowHeight) + OVERSCAN)
+  const starts = [0]
+  for (const item of items) starts.push(starts[starts.length - 1] + (isValidElement(item) && item.type === ListGroup ? GROUP_H : rowHeight))
+  const total = starts[items.length]
+  const firstAt = (y: number): number => {
+    const i = starts.findIndex((s) => s > y)
+    return i < 0 ? items.length : i
+  }
+  const start = Math.max(0, firstAt(top) - 1 - OVERSCAN)
+  const end = Math.min(items.length, firstAt(top + height) + OVERSCAN)
   return (
     <>
-      {start > 0 ? <li role="presentation" aria-hidden style={{ height: start * rowHeight }} /> : null}
+      {start > 0 ? <li role="presentation" aria-hidden style={{ height: starts[start] }} /> : null}
       {items.slice(start, end)}
-      {end < items.length ? <li role="presentation" aria-hidden style={{ height: (items.length - end) * rowHeight }} /> : null}
+      {end < items.length ? <li role="presentation" aria-hidden style={{ height: total - starts[end] }} /> : null}
     </>
   )
 }

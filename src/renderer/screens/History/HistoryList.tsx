@@ -1,26 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { HistoryRow } from '@shared/api/history'
 import { cx } from '@/lib/cx'
+import { dayGroup, shortWhen } from '@/lib/dates'
 
-const ROW_H = 60
+const ROW_H = 56
 const HEAD_H = 38
 const OVERSCAN = 8
 
 type Item = { kind: 'head'; key: string; label: string; y: number; h: number } | { kind: 'row'; key: string; row: HistoryRow; y: number; h: number }
-
-function dayStart(ms: number): number {
-  const d = new Date(ms)
-  d.setHours(0, 0, 0, 0)
-  return d.getTime()
-}
-
-export function groupLabel(ts: number, today: number): string {
-  const days = Math.round((today - dayStart(ts)) / 86_400_000)
-  if (days <= 0) return 'Today'
-  if (days === 1) return 'Yesterday'
-  if (days < 7) return 'This week'
-  return new Date(ts).toLocaleDateString('en', { month: 'long', year: 'numeric' })
-}
 
 const baseName = (p: string): string => p.split(/[\\/]+/).filter(Boolean).pop() ?? p
 
@@ -39,13 +26,13 @@ export function HistoryList({ rows, projects, selected, onSelect }: Props): JSX.
   const [focusId, setFocusId] = useState<number | null>(null)
 
   const { items, total, rowIndex } = useMemo(() => {
-    const today = dayStart(Date.now())
+    const now = Date.now()
     const out: Item[] = []
     const idx: number[] = [] // positions in `out` of the row items
     let y = 0
     let last = ''
     for (const row of rows) {
-      const label = groupLabel(row.ts, today)
+      const label = dayGroup(row.ts, now)
       if (label !== last) {
         out.push({ kind: 'head', key: `h-${label}`, label, y, h: HEAD_H })
         y += HEAD_H
@@ -153,7 +140,7 @@ export function HistoryList({ rows, projects, selected, onSelect }: Props): JSX.
       <div className="his-inner" style={{ height: total }}>
         {visible.map((it) =>
           it.kind === 'head' ? (
-            <div key={it.key} role="presentation" className="his-item his-head" style={{ top: it.y, height: it.h }}>
+            <div key={it.key} role="presentation" className="his-item list-group" style={{ top: it.y, height: it.h }}>
               {it.label}
             </div>
           ) : (
@@ -174,11 +161,11 @@ export function HistoryList({ rows, projects, selected, onSelect }: Props): JSX.
                 <span className="list-row__text">
                   <span className="list-row__title">{it.row.s || '(empty prompt)'}</span>
                   <span className="list-row__subtitle">
-                    {it.row.p >= 0 ? baseName(projects[it.row.p]?.path ?? '') : 'No project'} ·{' '}
-                    {new Date(it.row.ts).toLocaleString('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    {it.row.p >= 0 ? baseName(projects[it.row.p]?.path ?? '') : 'No project'}
+                    {it.row.pasted > 0 ? ` · ${it.row.pasted} pasted` : null}
                   </span>
                 </span>
-                {it.row.pasted > 0 ? <span className="list-row__meta">{it.row.pasted} pasted</span> : null}
+                <span className="list-row__meta">{shortWhen(it.row.ts)}</span>
               </button>
             </div>
           )

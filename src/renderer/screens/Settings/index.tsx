@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AlertTriangle, FilePlus } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SETTINGS_FILES, type SettingsDoc, type SettingsFileName, type SettingsSummary } from '@shared/api/settings'
-import { formatDate } from '@shared/format'
+import { formatDateTime } from '@shared/format'
 import type { SettingsDocs } from '@shared/settingsDocs'
 import type { ScreenId } from '@shared/nav'
-import { Button, CodeEditor, ConfirmDialog, EmptyState, PageLayout, PathLabel, Segmented, Spinner, useToast } from '@/components'
+import { Button, ChangedOnDisk, CodeEditor, ConfirmDialog, EmptyState, PageLayout, SaveDock, Segmented, Spinner, useToast } from '@/components'
 import { api, useEvent } from '@/lib/api'
 import { useNav, type ScreenProps } from '@/lib/nav'
 import { settingsAssist } from './assist'
@@ -15,11 +14,6 @@ import { clearDraft, getDraft, setDraft } from './store'
 import './settings.css'
 
 type View = 'form' | 'json' | 'history'
-
-const SUBTITLE: Record<SettingsFileName, string> = {
-  'settings.json': 'User settings · applies to every project',
-  'settings.local.json': 'Local settings · this machine only'
-}
 
 /**
  * Palette ids are `<file>:<key path>` (e.g. `settings.local.json:permissions.defaultMode`). A bare file name
@@ -46,30 +40,18 @@ function fresher(next: SettingsDocs, prev: SettingsDocs | undefined): boolean {
   return next.builtAt > prev.builtAt
 }
 
-/** Where the editor's suggestions come from, in a short sentence for the line under the editor. */
-function describeDocsSource(docs: SettingsDocs, now = new Date()): string {
-  const built = new Date(docs.builtAt)
-  const valid = !Number.isNaN(built.getTime())
-  const day = valid ? formatDate(built) : 'an unknown date'
-  // main writes the error as a clause that reads right after "because", e.g. "code.claude.com could not be reached"
-  const why = docs.fetchError ? `, because ${docs.fetchError.replace(/[.\s]+$/, '')}` : ''
-  if (docs.origin === 'live') {
-    const time = valid ? built.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : ''
-    const today = valid && built.toDateString() === now.toDateString()
-    return `Suggestions from the Claude Code docs, fetched ${today ? `today at ${time}` : valid ? `${day} at ${time}` : 'at an unknown time'}`
-  }
-  if (docs.origin === 'cache') return `Suggestions from a saved copy of the Claude Code docs (${day})${why}`
-  return `Suggestions from the copy of the Claude Code docs shipped with Claudock (${day})${why}`
+/** How fresh the docs behind the editor's suggestions are, and why they are not this launch's. */
+function docsAge(docs: SettingsDocs): string {
+  // main writes the error as a clause, e.g. "code.claude.com could not be reached"
+  const why = docs.fetchError ? docs.fetchError.replace(/[.\s]+$/, '') : ''
+  return ['Claude Code docs', formatDateTime(docs.builtAt), why].filter(Boolean).join(' · ')
 }
 
-function Banner({ tone = 'info', children, actions }: { tone?: 'info' | 'warn'; children: ReactNode; actions?: ReactNode }): JSX.Element {
-  return (
-    <div className={`st-banner st-banner--${tone}`} role={tone === 'warn' ? 'alert' : 'status'}>
-      {tone === 'warn' ? <AlertTriangle size={16} strokeWidth={1.8} aria-hidden /> : <FilePlus size={16} strokeWidth={1.8} aria-hidden />}
-      <div className="st-banner__text">{children}</div>
-      {actions ? <div className="st-banner__actions">{actions}</div> : null}
-    </div>
-  )
+/** How many settings differ: a variable counts as one, any other key as a whole. */
+function countChanges(base: JsonObject, next: JsonObject): number {
+  const differ = (a: JsonObject, b: JsonObject): string[] => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]))
+  const asObject = (v: unknown): JsonObject => (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as JsonObject) : {})
+  return differ(base, next).reduce((n, k) => n + (k === 'env' ? Math.max(1, differ(asObject(base.env), asObject(next.env)).length) : 1), 0)
 }
 
 export default function SettingsScreen({ selectId }: ScreenProps): JSX.Element {
@@ -301,28 +283,14 @@ export default function SettingsScreen({ selectId }: ScreenProps): JSX.Element {
       </>
     )
   }))
+  const baseObj = parseObject(baseText)
+  const changes = baseObj && obj ? countChanges(baseObj, obj) : 0
 
   return (
     <PageLayout
       title={file}
-      description={
-        <>
-          {SUBTITLE[file]}
-          <span className="st-pathline">
-            <PathLabel path={doc.path} />
-          </span>
-        </>
-      }
       actions={
         <>
-          <Segmented<SettingsFileName> aria-label="Settings file" options={fileOptions} value={file} onChange={setFile} />
-          <Button variant="primary" onClick={() => void save()} disabled={!canSave} loading={saving} title={`Save (${window.claudock.platform === 'darwin' ? '⌘S' : 'Ctrl+S'})`}>
-            Save
-          </Button>
-        </>
-      }
-      toolbar={
-        <div className="st-toolbar">
           <Segmented<View>
             aria-label="View"
             value={view}
@@ -333,50 +301,41 @@ export default function SettingsScreen({ selectId }: ScreenProps): JSX.Element {
               { value: 'history', label: 'History' }
             ]}
           />
-          <span className="st-status" aria-live="polite">
-            {dirty ? 'Unsaved changes' : ''}
-          </span>
-        </div>
+          <Segmented<SettingsFileName> aria-label="Settings file" options={fileOptions} value={file} onChange={setFile} />
+        </>
       }
     >
-      {diskChanged || baseMoved ? (
-        <Banner
-          tone="warn"
-          actions={
-            dirty ? (
-              <>
-                <Button onClick={() => void reload()}>Reload and drop my edits</Button>
-                <Button onClick={() => void keepMine()}>Keep my edits</Button>
-              </>
-            ) : (
-              <Button onClick={() => void reload()}>Reload</Button>
-            )
-          }
-        >
-          {file} changed on disk{dirty ? ' after you started editing' : ''}.{' '}
-          {dirty ? 'Saving is paused until you choose. Keeping your edits will overwrite the newer file.' : 'Reload to see the new content.'}
-        </Banner>
+      {dirty ? (
+        <SaveDock
+          label={changes > 0 ? `${changes} ${changes === 1 ? 'change' : 'changes'}` : undefined}
+          problem={problem ? describeProblem(problem) : null}
+          saving={saving}
+          disabled={!canSave}
+          onSave={() => void save()}
+          onDiscard={() => applyText(baseText)}
+        />
       ) : null}
-
-      {!doc.exists ? (
-        <Banner>{file} does not exist yet. It is created when you save.</Banner>
-      ) : null}
+      {stale ? <ChangedOnDisk file={file} dirty={dirty} onReload={() => void reload()} onKeep={() => void keepMine()} /> : null}
+      {!doc.exists ? <p className="st-muted">{file} is created when you save.</p> : null}
 
       {view === 'form' ? (
         obj ? (
-          <FormView obj={obj} onChange={applyObject} summary={summary} onOpen={go} onEditJson={() => setView('json')} focusKey={want} />
+          <FormView obj={obj} base={baseObj} onChange={applyObject} summary={summary} onOpen={go} onEditJson={() => setView('json')} focusKey={want} />
         ) : (
-          <Banner
-            tone="warn"
-            actions={<Button onClick={() => setView('json')}>Open JSON view</Button>}
-          >
-            {problem ? `${describeProblem(problem).replace(/[.\s]+$/, '')}.` : 'This file is not a JSON object.'} The form is off until the JSON is valid.
-          </Banner>
+          <EmptyState
+            title={`${file} is not valid JSON`}
+            description={problem ? describeProblem(problem) : undefined}
+            action={
+              <Button variant="primary" onClick={() => setView('json')}>
+                Open JSON
+              </Button>
+            }
+          />
         )
       ) : null}
 
       {view === 'json' ? (
-        <div className="st-json">
+        <div className="card st-json">
           <CodeEditor
             aria-label={`${file} as JSON`}
             language="json"
@@ -385,27 +344,14 @@ export default function SettingsScreen({ selectId }: ScreenProps): JSX.Element {
             onSave={editorSave}
             revealOffset={revealOffset}
             extensions={assist}
-            height="calc(100vh - 380px)"
+            height="calc(100vh - 210px)"
             minHeight={320}
           />
-          {problem ? (
-            <p className="st-error" role="alert">
-              {describeProblem(problem)}
-            </p>
-          ) : (
-            <p className="st-muted">Valid JSON. Comments and trailing commas are not allowed.</p>
-          )}
-          {docs ? (
-            <p className="st-muted st-assist-source">
-              {describeDocsSource(docs)} · {window.claudock.platform === 'darwin' ? '⌃Space or ⌥`' : 'Ctrl+Space'} for suggestions · {window.claudock.platform === 'darwin' ? 'F1 or ⌘⇧D' : 'F1 or Ctrl+Shift+D'} opens the docs
-            </p>
-          ) : null}
+          {docs ? <p className="st-assist-source">{docsAge(docs)}</p> : null}
         </div>
       ) : null}
 
-      {view === 'history' ? (
-        <HistoryView file={file} current={doc.exists ? doc.text : ''} dirty={dirty} version={historyVersion} onRestore={restore} />
-      ) : null}
+      {view === 'history' ? <HistoryView file={file} current={doc.exists ? doc.text : ''} dirty={dirty} version={historyVersion} onRestore={restore} /> : null}
 
       <ConfirmDialog
         open={leaveTo !== null}

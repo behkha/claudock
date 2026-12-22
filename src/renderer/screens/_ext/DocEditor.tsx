@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { SaveResult } from '@shared/api/skills'
-import { Button, CodeEditor } from '@/components'
+import { CodeEditor, DetailTools, SaveDock } from '@/components'
 import { MarkdownPane, Tabs, useNotify, useSaveShortcut } from './ui'
 import { useNavGuard } from '@/lib/nav'
 
@@ -92,46 +92,35 @@ export function DocEditor<F extends object>({
   const extraKeys = Object.keys(doc.extra)
 
   return (
-    <div className="ext-card">
-      <Tabs
-        label="Editor view"
-        value={mode}
-        onChange={setMode}
-        tabs={[
-          { value: 'form', label: 'Form', disabled: rawDirty, title: rawDirty ? 'Save or revert your edits to the full file first' : undefined },
-          { value: 'file', label: 'Full file', disabled: formDirty, title: formDirty ? 'Save or revert your form edits first' : undefined }
-        ]}
-      />
+    <>
+      <DetailTools>
+        <Tabs
+          label="Editor view"
+          value={mode}
+          onChange={setMode}
+          tabs={[
+            { value: 'form', label: 'Form', disabled: rawDirty, title: rawDirty ? 'Save or discard your edits first' : undefined },
+            { value: 'file', label: 'File', disabled: formDirty, title: formDirty ? 'Save or discard your edits first' : undefined }
+          ]}
+        />
+      </DetailTools>
       {mode === 'form' ? (
-        <div className="ext-card__content ext-form">
+        <div className="ext-form">
           {readOnly ? <p className="ext-error">This file is larger than 1.5 MB, so it is shown but cannot be edited here.</p> : null}
           {renderForm(fields, (p) => setFields((f) => ({ ...f, ...p })), readOnly)}
           <div className="ext-field">
-            <span className="ext-label">{bodyLabel}</span>
-            <MarkdownPane label={bodyLabel} value={body} onChange={setBody} editable={!readOnly} onSave={() => void save()} stripFrontmatter={false} />
+            <MarkdownPane title={bodyLabel} label={bodyLabel} value={body} onChange={setBody} editable={!readOnly} onSave={() => void save()} stripFrontmatter={false} />
           </div>
           {extraKeys.length > 0 ? (
             <p className="ext-hint">
-              Also in this file and left as it is: <span className="ext-mono">{extraKeys.join(', ')}</span>. Use Full file to change them.
+              Also in this file and left as it is: <span className="ext-mono">{extraKeys.join(', ')}</span>.
             </p>
           ) : null}
         </div>
       ) : (
-        <div className="ext-card__content">
-          <CodeEditor aria-label={fileLabel} language="markdown" value={raw} onChange={setRaw} onSave={() => void save()} readOnly={readOnly} minHeight={320} maxHeight={600} />
-        </div>
+        <CodeEditor aria-label={fileLabel} language="markdown" value={raw} onChange={setRaw} onSave={() => void save()} readOnly={readOnly} minHeight={320} />
       )}
-      <div className="ext-savebar">
-        <Button variant="primary" onClick={() => void save()} loading={saving} disabled={!dirty || !!problem || readOnly}>
-          Save
-        </Button>
-        <Button variant="secondary" onClick={revert} disabled={!dirty || saving}>
-          Revert
-        </Button>
-        <span className={problem ? 'ext-error' : 'ext-savebar__status'} role={problem ? 'alert' : undefined}>
-          {problem ?? (dirty ? 'Unsaved changes' : 'No changes')}
-        </span>
-      </div>
-    </div>
+      {dirty ? <SaveDock problem={problem} saving={saving} disabled={readOnly} onSave={() => void save()} onDiscard={revert} /> : null}
+    </>
   )
 }

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { History as HistoryIcon, RotateCcw } from 'lucide-react'
+import { History as HistoryIcon } from 'lucide-react'
 import type { SettingsFileName, SettingsHistoryItem } from '@shared/api/settings'
-import { formatBytes, formatDateTime, formatRelative } from '@shared/format'
-import { Badge, Button, ConfirmDialog, DiffView, EmptyState, Spinner } from '@/components'
+import { formatBytes, formatDateTime } from '@shared/format'
+import { Button, ConfirmDialog, DiffView, EmptyState, ListRow, Spinner } from '@/components'
 import { api } from '@/lib/api'
-import { cx } from '@/lib/cx'
+import { shortWhen } from '@/lib/dates'
 
 export interface HistoryViewProps {
   file: SettingsFileName
@@ -68,7 +68,6 @@ export function HistoryView({ file, current, dirty, version, onRestore }: Histor
       <EmptyState
         icon={<HistoryIcon />}
         title="No earlier versions yet"
-        description={`Every save keeps a snapshot of ${file}. Loose .bak copies in the config folder show up here too.`}
       />
     )
   }
@@ -78,35 +77,23 @@ export function HistoryView({ file, current, dirty, version, onRestore }: Histor
     <div className="st-history">
       <ul role="list" className="st-history__list" aria-label={`Earlier versions of ${file}`}>
         {items.map((i) => (
-          <li key={i.id}>
-            <button
-              type="button"
-              className={cx('st-history__item', i.id === selected && 'st-history__item--active')}
-              aria-current={i.id === selected ? 'true' : undefined}
-              onClick={() => setSelected(i.id)}
-            >
-              <span className="st-history__top">
-                <span className="st-history__time">{formatDateTime(i.at)}</span>
-                <Badge tone={i.kind === 'snapshot' ? 'oat' : 'neutral'}>{i.kind === 'snapshot' ? 'Snapshot' : 'Loose copy'}</Badge>
-              </span>
-              <span className="st-history__label">{i.label}</span>
-              <span className="st-history__meta">
-                {formatRelative(i.at)}
-                {i.size !== null ? ` · ${formatBytes(i.size)}` : ''}
-              </span>
-            </button>
-          </li>
+          <ListRow
+            key={i.id}
+            title={i.label}
+            subtitle={[i.kind === 'snapshot' ? null : 'Loose copy', i.size === null ? null : formatBytes(i.size)].filter(Boolean).join(' · ') || undefined}
+            meta={shortWhen(Date.parse(i.at))}
+            selected={i.id === selected}
+            onSelect={() => setSelected(i.id)}
+          />
         ))}
       </ul>
-      <div className="st-history__detail">
+      <div className="card st-history__detail">
         {item ? (
           <>
             <div className="st-history__bar">
-              <p className="st-muted">
-                {dirty ? 'Compared with the saved file, not your unsaved edits.' : 'Compared with the file as it is now.'}
-              </p>
-              <Button icon={<RotateCcw />} disabled={text === null} onClick={() => setConfirm(true)}>
-                Restore this version
+              <h2>{formatDateTime(item.at)}</h2>
+              <Button disabled={text === null} onClick={() => setConfirm(true)}>
+                Restore
               </Button>
             </div>
             {textError ? (
@@ -118,10 +105,7 @@ export function HistoryView({ file, current, dirty, version, onRestore }: Histor
                 <Spinner />
               </div>
             ) : (
-              <>
-                <p className="st-muted">Restoring turns the current file into the backup: green lines come back, red lines go away.</p>
-                <DiffView before={current} after={text} beforeLabel="Current" afterLabel={item.kind === 'snapshot' ? 'Snapshot' : item.label} context={4} />
-              </>
+              <DiffView before={current} after={text} beforeLabel={dirty ? 'Saved file' : 'Current'} afterLabel={item.kind === 'snapshot' ? 'Snapshot' : item.label} context={4} />
             )}
           </>
         ) : null}

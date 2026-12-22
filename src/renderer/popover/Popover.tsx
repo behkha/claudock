@@ -28,7 +28,7 @@ const REMINDERS = [null, 5, 10, 15, 30]
 const LIMIT_LINES = [null, 70, 80, 90, 95]
 const SIZES = [null, ...CONTEXT_LINES]
 
-const time = (ms: number): string => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+const time = (ms: number): string => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 
 export function Popover(): JSX.Element {
   useThemeSync()

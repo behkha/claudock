@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, FolderOpen, Pencil, Trash2 } from 'lucide-react'
 import type { RuleDoc, RuleItem } from '@shared/api/rules'
+import { formatBytes } from '@shared/format'
 import { splitFrontmatter } from '@shared/frontmatter'
-import { Badge, Button, CodeEditor, ConfirmDialog, DetailPane, EmptyState, MarkdownView, Segmented, Spinner, useToast } from '@/components'
+import { Badge, Button, ChangedOnDisk, CodeEditor, ConfirmDialog, DetailPane, DetailTools, EmptyState, MarkdownView, SaveDock, Segmented, Spinner, useToast } from '@/components'
 import { api } from '@/lib/api'
 import { PromptDialog } from './PromptDialog'
 import { clearDraft, getDraft, setDraft } from './store'
@@ -151,80 +151,52 @@ export function RuleDetail({ item, onChanged, focusTick, onDraft }: RuleDetailPr
     <>
       <DetailPane
         title={item.fileName}
+        facts={[!doc.missing && ['Size', formatBytes(doc.size)]]}
         path={doc.path}
-        reveal={id}
+        reveal={doc.missing ? false : id}
         badges={
           <>
-            {doc.missing ? <Badge>Not created</Badge> : doc.size === 0 && !dirty ? <Badge tone="oat">Empty</Badge> : null}
-            {dirty ? <Badge tone="accent">Unsaved</Badge> : null}
+            {doc.missing ? <Badge>Not created</Badge> : doc.size === 0 && !dirty ? <Badge>Empty</Badge> : null}
           </>
         }
         actions={
-          <>
-            <Segmented<Mode>
-              aria-label="Editor mode"
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: 'edit', label: 'Edit' },
-                { value: 'preview', label: 'Preview' }
-              ]}
-            />
-            <Button variant="primary" onClick={() => void save()} disabled={!canSave} loading={saving} title="Save (⌘S / Ctrl+S)">
-              Save
-            </Button>
-            {isRule ? (
-              <Button icon={<Pencil />} onClick={() => setRenaming(true)} disabled={dirty} title={dirty ? 'Save or undo your edits first' : undefined}>
+          isRule ? (
+            <>
+              <Button onClick={() => setRenaming(true)} disabled={dirty} title={dirty ? 'Save or discard your edits first' : undefined}>
                 Rename
               </Button>
-            ) : null}
-            <Button icon={<FolderOpen />} onClick={() => api.system.reveal(id).catch((e: Error) => toast(e.message, { kind: 'error' }))} disabled={doc.missing}>
-              Reveal
-            </Button>
-            {isRule ? (
-              <Button variant="danger" icon={<Trash2 />} onClick={() => setTrashing(true)}>
+              <Button variant="danger" onClick={() => setTrashing(true)}>
                 Move to Trash
               </Button>
-            ) : null}
-          </>
+            </>
+          ) : undefined
         }
       >
-        {stale ? (
-          <div className="rl-banner" role="alert">
-            <AlertTriangle size={16} strokeWidth={1.8} aria-hidden />
-            <span className="rl-banner__text">
-              {item.fileName} changed on disk{dirty ? ' after you started editing' : ''}.{' '}
-              {dirty ? 'Saving is paused until you choose. Keeping your edits will overwrite the newer file.' : 'Reload to see the new content.'}
-            </span>
-            {dirty ? (
-              <>
-                <Button onClick={() => void reloadFromDisk()}>Reload and drop my edits</Button>
-                <Button onClick={() => void keepMine()}>Keep my edits</Button>
-              </>
-            ) : (
-              <Button onClick={() => void reloadFromDisk()}>Reload</Button>
-            )}
-          </div>
-        ) : null}
+        {stale ? <ChangedOnDisk file={item.fileName} dirty={dirty} onReload={() => void reloadFromDisk()} onKeep={() => void keepMine()} /> : null}
+
+        <DetailTools>
+          <Segmented<Mode>
+            aria-label="Show"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'preview', label: 'Read' },
+              { value: 'edit', label: 'Edit' }
+            ]}
+          />
+        </DetailTools>
+        {dirty ? <SaveDock saving={saving} disabled={!canSave} onSave={() => void save()} onDiscard={() => edit(base)} /> : null}
 
         {mode === 'edit' ? (
           <div className="rl-editor">
-            {text.trim() === '' ? (
-              <p className="rl-hint">
-                {item.kind === 'claude'
-                  ? 'CLAUDE.md is empty. Claude Code reads it at the start of every session, so anything you write here applies to all your projects.'
-                  : 'This rule is empty.'}
-              </p>
-            ) : null}
-            <CodeEditor aria-label={`${item.fileName} as Markdown`} language="markdown" value={text} onChange={edit} onSave={editorSave} height="calc(100vh - 360px)" minHeight={280} />
+            <CodeEditor aria-label={`${item.fileName} as Markdown`} language="markdown" value={text} onChange={edit} onSave={editorSave} minHeight={320} />
           </div>
         ) : text.trim() === '' ? (
-          <p className="rl-hint">Nothing to preview yet.</p>
+          <p className="rl-hint">Empty</p>
         ) : (
           <>
             {fm ? (
               <div className="rl-frontmatter">
-                <span className="rl-frontmatter__label">Frontmatter</span>
                 <pre className="rl-frontmatter__body selectable">{fm}</pre>
               </div>
             ) : null}
@@ -238,7 +210,6 @@ export function RuleDetail({ item, onChanged, focusTick, onDraft }: RuleDetailPr
         title={`Rename ${item.fileName}`}
         label="New name"
         initial={item.name.split('/').pop() ?? item.name}
-        hint="Letters, numbers, spaces, dots, dashes and underscores. The .md ending is added for you."
         confirmLabel="Rename"
         onCancel={() => setRenaming(false)}
         onSubmit={async (v) => {

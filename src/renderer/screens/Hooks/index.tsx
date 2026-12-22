@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, Webhook } from 'lucide-react'
 import type { HookEntry, HookInput } from '@shared/api/hooks'
 import { SETTINGS_FILES, type SettingsFileName } from '@shared/api/settings'
-import { Badge, ConfirmDialog, EmptyState, IconButton, ListDetailLayout, ListGroup, ListPane, ListRow, Segmented, Select, useToast } from '@/components'
+import { Badge, Button, ConfirmDialog, EmptyState, ListDetailLayout, ListGroup, ListPane, ListRow, Segmented, useToast } from '@/components'
 import { api, useApi } from '@/lib/api'
 import { useSelectId } from '@/lib/hooks'
 import { useNav, type ScreenProps } from '@/lib/nav'
-import { ClaudockHooks, ClaudockMark } from './ClaudockHooks'
+import { ClaudockMark } from '@/shell/Mark'
+import { ClaudockHooks } from './ClaudockHooks'
 import { HookForm } from './HookForm'
 import './hooks.css'
 import { TeamBadge, useTeamMembers } from '../Team/members'
@@ -40,7 +41,6 @@ export default function HooksScreen({ selectId }: ScreenProps): JSX.Element {
   useEffect(() => {
     if (target.file) setFile(target.file)
   }, [target, seq])
-  const [newEvent, setNewEvent] = useState('PreToolUse')
   const { data, error, loading, reload } = useApi(() => api.hooks.list(file), [file])
   const info = useApi(() => api.system.configInfo(), [])
   const dirtyRef = useRef(false)
@@ -114,51 +114,27 @@ export default function HooksScreen({ selectId }: ScreenProps): JSX.Element {
             title="Hooks"
             count={entries.length || undefined}
             actions={
-              <IconButton
-                variant="secondary"
-                aria-label="Add hook"
-                icon={<Plus />}
-                onClick={() =>
-                  guard(() => {
-                    setNewEvent('PreToolUse')
-                    setSel(NEW)
-                  })
-                }
-              />
+              <Button icon={<Plus aria-hidden />} onClick={() => guard(() => setSel(NEW))}>
+                New hook
+              </Button>
             }
             filters={
-              <div className="hk-filters">
-                <Segmented<SettingsFileName>
-                  aria-label="Settings file"
-                  value={file}
-                  onChange={(f) =>
-                    guard(() => {
-                      setFile(f)
-                      setSel(undefined)
-                    })
-                  }
-                  options={SETTINGS_FILES.map((f) => ({ value: f, label: FILE_LABEL[f] }))}
-                />
-                {known.length > 0 ? (
-                  <Select
-                    aria-label="Add a hook to an event"
-                    value=""
-                    options={[{ value: '', label: 'Add to…' }, ...known.map((ev) => ({ value: ev, label: entries.some((e) => e.event === ev) ? ev : `${ev} (none yet)` }))]}
-                    onChange={(ev) =>
-                      ev &&
-                      guard(() => {
-                        setNewEvent(ev)
-                        setSel(NEW)
-                      })
-                    }
-                  />
-                ) : null}
-              </div>
+              <Segmented<SettingsFileName>
+                aria-label="Settings file"
+                value={file}
+                onChange={(f) =>
+                  guard(() => {
+                    setFile(f)
+                    setSel(undefined)
+                  })
+                }
+                options={SETTINGS_FILES.map((f) => ({ value: f, label: FILE_LABEL[f] }))}
+              />
             }
             loading={loading && !data}
             error={error ?? problem}
             isEmpty={empty}
-            empty={<EmptyState icon={<Webhook />} title="No hooks in this file" description="Hooks run a command when something happens, such as before a tool runs or when Claude stops." />}
+            empty={<EmptyState icon={<Webhook />} title="No hooks in this file" />}
           >
             {ours.length > 0 ? (
               <>
@@ -173,12 +149,12 @@ export default function HooksScreen({ selectId }: ScreenProps): JSX.Element {
               </>
             ) : null}
             {groups.map((g) => (
-              <ListGroupBlock key={g.event} event={g.event} count={g.items.length}>
+              <ListGroupBlock key={g.event} event={g.event}>
                 {g.items.map((e) => (
                   <ListRow
                     key={e.id}
                     selected={!creating && selected?.id === e.id}
-                    title={<span className="hk-matcher">{e.matcher ?? 'all'}</span>}
+                    title={<span className="hk-matcher">{e.matcher ?? 'All'}</span>}
                     subtitle={<span className="hk-command">{e.command.replace(/\s+/g, ' ')}</span>}
                     meta={file === 'settings.json' && team.has(e.id) ? <><TeamBadge />{e.timeout !== null ? ` ${e.timeout}s` : null}</> : e.timeout !== null ? `${e.timeout}s` : undefined}
                     leading={e.type !== 'command' ? <Badge>{e.type}</Badge> : undefined}
@@ -199,9 +175,9 @@ export default function HooksScreen({ selectId }: ScreenProps): JSX.Element {
             />
           ) : creating || selected ? (
             <HookForm
-              key={creating ? `new:${newEvent}` : `${file}:${selected?.id}`}
+              key={creating ? NEW : `${file}:${selected?.id}`}
               entry={selected}
-              newEvent={newEvent}
+              newEvent="PreToolUse"
               events={known}
               filePath={info.data ? `${info.data.configDir}${info.data.sep}${file}` : file}
               fileName={file}
@@ -214,7 +190,7 @@ export default function HooksScreen({ selectId }: ScreenProps): JSX.Element {
             <EmptyState
               icon={<Webhook />}
               title={problem ? 'Hooks cannot be edited here' : loading ? 'Loading…' : 'No hook selected'}
-              description={problem ?? error ?? (loading ? undefined : 'Add one with the plus button, or pick an event from Add to…')}
+              description={problem ?? error ?? undefined}
             />
           )
         }
@@ -238,12 +214,10 @@ export default function HooksScreen({ selectId }: ScreenProps): JSX.Element {
   )
 }
 
-function ListGroupBlock({ event, count, children }: { event: string; count: number; children: React.ReactNode }): JSX.Element {
+function ListGroupBlock({ event, children }: { event: string; children: React.ReactNode }): JSX.Element {
   return (
     <>
-      <ListGroup>
-        {event} · {count}
-      </ListGroup>
+      <ListGroup>{event}</ListGroup>
       {children}
     </>
   )

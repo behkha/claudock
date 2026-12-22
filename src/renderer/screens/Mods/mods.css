@@ -9,17 +9,7 @@
   color: var(--warning);
 }
 
-.mods-store {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-
 .mods-readme {
-  padding: 16px 20px;
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  border: var(--hair) solid var(--border);
   min-width: 0;
   overflow-x: auto;
 }

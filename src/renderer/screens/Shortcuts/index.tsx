@@ -100,7 +100,7 @@ function TerminalSide({ switcher }: { switcher: ReactNode }): JSX.Element {
   if (loaded.error && !data) return <EmptyState title="Could not read the shortcuts" description={loaded.error} action={<Button onClick={reload}>Try again</Button>} />
   if (!data)
     return (
-      <PageLayout title="Shortcuts" className="sc" badge={badge}>
+      <PageLayout title="Shortcuts" className="sc" actions={badge}>
         <div className="sc-center">
           <Spinner />
         </div>
@@ -108,7 +108,7 @@ function TerminalSide({ switcher }: { switcher: ReactNode }): JSX.Element {
     )
   if (data.kind === 'broken')
     return (
-      <PageLayout title="Shortcuts" className="sc" badge={badge}>
+      <PageLayout title="Shortcuts" className="sc" actions={badge}>
         <EmptyState
           title={`${KEYBINDINGS_FILE} could not be read`}
           description={data.error}
@@ -535,9 +535,9 @@ function Editor({
     <PageLayout
       title="Shortcuts"
       className="sc"
-      badge={badge}
       actions={
         <>
+          {badge}
           <span className="sc-path">{KEYBINDINGS_FILE}</span>
           {n ? (
             <Button className="sc-sm" disabled={busy} onClick={() => void write({ op: 'resetAll' }, 'All shortcuts are back to default')}>

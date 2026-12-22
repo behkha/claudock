@@ -46,9 +46,9 @@ export function createMainWindow(opts: { show?: boolean } = {}): BrowserWindow {
     minHeight: 640,
     show: !shotMode && opts.show !== false,
     title: 'Claudock',
-    backgroundColor: '#FAF9F5',
+    backgroundColor: '#F1F0ED',
     // macOS takes the icon from the bundle; Windows and Linux windows need it set (Linux has no icon otherwise).
-    ...(mac ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 16, y: 16 } } : { icon }),
+    ...(mac ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 20, y: 23 } } : { icon }),
     webPreferences: {
       preload: preloadPath(),
       contextIsolation: true,

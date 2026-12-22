@@ -1,6 +1,5 @@
-import { Copy } from 'lucide-react'
 import { formatCount, formatDateTime, tildify } from '@shared/format'
-import { Badge, Button, DetailPane, EmptyState, Spinner, useToast } from '@/components'
+import { Button, DetailPane, EmptyState, Spinner, useToast } from '@/components'
 import { api, useApi } from '@/lib/api'
 
 export function HistoryDetail({ id, home }: { id: number; home: string }): JSX.Element {
@@ -33,32 +32,21 @@ export function HistoryDetail({ id, home }: { id: number; home: string }): JSX.E
   return (
     <DetailPane
       title={formatDateTime(data.ts)}
+      facts={[
+        ['Length', `${formatCount(data.display.length)} characters`],
+        data.pasted > 0 && ['Pasted', `${formatCount(data.pasted)} (${data.pastedKinds.join(', ')})`],
+        !!data.sessionId && ['Session', <span className="his-mono selectable">{data.sessionId}</span>]
+      ]}
       path={data.project ? tildify(data.project, home) : undefined}
+      pathName="Project"
       reveal={false}
-      badges={data.pasted > 0 ? <Badge tone="oat">{data.pasted} pasted</Badge> : undefined}
       actions={
-        <Button variant="primary" icon={<Copy size={15} />} onClick={() => void copy()}>
+        <Button variant="primary" onClick={() => void copy()}>
           Copy prompt
         </Button>
       }
     >
       <pre className="his-prompt selectable">{data.display}</pre>
-      <dl className="his-meta">
-        <dt>Time</dt>
-        <dd>{formatDateTime(data.ts)}</dd>
-        <dt>Project</dt>
-        <dd className={data.project ? 'his-mono selectable' : undefined}>{data.project ?? 'None recorded'}</dd>
-        <dt>Pasted contents</dt>
-        <dd>{data.pasted === 0 ? 'None' : `${formatCount(data.pasted)} (${data.pastedKinds.join(', ')})`}</dd>
-        <dt>Length</dt>
-        <dd>{formatCount(data.display.length)} characters</dd>
-        {data.sessionId ? (
-          <>
-            <dt>Session</dt>
-            <dd className="his-mono selectable">{data.sessionId}</dd>
-          </>
-        ) : null}
-      </dl>
     </DetailPane>
   )
 }

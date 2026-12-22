@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Archive, FileText, FolderInput, RefreshCw, RotateCcw, Trash2 } from 'lucide-react'
+import { Archive, RefreshCw } from 'lucide-react'
 import type { FileCompare, LooseBackup } from '@shared/api/backups'
 import type { SnapshotInfo } from '@shared/types'
-import { formatBytes, formatDate, formatDateTime, formatRelative } from '@shared/format'
+import { formatBytes, formatDate, formatDateTime } from '@shared/format'
 import {
-  Badge,
   Button,
   Chip,
   ConfirmDialog,
@@ -21,6 +20,7 @@ import {
 } from '@/components'
 import { api, useApi } from '@/lib/api'
 import { cx } from '@/lib/cx'
+import { dayGroup, shortWhen } from '@/lib/dates'
 import { useSelectId } from '@/lib/hooks'
 import type { ScreenProps } from '@/lib/nav'
 import './backups.css'
@@ -86,7 +86,7 @@ export default function BackupsScreen({ selectId }: ScreenProps): JSX.Element {
     <ListPane
       title="Backups"
       count={list.data ? total : undefined}
-      actions={<IconButton aria-label="Refresh backups" icon={<RefreshCw size={16} strokeWidth={1.8} />} onClick={list.reload} />}
+      actions={<IconButton variant="secondary" aria-label="Refresh backups" icon={<RefreshCw size={16} strokeWidth={1.8} />} onClick={list.reload} />}
       filters={
         <>
           <Chip selected={filter === 'all'} onClick={() => setFilter('all')}>
@@ -104,29 +104,33 @@ export default function BackupsScreen({ selectId }: ScreenProps): JSX.Element {
       loading={list.loading && !list.data}
       error={list.error}
       isEmpty={!!list.data && total === 0 && loose.length === 0}
-      empty={<EmptyState icon={<Archive />} title="No backups yet" description="Snapshots appear here after Claudock changes a file." />}
+      empty={<EmptyState icon={<Archive />} title="No backups yet" />}
       footer={
         looseRoot.length > 0 ? (
-          <Button variant="secondary" icon={<FolderInput size={16} strokeWidth={1.8} />} loading={tidying} onClick={() => void tidy()}>
+          <Button variant="secondary" loading={tidying} onClick={() => void tidy()}>
             Tidy {looseRoot.length} loose {looseRoot.length === 1 ? 'file' : 'files'} into backups/
           </Button>
         ) : undefined
       }
     >
-      {showSnaps && snapshots.length > 0 ? <ListGroup>Claudock snapshots</ListGroup> : null}
       {showSnaps
-        ? snapshots.map((s) => (
-            <ListRow
-              key={s.id}
-              title={formatDateTime(s.at)}
-              subtitle={s.reason}
-              meta={`${s.files.length} ${s.files.length === 1 ? 'file' : 'files'}`}
-              selected={selected === snapKey(s.id)}
-              onSelect={() => setSel(snapKey(s.id))}
-            />
-          ))
+        ? snapshots.flatMap((s, i) => {
+            const at = Date.parse(s.at)
+            const day = dayGroup(at)
+            return [
+              i === 0 || dayGroup(Date.parse(snapshots[i - 1].at)) !== day ? <ListGroup key={`g:${day}`}>{day}</ListGroup> : null,
+              <ListRow
+                key={s.id}
+                title={s.reason}
+                subtitle={s.files.length === 1 ? s.files[0] : `${s.files.length} files`}
+                meta={shortWhen(at)}
+                selected={selected === snapKey(s.id)}
+                onSelect={() => setSel(snapKey(s.id))}
+              />
+            ]
+          })
         : null}
-      {showLoose && loose.length > 0 ? <ListGroup>Loose backup files</ListGroup> : null}
+      {showLoose && loose.length > 0 ? <ListGroup>Loose files</ListGroup> : null}
       {showLoose
         ? loose.map((l) => (
             <ListRow
@@ -147,7 +151,7 @@ export default function BackupsScreen({ selectId }: ScreenProps): JSX.Element {
   if (snap) detail = <SnapshotDetail key={snap.id} snap={snap} onChanged={list.reload} />
   else if (looseSel) detail = <LooseDetail key={looseSel.rel} item={looseSel} onChanged={list.reload} />
   else if (list.loading && !list.data) detail = <div className="bk__center"><Spinner /></div>
-  else detail = <EmptyState icon={<Archive />} title="Pick a backup" description="Choose a snapshot or a loose file to compare it with the current file and restore it." />
+  else detail = <EmptyState icon={<Archive />} title="Select a backup" />
 
   return <ListDetailLayout list={listPane} detail={detail} />
 }
@@ -165,19 +169,11 @@ function CompareBody({ data, backupLabel, loading, error }: { data: FileCompare 
   if (!data) return <div className="bk__center"><Spinner /></div>
   if (data.binary) return <p className="bk__note">This file is not text, so it cannot be compared here.</p>
   if (data.tooLarge) return <p className="bk__note">This file is larger than 2 MB, so it cannot be compared here.</p>
-  const claude = data.mode === 'claudeJson'
+  // .claude.json is compared and restored by its mcpServers key alone
+  const others = data.mode === 'claudeJson' ? data.differingKeys.filter((k) => k !== 'mcpServers') : []
   return (
     <div className="bk__compare" aria-busy={loading || undefined}>
-      {claude ? (
-        <p className="bk__note">
-          Compared: the <code>mcpServers</code> key of <code>.claude.json</code>.
-          {data.differingKeys.filter((k) => k !== 'mcpServers').length > 0
-            ? ` Claude Code also changed ${data.differingKeys.filter((k) => k !== 'mcpServers').join(', ')}; those are never touched.`
-            : ''}
-        </p>
-      ) : (
-        <p className="bk__note">Restoring turns the current file into the backup: green lines come back, red lines go away.</p>
-      )}
+      {others.length > 0 ? <p className="bk__note">Also changed, never restored: {others.join(', ')}</p> : null}
       <div className="bk__diff">
         <DiffView
           before={data.live}
@@ -206,7 +202,7 @@ function SnapshotDetail({ snap, onChanged }: { snap: SnapshotInfo; onChanged: ()
   const unchanged = !!data && !claude && !data.binary && !data.tooLarge && data.liveExists && data.live === data.backup
   const blocked = !data || (claude ? !data.canRestoreKey : false) || unchanged
   const restoreLabel = claude ? 'Restore mcpServers only' : 'Restore this file'
-  const why = claude ? data?.restoreBlockedReason : unchanged ? 'This file is the same as the current one, so there is nothing to restore.' : null
+  const why = claude ? data?.restoreBlockedReason : unchanged ? 'Same as the current file.' : null
 
   async function run(kind: 'restore' | 'delete'): Promise<void> {
     setBusy(true)
@@ -231,30 +227,28 @@ function SnapshotDetail({ snap, onChanged }: { snap: SnapshotInfo; onChanged: ()
   return (
     <>
       <DetailPane
-        title={formatDateTime(snap.at)}
-        path={snap.id}
-        reveal={false}
-        badges={<Badge tone="oat">{formatRelative(snap.at)}</Badge>}
+        title={snap.reason}
+        facts={[
+          ['Saved', formatDateTime(snap.at)],
+          ['Files', snap.files.length]
+        ]}
         actions={
           <>
-            <Button variant="primary" icon={<RotateCcw size={16} strokeWidth={1.8} />} disabled={blocked || busy} onClick={() => setConfirm('restore')}>
+            <Button variant="primary" disabled={blocked || busy} onClick={() => setConfirm('restore')}>
               {restoreLabel}
             </Button>
-            <Button variant="danger" icon={<Trash2 size={16} strokeWidth={1.8} />} onClick={() => setConfirm('delete')} disabled={busy}>
-              Delete snapshot
+            <Button variant="danger" onClick={() => setConfirm('delete')} disabled={busy}>
+              Move to Trash
             </Button>
           </>
         }
       >
         <div className="bk__body">
-          <p className="bk__reason">{snap.reason}</p>
-          {why ? <p className="bk__note bk__note--why">{why}</p> : null}
-          <h2 className="bk__h">Files in this snapshot</h2>
+          {why ? <p className="bk__note">{why}</p> : null}
           <ul role="list" className="bk__files">
             {snap.files.map((f) => (
               <li key={f}>
                 <button type="button" className={cx('bk__file', f === file && 'bk__file--on')} aria-pressed={f === file} onClick={() => setFileRel(f)}>
-                  <FileText size={14} strokeWidth={1.8} aria-hidden />
                   {/* a project's rule file is named by where it really is */}
                   <span className="bk__mono">{snap.outside ? `${snap.outside}${snap.outside.includes('\\') ? '\\' : '/'}${f}` : f}</span>
                 </button>
@@ -305,7 +299,7 @@ function LooseDetail({ item, onChanged }: { item: LooseBackup; onChanged: () => 
   const unchanged = !!data && !claude && !data.binary && !data.tooLarge && data.liveExists && data.live === data.backup
   const blocked = !data || !!data.binary || data.tooLarge || (claude ? !data.canRestoreKey : !data.liveRel) || unchanged
   const restoreLabel = claude ? 'Restore mcpServers only' : item.liveName ? `Restore to ${item.liveName}` : 'Restore'
-  const why = data?.restoreBlockedReason ?? (unchanged ? 'This file is the same as the current one, so there is nothing to restore.' : null)
+  const why = data?.restoreBlockedReason ?? (unchanged ? 'Same as the current file.' : null)
 
   async function run(kind: 'restore' | 'trash'): Promise<void> {
     setBusy(true)
@@ -333,38 +327,25 @@ function LooseDetail({ item, onChanged }: { item: LooseBackup; onChanged: () => 
         title={<span className="bk__mono bk__title">{item.name}</span>}
         path={info.data ? `${info.data.configDir}${info.data.sep}${item.rel.replace(/[\\/]/g, info.data.sep)}` : item.rel}
         reveal={item.rel}
-        badges={
-          <>
-            <Badge tone="oat">{item.location === 'root' ? 'In the root' : 'In backups/'}</Badge>
-            <Badge>{formatBytes(item.size)}</Badge>
-          </>
-        }
+        facts={[
+          !!item.liveName && ['Backup of', <span className="bk__mono">{item.liveName}</span>],
+          ['Saved', formatDateTime(item.mtimeMs)],
+          ['Size', formatBytes(item.size)]
+        ]}
         actions={
           <>
-            <Button variant="primary" icon={<RotateCcw size={16} strokeWidth={1.8} />} disabled={blocked || busy} onClick={() => setConfirm('restore')}>
+            <Button variant="primary" disabled={blocked || busy} onClick={() => setConfirm('restore')}>
               {restoreLabel}
             </Button>
-            <Button variant="danger" icon={<Trash2 size={16} strokeWidth={1.8} />} onClick={() => setConfirm('trash')} disabled={busy}>
+            <Button variant="danger" onClick={() => setConfirm('trash')} disabled={busy}>
               Move to Trash
             </Button>
           </>
         }
       >
         <div className="bk__body">
-          <p className="bk__reason">
-            {item.liveRel ? (
-              <>
-                Backup of <span className="bk__mono">{item.liveName}</span>, saved {formatDateTime(item.mtimeMs)}.
-              </>
-            ) : item.liveName ? (
-              <>
-                Looks like a backup of <span className="bk__mono">{item.liveName}</span>, which is not in the folder any more.
-              </>
-            ) : (
-              'Claudock cannot tell which file this is a backup of.'
-            )}
-          </p>
-          {why ? <p className="bk__note bk__note--why">{why}</p> : null}
+          {item.liveRel ? null : <p className="bk__note">{item.liveName ? `${item.liveName} is not in the folder any more.` : 'Claudock cannot tell which file this is a backup of.'}</p>}
+          {why ? <p className="bk__note">{why}</p> : null}
           <CompareBody data={data} backupLabel={item.name} loading={cmp.loading} error={cmp.error} />
         </div>
       </DetailPane>

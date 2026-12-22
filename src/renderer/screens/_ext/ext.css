@@ -9,10 +9,10 @@
   box-sizing: border-box;
 }
 .ext-dot--on {
-  background: var(--accent);
+  background: var(--text);
 }
 .ext-dot--off {
-  border: 1.5px solid var(--border-strong);
+  border: 1.5px solid var(--field-edge);
   background: transparent;
 }
 
@@ -25,7 +25,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-width: 920px;
+  max-width: 760px;
 }
 .ext-metaline {
   font-family: var(--font-mono);
@@ -47,7 +47,7 @@
   font-size: var(--fs-body-lg);
   line-height: 1.55;
   color: var(--text);
-  max-width: 78ch;
+  max-width: 70ch;
   overflow-wrap: anywhere;
   user-select: text;
 }
@@ -63,29 +63,26 @@
   color: var(--danger);
 }
 
-/* tabs inside a card */
+/* a tab strip and what it opens, on the item's own block */
 .ext-card {
-  background: var(--surface);
-  border: var(--hair) solid var(--border);
-  border-radius: var(--radius-card);
   min-width: 0;
-  overflow: hidden;
 }
 .ext-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 12px;
-  border-bottom: var(--hair) solid var(--border);
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
 }
 .ext-tab {
-  position: relative;
-  height: 44px;
-  padding: 0 12px;
+  height: 32px;
+  padding: 0 13px;
   border: 0;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-2);
-  font-size: var(--fs-body);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  white-space: nowrap;
 }
 .ext-tab:hover:not(:disabled) {
   color: var(--text);
@@ -93,33 +90,24 @@
 .ext-tab:disabled {
   opacity: 0.45;
 }
-.ext-tab[aria-selected='true'] {
-  color: var(--text);
-  font-weight: 500;
-}
-.ext-tab[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: -0.5px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--text);
+.ext-tab[aria-selected='true'],
+.ext-tab[aria-selected='true']:hover:not(:disabled) {
+  background: var(--segment-bg, var(--surface));
+  color: var(--segment-fg, var(--text));
 }
 .ext-card__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 12px 16px 0;
+  padding: 12px 0 0;
 }
 .ext-card__content {
-  padding: 16px;
+  padding: 18px 0 0;
   min-width: 0;
 }
 .ext-card__content--flush {
-  padding: 0;
+  padding: 10px 0 0;
 }
 
 /* frontmatter facts */
@@ -128,10 +116,9 @@
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 4px 16px;
   margin: 0 0 16px;
-  padding: 12px 14px;
+  padding: 14px 16px;
   border-radius: var(--radius-control);
   background: var(--surface-sunken);
-  border: var(--hair) solid var(--border);
   font-size: var(--fs-small);
 }
 .ext-facts dt {
@@ -157,8 +144,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 34px;
+  min-height: 36px;
   padding: 0 12px 0 0;
+  border-radius: 10px;
 }
 .ext-tree__row:hover {
   background: var(--hover);
@@ -211,11 +199,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 4px 8px;
+  min-height: var(--control-h);
+  padding: 6px 8px;
   border-radius: var(--radius-control);
-  border: var(--hair) solid var(--border-strong);
-  background: var(--surface);
+  border: 1px solid var(--field-edge);
 }
 .ext-chips:focus-within {
   outline: 2px solid var(--focus);
@@ -228,7 +215,7 @@
   height: 24px;
   padding: 0 4px 0 10px;
   border-radius: 12px;
-  background: var(--selected);
+  background: var(--surface-sunken);
   color: var(--text);
   font-family: var(--font-mono);
   font-size: var(--fs-caption);
@@ -293,9 +280,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 12px 16px;
-  border-top: var(--hair) solid var(--border);
-  background: var(--surface);
+  padding: 14px 0 0;
 }
 .ext-savebar__status {
   font-size: var(--fs-small);
@@ -304,7 +289,7 @@
 .ext-label {
   font-size: var(--fs-small);
   font-weight: 500;
-  color: var(--text-2);
+  color: var(--text);
 }
 .ext-field {
   display: flex;
@@ -321,12 +306,12 @@
 }
 .ext-kv__row {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 32px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 36px;
   gap: 8px;
   align-items: center;
 }
 .ext-kv__row--list {
-  grid-template-columns: minmax(0, 1fr) 32px;
+  grid-template-columns: minmax(0, 1fr) 36px;
 }
 .ext-kv__head {
   display: flex;
@@ -339,11 +324,11 @@
 }
 .ext-input {
   width: 100%;
-  min-height: 36px;
-  padding: 6px 10px;
+  min-height: var(--control-h);
+  padding: 6px 14px;
   border-radius: var(--radius-control);
-  border: var(--hair) solid var(--border-strong);
-  background: var(--surface);
+  border: 1px solid var(--field-edge);
+  background: transparent;
   color: var(--text);
   font-family: var(--font-mono);
   font-size: var(--fs-small);
@@ -368,13 +353,13 @@
   align-items: flex-start;
   gap: 2px;
   padding: 14px 16px;
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  border: var(--hair) solid var(--border);
+  border-radius: var(--radius-inner);
+  background: var(--surface-sunken);
 }
 .ext-stat__n {
-  font-family: var(--font-serif);
-  font-size: 28px;
+  font-size: 26px;
+  font-weight: 450;
+  letter-spacing: -0.025em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -405,10 +390,9 @@
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: var(--radius-control);
   background: var(--surface-sunken);
-  border: var(--hair) solid var(--border);
   color: var(--text-2);
   font-size: var(--fs-small);
 }
@@ -417,9 +401,9 @@
   margin-top: 2px;
 }
 .ext-section-title {
-  font-family: var(--font-serif);
   font-weight: 500;
-  font-size: 20px;
+  font-size: var(--fs-heading);
+  letter-spacing: -0.012em;
 }
 .ext-link {
   padding: 0;
@@ -443,9 +427,9 @@
   font-size: var(--fs-caption);
 }
 
-/* action rows that push the destructive action to the right */
-.detail-pane__actions:has(.ext-spacer) {
-  align-self: stretch;
+/* the buttons stand under the facts, one below the other: nothing to push apart */
+.detail-pane__actions > .ext-spacer {
+  display: none;
 }
 
 .ext-ellipsis {

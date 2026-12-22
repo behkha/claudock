@@ -4,8 +4,8 @@ import { Spinner } from './Spinner'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
-  /** md = 32px (default), lg = 44px for primary actions. */
-  size?: 'md' | 'lg'
+  /** sm = 32px (inside rows and tables), md = 40px (default), lg = 44px. */
+  size?: 'sm' | 'md' | 'lg'
   icon?: ReactNode
   loading?: boolean
 }
@@ -18,7 +18,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       type={type}
-      className={cx('btn', `btn--${variant}`, size === 'lg' && 'btn--lg', className)}
+      className={cx('btn', `btn--${variant}`, size !== 'md' && `btn--${size}`, className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...rest}

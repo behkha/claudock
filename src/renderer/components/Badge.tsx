@@ -3,7 +3,8 @@ import { cx } from '@/lib/cx'
 
 export interface BadgeProps {
   children: ReactNode
-  tone?: 'neutral' | 'accent' | 'success' | 'danger' | 'oat'
+  /** `waiting` is solid clay: only for a session that needs you. */
+  tone?: 'neutral' | 'accent' | 'success' | 'danger' | 'oat' | 'waiting'
   className?: string
 }
 

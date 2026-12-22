@@ -7,7 +7,7 @@ import './ext.css'
 
 /* ------------------------------------------------------------------ small pieces */
 
-/** Clay dot = on, hollow ring = off. The state is also written out in text next to it, never colour alone. */
+/** Ink dot = on, hollow ring = off. The state is also written out in text next to it, never colour alone. */
 export function Dot({ on }: { on: boolean }): JSX.Element {
   return <span aria-hidden className={cx('ext-dot', on ? 'ext-dot--on' : 'ext-dot--off')} />
 }
@@ -250,8 +250,9 @@ export function useDirtyGuard(select: (id: string | undefined) => void): {
 
 /* ------------------------------------------------------------------ markdown */
 
-/** Preview of a Markdown text, with an Edit / Preview switch when `editable`. */
+/** A Markdown text under its name, with an Edit / Preview switch when `editable`. */
 export function MarkdownPane({
+  title,
   value,
   onChange,
   editable,
@@ -259,9 +260,9 @@ export function MarkdownPane({
   onSave,
   minHeight = 280,
   maxHeight = 560,
-  stripFrontmatter = true,
-  toolbar
+  stripFrontmatter = true
 }: {
+  title: string
   value: string
   onChange?: (v: string) => void
   editable: boolean
@@ -270,14 +271,14 @@ export function MarkdownPane({
   minHeight?: number
   maxHeight?: number
   stripFrontmatter?: boolean
-  /** Extra controls on the right of the Edit / Preview switch. */
-  toolbar?: ReactNode
 }): JSX.Element {
   const [mode, setMode] = useState<'preview' | 'edit'>('preview')
   return (
     <div className="ext-form">
-      {editable ? (
-        <div className="ext-kv__head">
+      <div className="ext-kv__head">
+        <span className="ext-label">{title}</span>
+        <Spacer />
+        {editable ? (
           <Segmented
             aria-label={`${label}: edit or preview`}
             value={mode}
@@ -287,10 +288,8 @@ export function MarkdownPane({
               { value: 'edit', label: 'Edit' }
             ]}
           />
-          <Spacer />
-          {toolbar}
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       {editable && mode === 'edit' ? (
         <CodeEditor aria-label={label} language="markdown" value={value} onChange={onChange} onSave={onSave} minHeight={minHeight} maxHeight={maxHeight} />
       ) : (
@@ -529,9 +528,4 @@ export function ListEditor({
       )}
     </div>
   )
-}
-
-/** Lines of an `ext-card` with a tab strip. */
-export function TabCard({ children }: { children: ReactNode }): JSX.Element {
-  return <div className="ext-card">{children}</div>
 }

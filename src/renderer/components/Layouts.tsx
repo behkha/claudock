@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { cx } from '@/lib/cx'
+import { ScreenTools } from '@/lib/tools'
 
 /**
- * The three-pane pattern: [sidebar] | list pane (300-360px) | detail pane (flex).
+ * The list screens' frame: list (300px) | the open item. A DetailPane splits its part again into content and facts.
  *   <ListDetailLayout list={<ListPane .../>} detail={<DetailPane .../> or <EmptyState .../>} />
  */
 export function ListDetailLayout({ list, detail, className }: { list: ReactNode; detail: ReactNode; className?: string }): JSX.Element {
@@ -15,37 +16,23 @@ export function ListDetailLayout({ list, detail, className }: { list: ReactNode;
 }
 
 export interface PageLayoutProps {
-  /** Serif 28px page title. */
+  /** The screen's name, read out only: the row of screen names above already shows it. */
   title: string
-  /** Beside the title (a Badge). */
-  badge?: ReactNode
-  description?: ReactNode
+  /** The screen's buttons and switches, at the right end of the row of screen names. */
   actions?: ReactNode
-  /** Tabs / Segmented under the header. */
+  /** Filters and fields above the content. */
   toolbar?: ReactNode
   children: ReactNode
   className?: string
 }
 
-/** Full-width screen frame (Overview, Settings, Storage): scrolling page with a header. */
-export function PageLayout({ title, badge, description, actions, toolbar, children, className }: PageLayoutProps): JSX.Element {
+/** Full-width screen frame (Today, Settings, Storage): a scrolling page on the ground. */
+export function PageLayout({ title, actions, toolbar, children, className }: PageLayoutProps): JSX.Element {
   return (
     <div className={cx('page', className)}>
+      {actions ? <ScreenTools>{actions}</ScreenTools> : null}
       <div className="page__inner">
-        <header className="page__header">
-          <div className="page__headtext">
-            {badge ? (
-              <div className="page__titlerow">
-                <h1 className="page__title">{title}</h1>
-                {badge}
-              </div>
-            ) : (
-              <h1 className="page__title">{title}</h1>
-            )}
-            {description ? <p className="page__description">{description}</p> : null}
-          </div>
-          {actions ? <div className="page__actions">{actions}</div> : null}
-        </header>
+        <h1 className="sr-only">{title}</h1>
         {toolbar ? <div className="page__toolbar">{toolbar}</div> : null}
         {children}
       </div>
@@ -63,7 +50,7 @@ export interface CardProps {
   className?: string
 }
 
-/** 12px-radius surface with a 0.5px border. */
+/** A block on the ground. */
 export function Card({ title, description, actions, children, flush, className }: CardProps): JSX.Element {
   return (
     <section className={cx('card', className)}>

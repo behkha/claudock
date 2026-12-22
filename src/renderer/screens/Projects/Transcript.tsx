@@ -1,8 +1,10 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronRight, Terminal, Wrench } from 'lucide-react'
 import type { SessionPage, TranscriptEntry } from '@shared/api/projects'
-import { formatBytes, formatCount } from '@shared/format'
+import { formatCount } from '@shared/format'
 import { Button, Chip, MarkdownView, Spinner } from '@/components'
+import { clock } from '@/lib/dates'
+import { ScreenTools } from '@/lib/tools'
 import './transcript.css'
 
 const PAGE = 200
@@ -10,7 +12,7 @@ const PAGE = 200
 function time(ts?: string): string {
   if (!ts) return ''
   const d = new Date(ts)
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })
+  return Number.isNaN(d.getTime()) ? '' : clock(d.getTime())
 }
 
 const Entry = memo(function Entry({ e, showThinking }: { e: TranscriptEntry; showThinking: boolean }): JSX.Element | null {
@@ -19,11 +21,8 @@ const Entry = memo(function Entry({ e, showThinking }: { e: TranscriptEntry; sho
     case 'assistant':
       return (
         <div className={`tx__msg tx__msg--${e.kind}`}>
-          <div className="tx__who">
-            <strong>{e.kind === 'user' ? 'You' : 'Claude'}</strong>
-            <span>{time(e.ts)}</span>
-          </div>
-          <div className="tx__bubble">
+          <span className="sr-only">{e.kind === 'user' ? 'You' : 'Claude'}</span>
+          <div className="tx__bubble" title={time(e.ts) || undefined}>
             <MarkdownView source={e.text} stripFrontmatter={false} />
             {e.truncated ? <span className="tx__more">Shortened here: {formatCount(e.chars ?? 0)} characters in the file.</span> : null}
           </div>
@@ -81,7 +80,6 @@ interface TranscriptProps {
   source: string
   /** Reads one page from a byte offset (Projects' file, or the session archive's). */
   read: (offset: number, limit: number) => Promise<SessionPage>
-  totalBytes: number
   /**
    * Byte offset of a line to open at (a search hit), marked and scrolled into view. Past the first page the transcript
    * starts at that line instead, with the start one click away, so a hit deep in a huge transcript loads one page.
@@ -90,7 +88,7 @@ interface TranscriptProps {
 }
 
 /** Streams a transcript in pages of 200 entries. Never holds more than what the user asked to see. */
-export function Transcript({ source, read, totalBytes, focusOffset }: TranscriptProps): JSX.Element {
+export function Transcript({ source, read, focusOffset }: TranscriptProps): JSX.Element {
   const [entries, setEntries] = useState<TranscriptEntry[]>([])
   const [next, setNext] = useState<number | null>(0)
   const [loading, setLoading] = useState(true)
@@ -161,16 +159,13 @@ export function Transcript({ source, read, totalBytes, focusOffset }: Transcript
 
   return (
     <div className="tx" ref={root}>
-      <div className="tx__bar">
-        <span>
-          {formatBytes(totalBytes)} on disk. Showing {formatCount(entries.length)} entries
-          {next !== null ? ', more below' : ''}.
-        </span>
-        <span className="tx__bar-spacer" />
-        <Chip selected={showThinking} onClick={() => setShowThinking((v) => !v)} disabled={!hasThinking && !showThinking}>
-          Show thinking
-        </Chip>
-      </div>
+      {hasThinking || showThinking ? (
+        <ScreenTools>
+          <Chip selected={showThinking} onClick={() => setShowThinking((v) => !v)}>
+            Show thinking
+          </Chip>
+        </ScreenTools>
+      ) : null}
       {from > 0 && !loading ? (
         <div className="tx__foot">
           <Button
@@ -204,7 +199,6 @@ export function Transcript({ source, read, totalBytes, focusOffset }: Transcript
         {next !== null && !loading ? (
           <Button onClick={() => load(next, false)}>Load more</Button>
         ) : null}
-        {next === null && !loading && entries.length > 0 ? <span>End of transcript.</span> : null}
         {skipped > 0 ? <span>{formatCount(skipped)} lines could not be shown.</span> : null}
       </div>
     </div>

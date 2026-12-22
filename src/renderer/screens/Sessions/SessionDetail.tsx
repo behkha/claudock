@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react'
-import { Copy, Download, Trash2 } from 'lucide-react'
 import type { ArchivedSession } from '@shared/api/archive'
 import { formatBytes, formatCount, formatDateTime, tildify } from '@shared/format'
-import { Badge, Button, ConfirmDialog, DetailPane, useToast } from '@/components'
+import { Button, ConfirmDialog, DetailPane, useToast, type Fact } from '@/components'
 import { api } from '@/lib/api'
+import { clock, shortWhen } from '@/lib/dates'
 import { useHome } from '@/lib/hooks'
 import { Transcript } from '../Projects/Transcript'
+import { projectName } from './names'
 
 interface Props {
   session: ArchivedSession
@@ -16,20 +17,24 @@ interface Props {
   onTrashed: () => void
 }
 
-const clock = (ms: number): string => new Date(ms).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })
+function facts(s: ArchivedSession): Fact[] {
+  const start = s.startMs
+  const end = s.endMs ?? start
+  const sameDay = start !== null && end !== null && new Date(start).toDateString() === new Date(end).toDateString()
+  return [
+    ['Project', projectName(s)],
+    ['Started', <span title={formatDateTime(start ?? s.mtimeMs)}>{when(start ?? s.mtimeMs)}</span>],
+    end !== null && end !== start && ['Ended', <span title={formatDateTime(end)}>{sameDay ? clock(end) : when(end)}</span>],
+    ['Messages', formatCount(s.messages)],
+    ['On disk', formatBytes(s.bytes)],
+    s.archived && ['Kept by', 'Archive']
+  ]
+}
 
-/** "Oct 29, 2026, 02:02 PM – 03:40 PM · 48 messages" */
-function facts(s: ArchivedSession): string {
-  const parts: string[] = []
-  if (s.startMs !== null) {
-    const end = s.endMs ?? s.startMs
-    const sameDay = new Date(s.startMs).toDateString() === new Date(end).toDateString()
-    parts.push(end === s.startMs ? formatDateTime(s.startMs) : `${formatDateTime(s.startMs)} – ${sameDay ? clock(end) : formatDateTime(end)}`)
-  } else {
-    parts.push(formatDateTime(s.mtimeMs))
-  }
-  parts.push(`${formatCount(s.messages)} ${s.messages === 1 ? 'message' : 'messages'}`)
-  return parts.join(' · ')
+/** Today by its time alone, any other day with it: "1:49 PM", "Dec 3, 1:49 PM". */
+function when(ms: number): string {
+  const short = shortWhen(ms)
+  return short === clock(ms) ? short : `${short}, ${clock(ms)}`
 }
 
 export function SessionDetail({ session, focusOffset, onChanged, onTrashed }: Props): JSX.Element {
@@ -86,26 +91,26 @@ export function SessionDetail({ session, focusOffset, onChanged, onTrashed }: Pr
       <DetailPane
         className="ses-detail"
         title={title}
-        badges={session.archived ? <Badge tone="oat">Archived</Badge> : undefined}
+        facts={facts(session)}
         path={session.cwd ?? undefined}
+        pathName="Folder"
         reveal={false}
         actions={
           <>
-            <Button variant="primary" icon={<Copy size={15} />} loading={busy === 'resume'} disabled={busy !== null} onClick={() => void resume()}>
+            <Button variant="primary" loading={busy === 'resume'} disabled={busy !== null} onClick={() => void resume()}>
               Copy resume command
             </Button>
-            <Button icon={<Download size={15} />} loading={busy === 'export'} disabled={busy !== null} onClick={() => void exportMarkdown()}>
+            <Button loading={busy === 'export'} disabled={busy !== null} onClick={() => void exportMarkdown()}>
               Export…
             </Button>
-            <Button variant="danger" icon={<Trash2 size={15} />} disabled={busy !== null} onClick={() => setConfirm(true)}>
+            <Button variant="danger" disabled={busy !== null} onClick={() => setConfirm(true)}>
               Move to Trash
             </Button>
           </>
         }
       >
-        <p className="ses-facts">{facts(session)}</p>
         {command ? <code className="ses-cmd selectable">{command}</code> : null}
-        <Transcript source={session.key} read={read} totalBytes={session.bytes} focusOffset={focusOffset} />
+        <Transcript source={session.key} read={read} focusOffset={focusOffset} />
       </DetailPane>
       <ConfirmDialog
         open={confirm}

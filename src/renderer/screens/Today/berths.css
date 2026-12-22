@@ -1,0 +1,167 @@
+/* Today's running sessions as stacks of containers (Berths.tsx). Tokens only. */
+.berths {
+  --between: 26px;
+  --row: 27px;
+  list-style: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--shown) - 1) * var(--between)) / var(--shown));
+  gap: var(--between);
+  margin: 0;
+  padding: 2px 2px 14px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.berth {
+  --fill: var(--quiet);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.berth--waiting {
+  --fill: var(--accent);
+}
+.berth__top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 58px;
+  margin-bottom: 12px;
+}
+.berth__top .badge {
+  margin-left: auto;
+}
+.berth__fig {
+  font-size: 34px;
+  font-weight: 450;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  color: var(--text-2);
+}
+.berth__fig small {
+  margin-left: 1px;
+  font-size: 0.5em;
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+.berth--waiting .berth__fig {
+  font-size: var(--fs-display);
+  color: var(--text);
+}
+.berth__stack {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+  grid-auto-rows: var(--row);
+  gap: 3px;
+  width: 100%;
+  margin-bottom: 14px;
+}
+.berth__stack i {
+  border-radius: 5px;
+  background: var(--surface-sunken);
+}
+.berth__stack .is-full {
+  background: repeating-linear-gradient(90deg, var(--rib) 0 1px, transparent 1px 6px) 3px 0, var(--fill);
+}
+.berth__stack .is-part {
+  background: linear-gradient(90deg, var(--fill) var(--part), var(--surface-sunken) var(--part));
+}
+/* the context alert, one line across every stack */
+.berth__line {
+  position: absolute;
+  left: calc(var(--between) / -2);
+  right: calc(var(--between) / -2);
+  height: 0;
+  margin-bottom: -1px;
+  border-top: 2px dashed color-mix(in oklab, var(--text) 42%, transparent);
+}
+.berth:first-child .berth__line {
+  left: 0;
+}
+.berth:last-child .berth__line {
+  right: 0;
+}
+.berth__line span {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.berth__title {
+  max-width: 100%;
+  font-size: var(--fs-body);
+  letter-spacing: -0.003em;
+  line-height: 1.45;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.berth__name {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 500;
+  text-align: left;
+  text-wrap: balance;
+}
+/* the button reaches over the whole berth, so a click anywhere on it opens the terminal */
+.berth__open {
+  position: static;
+}
+.berth__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-inner);
+}
+.berth__open:focus-visible {
+  outline: none;
+}
+.berth__open:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+.berth:hover .berth__name {
+  text-decoration: underline;
+  text-decoration-color: var(--text-3);
+  text-underline-offset: 3px;
+}
+.berth__fact {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+.berth > .btn {
+  margin-top: 12px;
+}
+@media (max-width: 1000px) {
+  .berths {
+    --between: 18px;
+    --row: 19px;
+  }
+  .berth__top {
+    height: 46px;
+  }
+  .berth__top .badge {
+    height: 22px;
+    padding: 0 8px;
+  }
+  .berth__fig {
+    font-size: 26px;
+  }
+  .berth--waiting .berth__fig {
+    font-size: 40px;
+  }
+}

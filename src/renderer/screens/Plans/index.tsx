@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ClipboardList } from 'lucide-react'
-import { formatCount, formatRelative } from '@shared/format'
+import { formatCount } from '@shared/format'
 import { ConfirmDialog, EmptyState, ListDetailLayout, ListPane, ListRow } from '@/components'
 import { api, useApi } from '@/lib/api'
+import { shortWhen } from '@/lib/dates'
 import { useSelectId } from '@/lib/hooks'
 import type { ScreenProps } from '@/lib/nav'
 import { PlanDetail } from './PlanDetail'
-import './plans.css'
 
 export default function PlansScreen({ selectId }: ScreenProps): JSX.Element {
   const [selected, setSelected] = useSelectId(selectId)
@@ -52,7 +52,6 @@ export default function PlansScreen({ selectId }: ScreenProps): JSX.Element {
               <EmptyState
                 icon={<ClipboardList />}
                 title={query ? 'No match' : 'No plans yet'}
-                description={query ? 'Try another word.' : 'Claude Code saves a plan here each time it finishes planning in plan mode.'}
               />
             }
           >
@@ -61,7 +60,7 @@ export default function PlansScreen({ selectId }: ScreenProps): JSX.Element {
                 key={p.rel}
                 title={p.title}
                 subtitle={p.excerpt || p.file}
-                meta={formatRelative(p.mtimeMs)}
+                meta={shortWhen(p.mtimeMs)}
                 selected={p.rel === selected}
                 onSelect={() => choose(p.rel)}
               />
@@ -84,7 +83,7 @@ export default function PlansScreen({ selectId }: ScreenProps): JSX.Element {
             <EmptyState
               icon={<ClipboardList />}
               title={selected && list.data ? 'Plan not found' : 'Select a plan'}
-              description={selected && list.data ? 'It may have been moved to the Trash.' : 'Pick a plan to read it.'}
+              description={selected && list.data ? 'It may have been moved to the Trash.' : undefined}
             />
           )
         }
@@ -92,7 +91,7 @@ export default function PlansScreen({ selectId }: ScreenProps): JSX.Element {
       <ConfirmDialog
         open={pending !== null}
         title="Discard unsaved changes?"
-        description="You edited this plan and did not save. Switching now drops those edits."
+        
         confirmLabel="Discard changes"
         tone="danger"
         onCancel={() => setPending(null)}

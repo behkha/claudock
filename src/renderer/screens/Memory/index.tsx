@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Brain } from 'lucide-react'
 import type { MemoryFileInfo } from '@shared/api/memory'
 import { formatCount } from '@shared/format'
-import { Badge, ConfirmDialog, EmptyState, ListDetailLayout, ListGroup, ListPane, ListRow } from '@/components'
+import { ConfirmDialog, EmptyState, ListDetailLayout, ListGroup, ListPane, ListRow } from '@/components'
 import { api, useApi } from '@/lib/api'
 import { useSelectId } from '@/lib/hooks'
 import type { ScreenProps } from '@/lib/nav'
@@ -65,7 +65,6 @@ export default function MemoryScreen({ selectId }: ScreenProps): JSX.Element {
               <EmptyState
                 icon={<Brain />}
                 title={query ? 'No match' : 'No memory yet'}
-                description={query ? 'Try another word.' : 'Claude saves notes here when you ask it to remember something. They live in each project’s memory folder.'}
               />
             }
           >
@@ -91,7 +90,7 @@ export default function MemoryScreen({ selectId }: ScreenProps): JSX.Element {
             <EmptyState
               icon={<Brain />}
               title={selected && list.data ? 'Memory file not found' : 'Select a memory file'}
-              description={selected && list.data ? 'It may have been moved to the Trash.' : 'Pick a file to read or edit it.'}
+              description={selected && list.data ? 'It may have been moved to the Trash.' : undefined}
             />
           )
         }
@@ -99,7 +98,7 @@ export default function MemoryScreen({ selectId }: ScreenProps): JSX.Element {
       <ConfirmDialog
         open={pending !== null}
         title="Discard unsaved changes?"
-        description="You edited this file and did not save. Switching now drops those edits."
+        
         confirmLabel="Discard changes"
         tone="danger"
         onCancel={() => setPending(null)}
@@ -131,8 +130,8 @@ function MemoryGroupRows({
         <ListRow
           key={f.rel}
           title={f.title}
-          subtitle={f.isIndex ? 'Index of this project’s memory' : f.description || f.file}
-          meta={f.type && !f.isIndex ? <Badge>{f.type}</Badge> : undefined}
+          subtitle={f.isIndex ? undefined : f.description || f.file}
+          meta={f.isIndex ? undefined : f.type || undefined}
           selected={f.rel === selected}
           onSelect={() => onSelect(f.rel)}
         />

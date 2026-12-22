@@ -3,6 +3,7 @@ import { formatResetTime, formatTokens, type LimitRow } from '@shared/limits'
 import { activityText, waitText } from '@shared/sessions'
 import { api } from '@/lib/api'
 import { cx } from '@/lib/cx'
+import { Badge } from './Badge'
 import { useToast } from './Toast'
 import './live.css'
 
@@ -11,7 +12,7 @@ import './live.css'
  * or done) and one limit window.
  */
 
-const time = (ms: number): string => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+const time = (ms: number): string => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 
 /** "now", "4 min", "2 h". */
 export function waited(ms: number): string {
@@ -23,13 +24,15 @@ export function waited(ms: number): string {
 /** "just now", "4 min ago", "2 h ago". */
 const ago = (ms: number): string => (ms < 60_000 ? 'just now' : `${waited(ms)} ago`)
 
+/** One piece of a session's bar is this many tokens of context; a bar has twenty. */
+const PIECE = 50_000
+const PIECES = 20
+
 /**
- * One session, named as Claude Code names it, with its folder beside it. Waiting: what it needs and for how long.
- * Working: the last thing it did, so the row moves while Claude works. The second line ends with the context the
- * session carries, in tokens as Claude Code recorded them. With `line` set (the alert setting "A session's context
- * reaches"), a thin bar under the row fills toward it; at or over the line the number turns strong and the bar is full
- * and clay. The bar never means anything else, so there is none without a line. Clicking the row brings its terminal
- * app forward.
+ * One session, named as Claude Code names it, with its state as a pill. The second line says where it runs, what it
+ * needs or did last, and the context it carries, which the bar draws in pieces of 50k tokens. With `line` set (the
+ * alert setting "A session's context reaches"), a mark stands on the bar at it, and the number turns strong at or over
+ * it. Clicking the row brings its terminal app forward.
  */
 export function SessionRow({ s, now, line = null }: { s: LiveSession; now: number; line?: number | null }): JSX.Element {
   const toast = useToast()
@@ -49,23 +52,29 @@ export function SessionRow({ s, now, line = null }: { s: LiveSession; now: numbe
         title={s.cwd ?? undefined}
         aria-label={`${label}${where ? ` in ${where}` : ''}, ${s.status === 'waiting' ? `waiting ${waited(now - s.since)}` : s.status}${what ? `: ${what}` : ''}${size ? `, context ${size} tokens` : ''}`}
       >
-        <span className="cc__dot" aria-hidden />
-        <span className="cc__name">
-          {label}
+        <span className="cc__name">{label}</span>
+        <Badge tone={s.status === 'waiting' ? 'waiting' : s.status === 'done' ? 'success' : 'neutral'}>
+          {s.status === 'waiting' ? `Needs you · ${waited(now - s.since)}` : s.status === 'done' ? 'Done' : 'Working'}
+        </Badge>
+        <span className="cc__what">
           {where ? <span className="cc__folder">{where}</span> : null}
+          {what ? <span className="cc__did">{what}</span> : null}
+          {size ? <span className={cx('cc__size', over && 'cc__size--over')}>{size}</span> : null}
         </span>
-        <span className="cc__when">{s.status === 'waiting' ? waited(now - s.since) : s.status}</span>
-        {what ? <span className="cc__what">{what}</span> : null}
-        {size ? <span className={cx('cc__size', over && 'cc__size--over')}>{size}</span> : null}
-        {line !== null && s.context !== null ? (
+        {s.context !== null ? (
           <span className="cc__bar" aria-hidden>
-            <span className={cx('cc__fill', over && 'cc__fill--over')} style={{ width: `${Math.min(1, s.context / line) * 100}%` }} />
+            {Array.from({ length: PIECES }, (_, i) => (
+              <i key={i} className={(i + 0.5) * PIECE < (s.context ?? 0) ? 'is-full' : undefined} />
+            ))}
+            {line !== null && line < PIECE * PIECES ? <span className="cc__line" style={{ left: `${(line / (PIECE * PIECES)) * 100}%` }} /> : null}
           </span>
         ) : null}
       </button>
     </li>
   )
 }
+
+const LIMIT_PIECES = 20
 
 /**
  * One limit window (a row of `limitRows()`), from what Claude Code really recorded: "Limit reached" with the reset time
@@ -91,13 +100,13 @@ export function LimitMeter({
     return (
       <div className="lim__meter" role="group" aria-label={`${label} limit: ${value} tokens in the ${span}`}>
         <div className="lim__top">
-          <span>{label}</span>
+          <span className="lim__name">{label}</span>
           <b className={cx(tokens === null && 'lim__none')}>
             {value}
             <small className="lim__unit">tokens</small>
           </b>
         </div>
-        <div className="lim__foot">{span}</div>
+        <div className="lim__foot">{span.charAt(0).toUpperCase() + span.slice(1)}</div>
       </div>
     )
   }
@@ -105,15 +114,27 @@ export function LimitMeter({
   const percent = reached ? 100 : shown.view.percent
   const fill = reached ? 100 : shown.view.fill
   const resetsAt = reached ? shown.resetsAt : (shown.view.resetsAt ?? now)
-  const foot = `resets ${formatResetTime(resetsAt, now)}${!reached && stale && at ? ` · as of ${time(at)}` : ''}`
+  const pieces = Math.max(percent ? 1 : 0, Math.round((fill / 100) * LIMIT_PIECES))
+  const foot = `Resets ${formatResetTime(resetsAt, now)}${!reached && stale && at ? ` · as of ${time(at)}` : ''}`
   return (
     <div className="lim__meter">
       <div className="lim__top">
-        <span>{label}</span>
-        <b className={cx(reached && 'lim__reached')}>{reached ? 'Limit reached' : `${percent}%`}</b>
+        <span className="lim__name">{label}</span>
+        <b className={cx(reached && 'lim__reached')}>
+          {reached ? (
+            'Limit reached'
+          ) : percent === null ? (
+            '–'
+          ) : (
+            <>
+              {percent}
+              <small className="lim__unit">%</small>
+            </>
+          )}
+        </b>
       </div>
       <div
-        className="lim__track"
+        className={cx('lim__track', reached ? 'lim__track--reached' : stale && 'lim__track--stale')}
         role="meter"
         aria-label={`${label} limit`}
         aria-valuemin={0}
@@ -121,7 +142,9 @@ export function LimitMeter({
         aria-valuenow={reached ? undefined : (percent ?? undefined)}
         aria-valuetext={reached ? `Limit reached, ${foot}` : `${percent}% used, ${foot}`}
       >
-        <div className={cx('lim__fill', !reached && stale && 'lim__fill--stale')} style={{ width: `${fill}%` }} />
+        {Array.from({ length: LIMIT_PIECES }, (_, i) => (
+          <i key={i} className={i < pieces ? 'is-full' : undefined} />
+        ))}
       </div>
       <div className="lim__foot">{foot}</div>
     </div>

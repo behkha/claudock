@@ -6,125 +6,87 @@
   display: flex;
   flex-direction: column;
 }
-.cc__sessions {
-  /* the bar's fill, read here so a hovered row (whose tertiary text steps up) keeps the same bar */
-  --cc-fill: var(--text-3);
-}
 .cc__sessions li + li {
-  border-top: 0.5px solid var(--border);
+  border-top: var(--hair) solid var(--border);
 }
 .cc__row {
+  --fill: var(--quiet);
   display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 10px;
-  row-gap: 2px;
+  gap: 3px 10px;
   width: 100%;
-  padding: 8px 8px;
-  margin: 0 -8px;
-  box-sizing: content-box;
-  max-width: 100%;
+  padding: 11px 0;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--text);
-  font: inherit;
   text-align: left;
-  cursor: pointer;
 }
-.cc__row:hover {
-  background: var(--hover);
+.cc__row--waiting {
+  --fill: var(--accent);
 }
-.cc__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  box-sizing: border-box;
-}
-.cc__row--waiting .cc__dot {
-  background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-.cc__row--working .cc__dot {
-  border: 1.5px solid var(--text-2);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .cc__row--working .cc__dot {
-    animation: cc-working 1.6s ease-in-out infinite;
-  }
-}
-@keyframes cc-working {
-  50% {
-    opacity: 0.35;
-    transform: scale(0.8);
-  }
-}
-.cc__row--done .cc__dot {
-  background: var(--success);
+.cc__row:hover .cc__name {
+  text-decoration: underline;
+  text-decoration-color: var(--text-3);
+  text-underline-offset: 3px;
 }
 .cc__name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.cc__folder {
-  margin-left: 8px;
-  font-size: var(--fs-small);
-  color: var(--text-3);
-}
-.cc__when {
-  font-size: var(--fs-small);
-  color: var(--text-3);
-  font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 .cc__what {
-  grid-column: 2;
+  grid-column: 1 / -1;
   font-size: var(--fs-small);
+  line-height: 1.4;
   color: var(--text-2);
   overflow-wrap: anywhere;
 }
-/* the context the session carries, at the right end of the second line (which stays when there is nothing else on it) */
+.cc__what > * + *::before {
+  content: ' · ';
+  font-weight: 400;
+  color: var(--text-2);
+}
 .cc__size {
-  grid-column: 3;
-  justify-self: end;
-  align-self: start;
-  font-size: var(--fs-small);
-  color: var(--text-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .cc__size--over {
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
 }
-/* how close the session is to the line the user picked: only drawn once a line is set */
 .cc__bar {
-  grid-column: 2 / 4;
-  height: 3px;
-  margin-top: 2px;
-  border-radius: 2px;
+  position: relative;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 2px;
+  height: 14px;
+  margin-top: 4px;
+}
+.cc__bar i {
+  border-radius: 3px;
   background: var(--surface-sunken);
-  overflow: hidden;
 }
-.cc__fill {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--cc-fill);
+.cc__bar .is-full {
+  background: var(--fill);
 }
-.cc__fill--over {
-  background: var(--accent);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .cc__fill {
-    transition: width 0.6s ease;
-  }
+/* where the context alert stands */
+.cc__line {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -2px;
+  border-radius: 1px;
+  background: var(--text);
 }
 .lim__meter {
   display: flex;
   flex-direction: column;
-  gap: 6px;
   min-width: 0;
 }
 .lim__top {
@@ -133,43 +95,54 @@
   align-items: baseline;
   gap: 8px;
 }
-.lim__top b {
-  font-family: var(--font-serif);
+.lim__name {
   font-size: var(--fs-heading);
-  font-weight: 400;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+}
+.lim__top b {
+  font-size: 26px;
+  font-weight: 450;
   line-height: 1;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
 }
 .lim__none {
   color: var(--text-3);
 }
 .lim__unit {
-  margin-left: 4px;
-  font-family: var(--font-sans);
-  font-size: var(--fs-small);
-  color: var(--text-2);
+  font-size: 0.62em;
+  letter-spacing: 0;
+  color: var(--text-3);
 }
-.lim__reached {
-  color: var(--accent);
+.lim__top b:not(:has(> :only-child)) .lim__unit {
+  margin-left: 1px;
+}
+.lim__top .lim__reached {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--danger);
 }
 .lim__track {
-  height: 8px;
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 3px;
+  height: 22px;
+  margin: 10px 0 6px;
+}
+.lim__track i {
   border-radius: 4px;
   background: var(--surface-sunken);
-  overflow: hidden;
 }
-.lim__fill {
-  height: 100%;
-  border-radius: 4px;
-  background: var(--accent);
+.lim__track .is-full {
+  background: var(--mark);
 }
-.lim__fill--stale {
-  background: var(--text-3);
+.lim__track--stale .is-full {
+  background: var(--quiet);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .lim__fill {
-    transition: width 0.6s ease;
-  }
+.lim__track--reached .is-full {
+  background: var(--danger);
 }
 .lim__foot {
   font-size: var(--fs-caption);

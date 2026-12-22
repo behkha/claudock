@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Eye, EyeOff, Info, Plug, Plus } from 'lucide-react'
+import { Plug, Plus } from 'lucide-react'
 import { hasProblems, validateMcp, type McpServer, type McpServerConfig, type McpTransport } from '@shared/api/mcp'
-import { tildify } from '@shared/format'
+import { formatEstimate, type ContextItem } from '@shared/api/context'
+import { formatCount, tildify } from '@shared/format'
 import {
-  Badge,
   Button,
   Chip,
   ConfirmDialog,
   DetailPane,
   EmptyState,
-  IconButton,
   ListDetailLayout,
   ListGroup,
   ListPane,
   ListRow,
+  SaveDock,
   Segmented,
   Spinner,
   TextField,
@@ -39,6 +39,8 @@ export default function McpScreen({ selectId }: ScreenProps): JSX.Element {
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
   const guard = useDirtyGuard(setSelected)
+  // what each server adds to a session, from the Context screen's own count
+  const context = useApi(() => api.context.list(), [])
 
   const user = useMemo(() => data?.user ?? [], [data])
   const projects = useMemo(() => data?.projects ?? [], [data])
@@ -68,7 +70,7 @@ export default function McpScreen({ selectId }: ScreenProps): JSX.Element {
     <ListPane
       title="MCP servers"
       count={data ? user.length + nProject : undefined}
-      actions={<IconButton aria-label="Add MCP server" icon={<Plus />} onClick={() => guard.request(NEW_ID)} />}
+      actions={<Button icon={<Plus aria-hidden />} onClick={() => guard.request(NEW_ID)}>Add server</Button>}
       search={{ value: query, onChange: setQuery, placeholder: 'Filter servers' }}
       filters={
         <>
@@ -91,7 +93,6 @@ export default function McpScreen({ selectId }: ScreenProps): JSX.Element {
           <EmptyState
             icon={<Plug />}
             title="No MCP servers"
-            description="An MCP server gives Claude extra tools, such as a database or a browser. Add one and every project can use it."
             action={
               <Button variant="primary" icon={<Plus size={14} />} onClick={() => guard.request(NEW_ID)}>
                 Add server
@@ -99,23 +100,21 @@ export default function McpScreen({ selectId }: ScreenProps): JSX.Element {
             }
           />
         ) : (
-          <EmptyState title="No servers match" description="Try another filter or clear the search." />
+          <EmptyState title="No servers match" />
         )
       }
-      footer={data ? <span className="ext-mono ext-ellipsis" title={tildify(data.stateFile, home)}>{tildify(data.stateFile, home)}</span> : undefined}
     >
       {data
         ? [
             ...(vu.length > 0
               ? [
-                  <ListGroup key="g:user">User servers · {vu.length}</ListGroup>,
+                  vpr.length > 0 ? <ListGroup key="g:user">All projects</ListGroup> : null,
                   ...vu.map((s) => (
                     <ListRow
                       key={userId(s.name)}
-                      leading={<Plug size={16} strokeWidth={1.8} />}
                       title={s.name}
                       subtitle={s.summary || 'No command or URL'}
-                      meta={team.has(s.name) ? <><TeamBadge /> {s.off ? 'off' : s.transport}</> : s.off ? 'off' : s.transport}
+                      meta={team.has(s.name) ? <><TeamBadge /> {s.off ? 'Off' : s.transport}</> : s.off ? 'Off' : s.transport}
                       dimmed={s.off}
                       selected={sel === NEW_ID ? false : selUser?.name === s.name}
                       onSelect={() => guard.request(userId(s.name))}
@@ -128,7 +127,6 @@ export default function McpScreen({ selectId }: ScreenProps): JSX.Element {
               ...p.servers.map((s) => (
                 <ListRow
                   key={projectId(p.path, s.name)}
-                  leading={<Plug size={16} strokeWidth={1.8} />}
                   title={s.name}
                   subtitle={s.summary || 'No command or URL'}
                   meta={s.transport}
@@ -183,6 +181,7 @@ export default function McpScreen({ selectId }: ScreenProps): JSX.Element {
       <ServerEditor
         key={userId(selUser.name)}
         server={selUser}
+        load={context.data?.items.find((i) => i.id === `mcp:${selUser?.name}`)}
         stateFile={data.stateFile}
         names={user.map((s) => s.name)}
         setDirty={guard.setDirty}
@@ -197,9 +196,9 @@ export default function McpScreen({ selectId }: ScreenProps): JSX.Element {
       />
     )
   } else if (selProject) {
-    detail = <ProjectServer key={projectId(selProject.projectPath ?? '', selProject.name)} server={selProject} home={home} />
+    detail = <ProjectServer key={projectId(selProject.projectPath ?? '', selProject.name)} server={selProject} />
   } else {
-    detail = <EmptyState icon={<Plug />} title="Select a server" description="Pick a server on the left to see how it starts, or add a new one." />
+    detail = <EmptyState icon={<Plug />} title="Select a server" />
   }
 
   return (
@@ -262,6 +261,7 @@ const dupKeys = (rows: Rows): boolean => {
 
 function ServerEditor({
   server,
+  load,
   stateFile,
   names,
   setDirty,
@@ -270,6 +270,7 @@ function ServerEditor({
   onCancel
 }: {
   server: McpServer | null
+  load?: ContextItem
   stateFile: string
   names: string[]
   setDirty: (d: boolean) => void
@@ -358,31 +359,25 @@ function ServerEditor({
       title={server ? server.name : 'New server'}
       path={stateFile}
       reveal=".claude.json"
-      badges={server ? <Badge>{server.transport}</Badge> : undefined}
+      facts={[
+        // reloading the server resets the form: save or discard its edits first
+        !!server && ['On', <Toggle checked={!server.off} disabled={saving || dirty} onChange={(v) => void setOn(v)} aria-label={server.name} />],
+        !!load?.tokens && ['Context', `${formatEstimate(load.tokens)} tokens`],
+        !!load?.tools && ['Tools', formatCount(load.tools)],
+        load?.uses !== undefined && ['Calls in 30 d', formatCount(load.uses)]
+      ]}
       actions={
-        <>
-          <Button variant="secondary" onClick={() => void api.system.reveal('.claude.json').catch(notify.failed)}>
-            Reveal
+        server ? (
+          <Button variant="danger" disabled={saving} onClick={() => setConfirmRemove(true)}>
+            Remove server
           </Button>
-          <Spacer />
-          {server ? (
-            <Button variant="danger" disabled={saving} onClick={() => setConfirmRemove(true)}>
-              Remove server
-            </Button>
-          ) : null}
-        </>
+        ) : undefined
       }
     >
       <div className="ext-body">
-        {server ? (
-          <div className="ext-toggle-row">
-            {/* reloading the server resets the form: save or discard its edits first */}
-            <Toggle checked={!server.off} disabled={saving || dirty} onChange={(v) => void setOn(v)} label="Enabled" />
-          </div>
-        ) : null}
-        <div className="ext-card">
-          <div className="ext-card__content ext-form">
-            <TextField label="Name" mono value={f.name} disabled={saving} spellCheck={false} placeholder="my-server" error={show ? problems.name : undefined} hint="Letters, numbers, hyphens and underscores." onChange={(e) => patch({ name: e.target.value })} />
+        <div>
+          <div className="ext-form">
+            <TextField label="Name" mono value={f.name} disabled={saving} spellCheck={false} placeholder="my-server" error={show ? problems.name : undefined} onChange={(e) => patch({ name: e.target.value })} />
             <div className="ext-field">
               <span className="ext-label">Type</span>
               <div>
@@ -391,7 +386,7 @@ function ServerEditor({
                   value={f.transport}
                   onChange={(t) => patch({ transport: t })}
                   options={[
-                    { value: 'stdio', label: 'stdio (runs a command)' },
+                    { value: 'stdio', label: 'stdio' },
                     { value: 'http', label: 'http' },
                     { value: 'sse', label: 'sse' }
                   ]}
@@ -417,7 +412,7 @@ function ServerEditor({
                 <span className="ext-label">{f.transport === 'stdio' ? 'Environment variables' : 'Headers'}</span>
                 <Spacer />
                 {secrets ? (
-                  <Button variant="ghost" icon={reveal ? <EyeOff size={14} /> : <Eye size={14} />} onClick={() => setReveal((r) => !r)} aria-pressed={reveal}>
+                  <Button variant="ghost" onClick={() => setReveal((r) => !r)} aria-pressed={reveal}>
                     {reveal ? 'Hide values' : 'Show values'}
                   </Button>
                 ) : null}
@@ -435,17 +430,18 @@ function ServerEditor({
               </p>
             ) : null}
           </div>
-          <div className="ext-savebar">
-            <Button variant="primary" loading={saving} disabled={!dirty || (show && blocked)} onClick={() => void save()}>
-              {server ? 'Save' : 'Add server'}
-            </Button>
-            <Button variant="secondary" disabled={saving || (!dirty && !!server)} onClick={() => (server ? setF(original) : onCancel?.())}>
-              {server ? 'Revert' : 'Cancel'}
-            </Button>
-            <span className="ext-savebar__status">{dirty ? 'Unsaved changes' : 'No changes'}</span>
-          </div>
         </div>
-        <p className="ext-foot">Saving changes only mcpServers in .claude.json. Claude Code keeps writing that file, so Claudock reads it again right before it writes. A snapshot is kept in Backups.</p>
+        {dirty || !server ? (
+          <SaveDock
+            label={server ? undefined : 'New server'}
+            saveLabel={server ? 'Save' : 'Add server'}
+            discardLabel={server ? 'Discard' : 'Cancel'}
+            saving={saving}
+            disabled={!dirty || (show && blocked)}
+            onSave={() => void save()}
+            onDiscard={() => (server ? setF(original) : onCancel?.())}
+          />
+        ) : null}
       </div>
       <ConfirmDialog
         open={confirmRemove}
@@ -463,7 +459,7 @@ function ServerEditor({
 
 /* ------------------------------------------------------------------ project servers (read-only) */
 
-function ProjectServer({ server, home }: { server: McpServer; home: string }): JSX.Element {
+function ProjectServer({ server }: { server: McpServer }): JSX.Element {
   const [reveal, setReveal] = useState(false)
   const c = server.config
   const mask = (v: string): string => (reveal ? v : '•'.repeat(Math.min(Math.max(v.length, 6), 14)))
@@ -471,11 +467,18 @@ function ProjectServer({ server, home }: { server: McpServer; home: string }): J
   const env = pairs(c.env)
   const headers = pairs(c.headers)
   return (
-    <DetailPane title={server.name} badges={<><Badge>{server.transport}</Badge><Badge tone="oat">project</Badge></>}>
+    <DetailPane
+      title={server.name}
+      facts={[
+        ['Type', server.transport],
+        ['From', 'One project']
+      ]}
+      path={server.projectPath ?? undefined}
+      pathName="Project"
+      reveal={false}
+    >
       <div className="ext-body">
         <dl className="ext-deflist">
-          <dt>Project</dt>
-          <dd className="mono">{tildify(server.projectPath ?? '', home)}</dd>
           {server.transport === 'stdio' || server.transport === 'unknown' ? (
             <>
               <dt>Command</dt>
@@ -516,15 +519,12 @@ function ProjectServer({ server, home }: { server: McpServer; home: string }): J
         </dl>
         {env.length + headers.length > 0 ? (
           <div>
-            <Button variant="ghost" icon={reveal ? <EyeOff size={14} /> : <Eye size={14} />} onClick={() => setReveal((r) => !r)} aria-pressed={reveal}>
+            <Button variant="ghost" onClick={() => setReveal((r) => !r)} aria-pressed={reveal}>
               {reveal ? 'Hide values' : 'Show values'}
             </Button>
           </div>
         ) : null}
-        <div className="ext-note">
-          <Info size={16} strokeWidth={1.8} aria-hidden />
-          <span>This server belongs to one project, so it is shown here but not editable. Manage it with claude mcp inside that project.</span>
-        </div>
+        <p className="ext-hint">Read-only here. Change it with <span className="ext-mono">claude mcp</span> in that project.</p>
       </div>
     </DetailPane>
   )

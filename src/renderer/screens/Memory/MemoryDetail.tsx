@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Save, Trash2 } from 'lucide-react'
 import type { MemoryFileContent, MemoryFileInfo } from '@shared/api/memory'
-import { tildify } from '@shared/format'
+import { formatBytes, formatDateTime, tildify } from '@shared/format'
 import {
-  Badge,
   Button,
+  ChangedOnDisk,
   CodeEditor,
   ConfirmDialog,
   DetailPane,
+  DetailTools,
   MarkdownView,
+  SaveDock,
   Segmented,
   Select,
   Spinner,
@@ -16,6 +17,7 @@ import {
   useToast
 } from '@/components'
 import { api, useApi } from '@/lib/api'
+import { shortWhen } from '@/lib/dates'
 import { useNavGuard } from '@/lib/nav'
 
 const TYPES = ['user', 'feedback', 'project', 'reference']
@@ -36,7 +38,7 @@ export function MemoryDetail({ info, projectName, onDirtyChange, onSaved, onTras
   const [description, setDescription] = useState('')
   const [type, setType] = useState('')
   const [body, setBody] = useState('')
-  const [mode, setMode] = useState<'edit' | 'preview'>('preview')
+  const [mode, setMode] = useState<'edit' | 'read'>('read')
   const [saving, setSaving] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [dropLine, setDropLine] = useState(true)
@@ -65,7 +67,7 @@ export function MemoryDetail({ info, projectName, onDirtyChange, onSaved, onTras
 
   useEffect(() => {
     setFile(null)
-    setMode('preview')
+    setMode('read')
     void load()
   }, [load])
 
@@ -180,72 +182,49 @@ export function MemoryDetail({ info, projectName, onDirtyChange, onSaved, onTras
         title={info.isIndex ? 'MEMORY.md' : file.name || info.title}
         path={absPath}
         reveal={info.rel}
-        badges={
-          <>
-            <Badge tone="oat">{projectName}</Badge>
-            {info.isIndex ? <Badge>Index</Badge> : file.type ? <Badge>{file.type}</Badge> : null}
-          </>
-        }
+        facts={[
+          ['Project', projectName],
+          !info.isIndex && !!file.type && ['Type', file.type],
+          ['Changed', <span title={formatDateTime(file.mtimeMs)}>{shortWhen(file.mtimeMs)}</span>],
+          ['Size', formatBytes(info.bytes)]
+        ]}
         actions={
-          <>
-            <Button variant="primary" icon={<Save size={15} />} onClick={() => void save()} loading={saving} disabled={!dirty || stale} title="Save (⌘S / Ctrl+S)">
-              Save
-            </Button>
-            <Button variant="danger" icon={<Trash2 size={15} />} onClick={() => setConfirm(true)}>
-              Move to Trash
-            </Button>
-            {dirty ? <span className="mem-dirty">Unsaved changes</span> : null}
-          </>
+          <Button variant="danger" onClick={() => setConfirm(true)}>
+            Move to Trash
+          </Button>
         }
       >
-        {stale ? (
-          <div className="mem-banner" role="alert">
-            <AlertTriangle size={16} strokeWidth={1.8} aria-hidden />
-            <span className="mem-banner__text">
-              {info.file} changed on disk after you started editing. Saving is paused until you choose. Keeping your edits will overwrite the newer file
-              (the newer version stays in Backups).
-            </span>
-            <Button onClick={() => void reloadFromDisk()}>Reload and drop my edits</Button>
-            <Button onClick={keepMine}>Keep my edits</Button>
-          </div>
-        ) : null}
-        {info.isIndex ? (
-          <p className="mem-note">This index lists one line per memory file in this project. Claude reads it at the start of a session.</p>
-        ) : (
-          <div className="mem-form">
-            <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} />
-            <Select label="Type" value={type} onChange={setType} options={typeOptions} />
-            <TextField
-              className="mem-form__wide"
-              label="Description"
-              multiline
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              hint="One line. Claude uses it to decide when this memory is relevant."
-            />
-          </div>
-        )}
-        <div className="mem-tabs">
+        <DetailTools>
           <Segmented
-            aria-label="Body view"
+            aria-label="Show"
             value={mode}
             onChange={setMode}
             options={[
-              { value: 'preview', label: 'Preview' },
+              { value: 'read', label: 'Read' },
               { value: 'edit', label: 'Edit' }
             ]}
           />
-          <span className="mem-tabs__hint">{mode === 'edit' ? 'Press Cmd+S or Ctrl+S to save' : null}</span>
-        </div>
+        </DetailTools>
+        {dirty ? <SaveDock saving={saving} disabled={stale} onSave={() => void save()} onDiscard={() => void load()} /> : null}
+        {stale ? <ChangedOnDisk file={info.file} dirty onReload={() => void reloadFromDisk()} onKeep={keepMine} /> : null}
         {mode === 'edit' ? (
-          <div className="mem-editor">
-            <CodeEditor aria-label="Memory body" language="markdown" value={body} onChange={setBody} minHeight={260} onSave={onEditorSave} />
+          <div className="mem-form">
+            {info.isIndex ? null : (
+              <>
+                <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+                <Select label="Type" value={type} onChange={setType} options={typeOptions} />
+                <TextField className="mem-form__wide" label="Description" multiline rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+              </>
+            )}
+            <div className="mem-form__wide">
+              <CodeEditor aria-label="Memory body" language="markdown" value={body} onChange={setBody} minHeight={260} onSave={onEditorSave} />
+            </div>
           </div>
         ) : (
-          <div className="mem-preview">
-            {body.trim() ? <MarkdownView source={body} stripFrontmatter={false} /> : <p className="mem-note">This file has no body.</p>}
-          </div>
+          <>
+            {!info.isIndex && description ? <p className="mem-desc">{description}</p> : null}
+            {body.trim() ? <MarkdownView source={body} stripFrontmatter={false} /> : <p className="mem-none">Empty</p>}
+          </>
         )}
       </DetailPane>
       <ConfirmDialog

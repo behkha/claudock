@@ -7,14 +7,25 @@ import { useNav } from '@/lib/nav'
 
 const mb = (bytes: number): string => `${Math.max(1, Math.round(bytes / 1e6))} MB`
 
+export interface Updates {
+  /** The running version, '' until main has answered. */
+  version: string
+  openNotes: () => void
+  /** In the header while a newer release is out: "Update 0.7.0", its download, then "Restart to update". */
+  pill: JSX.Element | null
+  /** The What's new sheet. */
+  sheet: JSX.Element | null
+}
+
 /**
- * The sidebar's foot (U1 + W1, approved 26 Nov 2026). "Unofficial · v0.6.0", which opens What's new; or, when a newer
- * release is out, "v0.7.0 available", whose popover shows the download's size and the release's highlights with Release
- * notes and Update. Update downloads in place (the footer becomes a progress bar), then "Restart to update" swaps the
- * app and starts it (src/main/updateInstall.ts). A copy that can't update itself (a git clone, the .deb, a Mac app in a
- * folder it can't write to, an npm install that failed) offers the npm command or the download instead.
+ * The version, What's new and the one-click update (U1 + W1, approved 26 Nov 2026). The profile menu's foot says
+ * "Unofficial · v0.6.0" and opens What's new. When a newer release is out, a pill in the header opens the download's
+ * size and the release's highlights, with Release notes and Update. Update downloads in place (the pill becomes a
+ * progress bar), then "Restart to update" swaps the app and starts it (src/main/updateInstall.ts). A copy that can't
+ * update itself (a git clone, the .deb, a Mac app in a folder it can't write to, an npm install that failed) offers
+ * the npm command or the download instead.
  */
-export function SidebarFooter(): JSX.Element {
+export function useUpdates(): Updates {
   const info = useApi(() => api.system.appInfo(), [])
   const update = useApi(() => api.system.checkUpdate(), [])
   const [status, setStatus] = useState<UpdateStatus>({ phase: 'idle' })
@@ -55,44 +66,30 @@ export function SidebarFooter(): JSX.Element {
     setSheet(true)
   }
 
-  const version = info.data?.version ?? ''
   const u = update.data
-  let body: JSX.Element
-  if (status.phase === 'downloading') body = <Progress status={status} />
-  else if (status.phase === 'ready') body = <Restart />
-  else if (u) body = <Available u={u} onFailed={update.reload} />
-  else
-    body = (
-      <footer className="sidebar__footer sidebar__footer--plain">
-        <button type="button" className="version-trigger" aria-haspopup="dialog" aria-label={`Unofficial, version ${version}. What's new`} onClick={openNotes}>
-          Unofficial · v{version}
-        </button>
-      </footer>
-    )
-
-  return (
-    <>
-      {body}
-      {notes.data ? (
-        <WhatsNewSheet
-          open={sheet}
-          data={notes.data}
-          onClose={() => {
-            setSheet(false)
-            void api.system.seenWhatsNew().catch(() => undefined)
-          }}
-        />
-      ) : null}
-    </>
-  )
+  return {
+    version: info.data?.version ?? '',
+    openNotes,
+    pill: status.phase === 'downloading' ? <Progress status={status} /> : status.phase === 'ready' ? <Restart /> : u ? <Available u={u} onFailed={update.reload} /> : null,
+    sheet: notes.data ? (
+      <WhatsNewSheet
+        open={sheet}
+        data={notes.data}
+        onClose={() => {
+          setSheet(false)
+          void api.system.seenWhatsNew().catch(() => undefined)
+        }}
+      />
+    ) : null
+  }
 }
 
-/** "vX available" and its popover. */
+/** "Update X" and its popover. */
 function Available({ u, onFailed }: { u: UpdateInfo; onFailed: () => void }): JSX.Element {
   const toast = useToast()
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
-  const root = useRef<HTMLElement>(null)
+  const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -136,9 +133,9 @@ function Available({ u, onFailed }: { u: UpdateInfo; onFailed: () => void }): JS
   )
 
   return (
-    <footer className="sidebar__footer sidebar__footer--update" ref={root}>
+    <div className="update" ref={root}>
       <button ref={trigger} type="button" className="update-trigger" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
-        <span className="update-trigger__dot" aria-hidden />v{u.version} available
+        Update<span className="update-trigger__v">{u.version}</span>
       </button>
       {open ? (
         <div className="update-pop" role="dialog" aria-label={`Claudock ${u.version}`}>
@@ -183,7 +180,7 @@ function Available({ u, onFailed }: { u: UpdateInfo; onFailed: () => void }): JS
           )}
         </div>
       ) : null}
-    </footer>
+    </div>
   )
 }
 
@@ -191,7 +188,7 @@ function Available({ u, onFailed }: { u: UpdateInfo; onFailed: () => void }): JS
 function Progress({ status }: { status: Extract<UpdateStatus, { phase: 'downloading' }> }): JSX.Element {
   const pct = status.total ? Math.min(100, (status.received / status.total) * 100) : null
   return (
-    <footer className="sidebar__footer sidebar__footer--update">
+    <div className="update">
       <div className="update-prog">
         <div className="update-prog__label">
           <span>
@@ -214,7 +211,7 @@ function Progress({ status }: { status: Extract<UpdateStatus, { phase: 'download
           <span className="update-prog__fill" style={pct === null ? undefined : { width: `${pct}%` }} />
         </span>
       </div>
-    </footer>
+    </div>
   )
 }
 
@@ -222,10 +219,10 @@ function Restart(): JSX.Element {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   return (
-    <footer className="sidebar__footer sidebar__footer--update">
+    <div className="update">
       <button
         type="button"
-        className="update-trigger update-trigger--ready"
+        className="update-trigger"
         disabled={busy}
         onClick={() => {
           setBusy(true)
@@ -235,10 +232,9 @@ function Restart(): JSX.Element {
           })
         }}
       >
-        <span className="update-trigger__dot" aria-hidden />
         Restart to update
       </button>
-    </footer>
+    </div>
   )
 }
 

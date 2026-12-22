@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ErrorBoundary } from '@/components'
 import { api, isMac, useApi, useEvent } from '@/lib/api'
 import { useNav } from '@/lib/nav'
+import { ToolsSlot } from '@/lib/tools'
 import { useThemeSync } from '@/lib/theme'
 import { SCREEN_COMPONENTS } from '@/screens/registry'
 import { CommandPalette } from './CommandPalette'
+import { ScreenWords } from './Places'
 import { Reveal } from './Reveal'
-import { Sidebar } from './Sidebar'
 import { TitleBar } from './TitleBar'
 
 export function Shell(): JSX.Element {
@@ -74,22 +75,23 @@ export function Shell(): JSX.Element {
   }, [answered])
 
   const Screen = SCREEN_COMPONENTS[screen]
+  const [tools, setTools] = useState<HTMLElement | null>(null)
   return (
     <div className="app">
-      <TitleBar />
+      <TitleBar bare={!answered || revealing} />
       {!answered ? null : revealing ? (
         <ErrorBoundary key="reveal" onError={leaveReveal}>
           <Reveal onDone={leaveReveal} />
         </ErrorBoundary>
       ) : (
-        <>
-          <Sidebar />
+        <ToolsSlot.Provider value={tools}>
+          <ScreenWords toolsRef={setTools} />
           <main className="main" id="main" tabIndex={-1}>
             <ErrorBoundary key={screen}>
               <Screen selectId={selectId} />
             </ErrorBoundary>
           </main>
-        </>
+        </ToolsSlot.Provider>
       )}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>

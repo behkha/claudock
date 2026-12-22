@@ -141,7 +141,6 @@ body.pop-body {
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-family: var(--font-serif);
   font-size: 18px;
   cursor: pointer;
 }

@@ -134,7 +134,7 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
         while (Date.now() - t < ms) { const v = f(); if (v) return v; await new Promise((r) => setTimeout(r, 100)) }
         throw new Error('share: timed out waiting for ' + f)
       }
-      const button = await wait(() => [...document.querySelectorAll('.today__actions button')].find((b) => b.textContent.trim() === 'Share' && !b.disabled))
+      const button = await wait(() => document.querySelector('.words__tools [aria-label="Share"]:not(:disabled)'))
       button.click()
       await wait(() => document.querySelector('.share__canvas[data-ready="true"]'))
     })()`)
@@ -159,7 +159,8 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
   }
 
 
-  /** The context sizes on the session rows, in order, as one string. */
+  /** The context sizes in order, as one string: over Today's stacks, and on the popover's session rows. */
+  const STACKS = `[...document.querySelectorAll('.berth__fig')].map((e) => [...e.childNodes].slice(0, 2).map((n) => n.textContent).join('')).join(' ')`
   const SIZES = `[...document.querySelectorAll('.cc__size')].map((e) => e.textContent).join(' ')`
   /**
    * The context each played session's transcript records (waiting, working, done: the order of the rows). Which three
@@ -172,7 +173,7 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
   /**
    * Today -> Connect to Claude Code -> the sheet (shot) -> Connect -> one status line run and three sessions through
    * the real hooks (one ends up waiting on a permission prompt, one working, one done) -> exactly one alert -> the card
-   * (shot) -> Hooks: one Claudock row, the list and sidebar counts as before (shot) -> its Disconnect… -> the card's
+   * (shot) -> Hooks: one Claudock row beside as many hooks as before (shot) -> its Disconnect… -> the card's
    * dialog on Today (shot) -> settings.json byte for byte as before, and the connect folder empty of scripts.
    */
   async function connectFlow(theme: 'light' | 'dark'): Promise<void> {
@@ -190,7 +191,7 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
     const played = await playSessions(steps)
     const [a] = played
     await waitFor(
-      `document.querySelectorAll('.cc__row--waiting').length === 1 && document.querySelectorAll('.cc__row--done').length === 1 && [...document.querySelectorAll('.lim__top b')].map((b) => b.textContent).join(' ') === '42% 61%'`,
+      `document.querySelectorAll('.berth--waiting').length === 1 && document.querySelectorAll('.berth--done').length === 1 && [...document.querySelectorAll('.lim__top b')].map((b) => b.textContent).join(' ') === '42% 61%'`,
       'one waiting, one working, one done session and the limits'
     )
     // the alert goes out once the grouping window closes
@@ -198,16 +199,16 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
     const posted = postedAlerts().slice(alerts)
     const want = `${path.basename(a.cwd)} is waiting for you`
     if (posted.length !== 1 || posted[0] !== want) throw new Error(`connect: expected one alert "${want}", got ${JSON.stringify(posted)}`)
-    // each running row ends with the context its transcript records; no line is set, so no bar
+    // each stack is as high as the context its session's transcript records; no alert is set, so no line runs across
     const sizes = sizesText(await contextsOf(played))
     if (!sizes) throw new Error('connect: no played session has a reply with usage in its transcript')
-    await waitFor(`${SIZES} === ${JSON.stringify(sizes)} && !document.querySelector('.cc__bar')`, `the context sizes ${sizes}, no bar`)
+    await waitFor(`${STACKS} === ${JSON.stringify(sizes)} && !document.querySelector('.berth__line')`, `the context sizes ${sizes}, no line`)
     await shoot(theme, 'connected')
     const own = String(countHooks((JSON.parse(before.toString('utf8')) as { hooks?: unknown }).hooks).commands)
     emit('system:navigate', { screen: 'hooks' })
     await waitFor(
-      `document.querySelector('.list-row--selected')?.textContent.includes('Connect to Claude Code') && document.querySelector('.list-pane__count')?.textContent === ${JSON.stringify(own)} && [...document.querySelectorAll('.nav-item')].find((b) => b.textContent.includes('Hooks'))?.querySelector('.nav-item__count')?.textContent === ${JSON.stringify(own)}`,
-      'the Claudock row on Hooks, with the counts as before connecting'
+      `document.querySelector('.list-row--selected')?.textContent.includes('Connect to Claude Code') && document.querySelectorAll('.ldl__list .list-row').length === ${own} + 1`,
+      'the Claudock row on Hooks, beside as many hooks as before connecting'
     )
     await shoot(theme, 'connected-hooks')
     await click('Disconnect…')
@@ -262,19 +263,28 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
       `document.querySelector('.cc__row--waiting')?.textContent.includes(${JSON.stringify(path.basename(a.cwd))}) && document.querySelectorAll('.cc__row').length === 3 && [...document.querySelectorAll('.lim__top b')].map((b) => b.textContent).join(' ') === '42% 61%'`,
       'the waiting session and both limits'
     )
-    await waitPop(`${SIZES} === ${JSON.stringify(sizes)} && !document.querySelector('.cc__bar')`, `the context sizes ${sizes}, no bar`)
+    await waitPop(`${SIZES} === ${JSON.stringify(sizes)} && !document.querySelector('.cc__line')`, `the context sizes ${sizes}, no line`)
     await shoot(theme, 'menubar', pop)
-    // a line at 500k: every row with a size gets its bar, and a session at or over it reads strong with a full clay bar
+    // a line at 500k: on every bar and across every stack, each filled to its session's context; one at or over it reads strong
     const line = (await alertPrefs()).contextLine
     const LINE = 500_000
     const known = contexts.filter((c): c is number => c !== null)
-    const widths = known.map((c) => Math.min(1, c / LINE) * 100)
+    const pieces = known.map((c) => Math.min(20, Math.ceil(c / 50_000 - 0.5)))
+    const full = contexts.map((c) => Math.floor((c ?? 0) / 25_000))
+    const rows = Math.max(40, Math.ceil(Math.max(LINE, ...known) / 25_000 / 5) * 5) / 5
     await setAlertPrefs({ contextLine: LINE })
     try {
-      const drawn = `document.querySelectorAll('.cc__bar').length === ${known.length} && document.querySelectorAll('.cc__fill--over').length === ${known.filter((c) => c >= LINE).length} && [...document.querySelectorAll('.cc__size--over')].map((e) => e.textContent).join(' ') === ${JSON.stringify(sizesText(known.filter((c) => c >= LINE)))} && JSON.stringify([...document.querySelectorAll('.cc__fill')].map((e) => Math.round(parseFloat(e.style.width) * 10))) === ${JSON.stringify(JSON.stringify(widths.map((w) => Math.round(w * 10))))}`
-      await waitPop(drawn, 'the bars toward 500k in the popover')
+      const count = (outer: string, inner: string): string => `JSON.stringify([...document.querySelectorAll('${outer}')].map((e) => e.querySelectorAll('${inner}').length))`
+      const over = JSON.stringify(sizesText(known.filter((c) => c >= LINE)))
+      await waitPop(
+        `[...document.querySelectorAll('.cc__line')].map((e) => e.style.left).join() === '${known.map(() => '50%').join()}' && [...document.querySelectorAll('.cc__size--over')].map((e) => e.textContent).join(' ') === ${over} && ${count('.cc__bar', '.is-full')} === '${JSON.stringify(pieces)}'`,
+        'the bars and the line at 500k in the popover'
+      )
       await shoot(theme, 'menubar-line', pop)
-      await waitFor(drawn, 'the bars toward 500k on Today')
+      await waitFor(
+        `[...document.querySelectorAll('.berth__line')].map((e) => Math.round(parseFloat(e.style.bottom))).join() === '${contexts.map(() => Math.round((LINE / 25_000 / 5 / rows) * 100)).join()}' && ${count('.berth__stack', '.is-full')} === '${JSON.stringify(full)}'`,
+        'the stacks and the line at 500k on Today'
+      )
       await shoot(theme, 'connected-line')
     } finally {
       await setAlertPrefs({ contextLine: line })
@@ -345,10 +355,10 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
           line.message.usage = { ...line.message.usage, input_tokens: 10, cache_creation_input_tokens: 1990, cache_read_input_tokens: context - 2000 }
           await fsp.appendFile(transcript, JSON.stringify(line) + '\n')
           await tool()
-          await waitFor(`${SIZES} === ${JSON.stringify(sizesText([contexts[0], context, contexts[2]]))}`, `the working session at ${formatTokens(context)}`)
+          await waitFor(`${STACKS} === ${JSON.stringify(sizesText([contexts[0], context, contexts[2]]))}`, `the working session at ${formatTokens(context)}`)
           await sleep(500)
         }
-        const title = await js<string>(`document.querySelector('.cc__row--working .cc__name').firstChild.textContent`)
+        const title = await js<string>(`document.querySelector('.berth--working .berth__name').textContent`)
         const before = postedAlertTexts().length
         await setAlertPrefs({ contextLine: LINE })
         try {
@@ -361,7 +371,7 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
           await fsp.utimes(transcript, atime, mtime)
           await tool()
         }
-        await waitFor(`${SIZES} === ${JSON.stringify(sizes)}`, 'the working session back where it was')
+        await waitFor(`${STACKS} === ${JSON.stringify(sizes)}`, 'the working session back where it was')
         const said = postedAlertTexts().slice(before).filter((t) => t.title.includes('context'))
         if (said.length !== 1 || said[0].title !== `${title} is at 500k context` || !new RegExp(`^${path.basename(b.cwd)} · .+ in$`).test(said[0].body)) {
           throw new Error(`menubar: expected one alert "${title} is at 500k context", got ${JSON.stringify(said)}`)
@@ -425,7 +435,7 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
     await shoot(theme, 'profiles-menubar', pop)
     await toggleMenu()
     await js(`[...document.querySelectorAll('.profile-row')].find((r) => r.textContent.includes('Default'))?.click()`)
-    await waitFor(`document.querySelector('.titlebar__profile-name')?.textContent === 'Default' && [...document.querySelectorAll('.lim button')].some((b) => b.textContent.trim() === 'Disconnect')`, 'Default open again')
+    await waitFor(`document.querySelector('.titlebar__profile-name')?.textContent === 'Default' && [...document.querySelectorAll('.today__limits button')].some((b) => b.textContent.trim() === 'Disconnect')`, 'Default open again')
     await click('Disconnect')
     await waitFor(`document.querySelector('dialog[open] .diff')`, 'the Disconnect dialog')
     await click('Disconnect', `document.querySelector('dialog[open]')`)
@@ -434,7 +444,7 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
     await toggleMenu()
     await js(`[...document.querySelectorAll('.profile-row')].find((r) => r.textContent.includes('Work'))?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`)
     await click('Remove from Claudock', `document.querySelector('.profile-menu')`)
-    await waitFor(`!document.querySelector('.titlebar__profile-name')`, 'Work removed')
+    await waitFor(`document.querySelector('.titlebar__profile-name')?.textContent === '~/.claude'`, 'Work removed')
     await toggleMenu()
     await js(`document.querySelectorAll('.toast__close').forEach((b) => b.click())`)
     if (!before.equals(await fsp.readFile(file))) throw new Error('profiles: settings.json is not byte for byte what it was before connecting')
@@ -523,11 +533,12 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })()`)
 
-    await waitFor(`[...document.querySelectorAll('.detail-pane .badge')].some((b) => b.textContent === 'Archived') && !document.querySelector('.toast')`, 'the Archived badge, no toast left')
+    const kept = `[...document.querySelectorAll('.detail-pane .facts__row')].some((r) => r.textContent === 'Kept byArchive')`
+    await waitFor(`${kept} && !document.querySelector('.toast')`, 'the fact that only the archive has it, no toast left')
     await click('Copy resume command', `document.querySelector('.detail-pane')`)
-    // put back: the badge goes once the list reloads
+    // put back: the fact goes once the list reloads
     await waitFor(
-      `document.querySelector('.ses-cmd')?.textContent.includes('--resume ${target.id}') && ![...document.querySelectorAll('.detail-pane .badge')].some((b) => b.textContent === 'Archived')`,
+      `document.querySelector('.ses-cmd')?.textContent.includes('--resume ${target.id}') && !${kept}`,
       'the session put back and its resume command'
     )
     const back = await fsp.readFile(live)
@@ -577,11 +588,11 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
     const next = `${maj}.${min + 1}.0`
     const notes = [
       { title: 'Update from inside Claudock', text: 'Update downloads the new version, swaps the app and restarts it. No more release page or npx command.', screen: null },
-      { title: "What's new, after every update", text: 'This sheet. Open it again from the version in the sidebar.', screen: null },
+      { title: "What's new, after every update", text: 'This sheet. Open it again from the version in the folder menu.', screen: null },
       { title: 'Auto delete listens again', text: 'In Storage, its switch turns off, and a new age sticks, without a run first.', screen: 'storage' as ScreenId }
     ]
     emit('system:update', await showUpdateForShot(next, notes, 98_400_000))
-    await waitFor(`document.querySelector('.update-trigger')`, 'the footer offering the update')
+    await waitFor(`document.querySelector('.update-trigger')`, 'the header offering the update')
     await js(`document.querySelector('.update-trigger').click()`)
     await waitFor(`document.querySelectorAll('.update-pop__list li').length === 3 && document.querySelector('.update-pop small')?.textContent === '98 MB'`, 'the popover with three highlights and the size')
     await shoot(theme, 'update-pop')
@@ -591,18 +602,20 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
     await sleep(300) // the bar's width transition
     await shoot(theme, 'update-progress')
     showStatusForShot({ phase: 'ready', version: next })
-    await waitFor(`document.querySelector('.update-trigger--ready')?.textContent.includes('Restart to update')`, 'Restart to update')
+    await waitFor(`document.querySelector('.update-trigger')?.textContent.includes('Restart to update')`, 'Restart to update')
     await shoot(theme, 'update-restart')
     showStatusForShot({ phase: 'idle' })
     clearUpdateForShot()
     emit('system:update', null)
-    await waitFor(`document.querySelector('.version-trigger')`, 'the plain footer')
+    await waitFor(`!document.querySelector('.update')`, 'the plain header')
     await cacheNotes(__APP_VERSION__, `https://github.com/behkha/claudock/releases/tag/v${__APP_VERSION__}`, notes)
-    await js(`document.querySelector('.version-trigger').click()`)
+    await js(`document.querySelector('.titlebar__profile').click()`)
+    await waitFor(`document.querySelector('.profile-menu__version')?.textContent.endsWith('v${__APP_VERSION__}')`, 'the version in the folder menu')
+    await js(`document.querySelector('.profile-menu__version').click()`)
     await waitFor(`document.querySelectorAll('dialog[open] .whatsnew__note').length === 3 && document.querySelector('dialog[open] .whatsnew__link')?.textContent === 'Open Storage'`, "What's new with three notes")
     await shoot(theme, 'whatsnew')
     await click('Done', `document.querySelector('dialog[open]')`)
-    await waitFor(`!document.querySelector('dialog[open]') && document.querySelector('.version-trigger')`, "the footer after What's new closed")
+    await waitFor(`!document.querySelector('dialog[open]') && !document.querySelector('.profile-menu')`, "What's new closed")
   }
 
   async function diskFlow(theme: 'light' | 'dark'): Promise<void> {
@@ -960,7 +973,7 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
       await waitFor(`!${row('Toggle todos')}?.querySelector('.sc-dot')`, 'Toggle todos back')
       if (await block('Global')) throw new Error('shortcuts: an empty Global block was left')
       await click('Reset all 4')
-      await waitFor(`![...document.querySelectorAll('.page__actions button')].some((b) => b.textContent.startsWith('Reset all'))`, 'everything back')
+      await waitFor(`![...document.querySelectorAll('.words__tools button')].some((b) => b.textContent.startsWith('Reset all'))`, 'everything back')
       const after = await read()
       if (JSON.stringify(after) !== JSON.stringify([{ context: 'Chat', bindings: { 'ctrl+q': 'chat:quickOpen' } }])) throw new Error(`shortcuts: reset all left ${JSON.stringify(after)}`)
       await chip('Chat')
@@ -1326,12 +1339,11 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
     if ((JSON.parse(await fsp.readFile(kept, 'utf8')) as { dismissed: string[] }).dismissed.length !== 0) throw new Error('rules: Undo left the rule marked')
     await waitFor(`!document.querySelector('.toast')`, 'the toast gone')
 
-    // Today's chip and the sidebar count, and the alert: off by default, so a rule saved now alerts nobody; switched
+    // Today's chip and the alert: off by default, so a rule saved now alerts nobody; switched
     // on, a rule saved after that alerts exactly once, however often the files are read again
     emit('system:navigate', { screen: 'today' })
     const chipText = `[...document.querySelectorAll('.today__chip')].map((c) => c.textContent).find((t) => t.includes('to check'))`
-    const navCount = `[...document.querySelectorAll('.nav-item')].find((b) => b.querySelector('.nav-item__label')?.textContent === 'Permissions')?.querySelector('.nav-item__count')?.textContent`
-    await waitFor(`${chipText} === '6 rules to check' && ${navCount} === '6'`, "Today's chip and the sidebar count at 6")
+    await waitFor(`${chipText} === '6 rules to check'`, "Today's chip at 6")
     await shoot(theme, 'today-rules')
     const docsFile = path.join(os.homedir(), 'docs-site', '.claude', 'settings.local.json')
     const docsBefore = await fsp.readFile(docsFile)
@@ -1348,7 +1360,7 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
       if (was.ruleSecret) throw new Error('rules: the alert is on by default')
       // a rule that alerted once never alerts again, so each pass saves its own
       await save(`Bash(STRIPE_SECRET_KEY=fake-stripe-key-${theme} npm run seed)`)
-      await waitFor(`${chipText} === '7 rules to check' && ${navCount} === '7'`, 'the chip and the count at 7')
+      await waitFor(`${chipText} === '7 rules to check'`, 'the chip at 7')
       await setAlertPrefs({ ruleSecret: true })
       await save(`Bash(SENTRY_AUTH_TOKEN=fake-sentry-token-${theme} npm run release)`)
       await projectRules()

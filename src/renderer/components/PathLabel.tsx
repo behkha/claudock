@@ -16,10 +16,7 @@ export interface PathLabelProps {
 /** Split into a shrinking head and a fixed tail so the END of the path (file name) always stays visible. */
 function split(p: string): [string, string] {
   const i = Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\'))
-  if (i <= 0) return ['', p]
-  const j = Math.max(p.lastIndexOf('/', i - 1), p.lastIndexOf('\\', i - 1))
-  const cut = j > 0 ? j : i
-  return [p.slice(0, cut), p.slice(cut)]
+  return i <= 0 ? ['', p] : [p.slice(0, i), p.slice(i)]
 }
 
 const fm = (): string => (isMac() ? 'Finder' : window.claudock.platform === 'win32' ? 'Explorer' : 'file manager')

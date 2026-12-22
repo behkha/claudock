@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MessagesSquare, MoreHorizontal } from 'lucide-react'
 import type { ArchiveList, ArchiveStatus, ArchivedSession, SearchHit } from '@shared/api/archive'
-import { formatBytes, formatCount, formatDate, formatRelative } from '@shared/format'
-import { Badge, Chip, ConfirmDialog, EmptyState, IconButton, ListDetailLayout, ListPane, ListRow, Toggle, useToast } from '@/components'
+import { formatBytes, formatCount } from '@shared/format'
+import { Chip, ConfirmDialog, EmptyState, IconButton, ListDetailLayout, ListGroup, ListPane, ListRow, Toggle, useToast } from '@/components'
 import { api, useEvent } from '@/lib/api'
+import { dayGroup, shortWhen } from '@/lib/dates'
 import { useSelectId } from '@/lib/hooks'
 import { useNav, type ScreenProps } from '@/lib/nav'
+import { projectName } from './names'
 import { SessionDetail } from './SessionDetail'
 import './sessions.css'
 
@@ -25,12 +27,6 @@ function split(sel: string | undefined): [string | undefined, number | undefined
   if (i < 0) return [sel, undefined]
   const n = Number(sel.slice(i + 1))
   return [sel.slice(0, i), Number.isFinite(n) ? n : undefined]
-}
-
-/** The folder a session ran in, by name (else the project folder Claude Code made for it). */
-export function projectName(s: ArchivedSession): string {
-  if (s.cwd) return s.cwd.split(/[\\/]+/).filter(Boolean).pop() ?? s.cwd
-  return s.projectId.replace(/^-+/, '') || '/'
 }
 
 const lastMs = (s: ArchivedSession): number => s.endMs ?? s.mtimeMs
@@ -217,15 +213,15 @@ export default function SessionsScreen({ selectId }: ScreenProps): JSX.Element {
             search={{ value: query, onChange: setQuery, placeholder: 'Search every session' }}
             filters={
               <div className="ses-filters" role="group" aria-label="Show">
-                <Chip selected={filter === 'all'} onClick={() => setFilter('all')}>
+                <Chip selected={filter === 'all'} onClick={() => setFilter('all')} count={data ? formatCount(data.sessions.length) : undefined}>
                   All
                 </Chip>
-                <Chip selected={filter === 'archived'} onClick={() => setFilter('archived')} disabled={archivedCount === 0 && filter !== 'archived'}>
-                  Archived{archivedCount > 0 ? ` ${formatCount(archivedCount)}` : ''}
+                <Chip selected={filter === 'archived'} onClick={() => setFilter('archived')} disabled={archivedCount === 0 && filter !== 'archived'} count={archivedCount > 0 ? formatCount(archivedCount) : undefined}>
+                  Archived
                 </Chip>
                 {olderDays !== null ? (
-                  <Chip selected={filter === 'older'} onClick={() => setFilter('older')}>
-                    Older than {olderDays} days · {formatCount(olderCount)}
+                  <Chip selected={filter === 'older'} onClick={() => setFilter('older')} count={formatCount(olderCount)}>
+                    Older than {olderDays} days
                   </Chip>
                 ) : null}
               </div>
@@ -240,7 +236,7 @@ export default function SessionsScreen({ selectId }: ScreenProps): JSX.Element {
                 description={hits ? 'Try other words.' : undefined}
               />
             }
-            windowed={hits ? undefined : { rowHeight: 54 }}
+            windowed={hits ? undefined : { rowHeight: 60 }}
             footer={
               status ? (
                 <div className="ses-status" ref={menuRoot}>
@@ -291,30 +287,24 @@ export default function SessionsScreen({ selectId }: ScreenProps): JSX.Element {
               ) : undefined
             }
           >
-            {data && !(searching && !hits) ? rows.map(({ s, hit }) => (
-              <ListRow
-                key={s.key}
-                title={s.title || (s.pending ? 'Reading…' : 'Untitled session')}
-                subtitle={
-                  hit ? (
-                    <Snippet hit={hit} />
-                  ) : (
-                    <>
-                      {s.archived ? (
-                        <span className="ses-badge">
-                          <Badge tone="oat">Archived</Badge>
-                        </span>
-                      ) : null}
-                      {projectName(s)} · {formatRelative(lastMs(s))}
-                    </>
+            {data && !(searching && !hits)
+              ? rows.flatMap(({ s, hit }, i) => {
+                  const group = dayGroup(lastMs(s))
+                  const row = (
+                    <ListRow
+                      key={s.key}
+                      title={s.title || (s.pending ? 'Reading…' : 'Untitled session')}
+                      subtitle={hit ? <Snippet hit={hit} /> : s.archived ? `${projectName(s)} · archived` : projectName(s)}
+                      meta={shortWhen(lastMs(s))}
+                      dimmed={s.pending}
+                      selected={s.key === key}
+                      onSelect={() => select(s, hit)}
+                    />
                   )
-                }
-                meta={hit ? formatDate(lastMs(s)) : formatBytes(s.bytes)}
-                dimmed={s.pending}
-                selected={s.key === key}
-                onSelect={() => select(s, hit)}
-              />
-            )) : null}
+                  // hits come best match first, so dates head only the full list
+                  return hits || (i > 0 && dayGroup(lastMs(rows[i - 1].s)) === group) ? [row] : [<ListGroup key={`g:${group}`}>{group}</ListGroup>, row]
+                })
+              : null}
           </ListPane>
         }
         detail={

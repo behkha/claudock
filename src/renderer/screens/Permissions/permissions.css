@@ -4,75 +4,49 @@
   place-items: center;
   padding: 40px 0;
 }
-/* This profile: which of its two files, then the filter once there are enough rules to need one */
-.pm-toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.pm-toolbar .search-field {
-  flex: 1;
-  min-width: 180px;
-  max-width: 360px;
+.page__toolbar > .search-field {
+  max-width: var(--list-pane-w);
 }
 .pm-note {
   color: var(--text-3);
   font-size: var(--fs-small);
 }
-.pm-banner {
+.pm-count {
+  margin-left: 4px;
+  color: var(--text-3);
+  font-weight: 400;
+}
+.pm-mode {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: var(--radius-control);
-  border: var(--hair) solid var(--border-strong);
-  background: var(--surface);
-  font-size: var(--fs-small);
+  gap: 16px;
+  min-height: 64px;
+  padding: 8px 12px 8px 24px;
 }
-.pm-banner svg {
-  flex: none;
-  color: var(--danger);
+.pm-mode h2 {
+  font-size: var(--fs-heading);
 }
-.pm-banner__text {
-  flex: 1;
-  min-width: 0;
+.pm-mode > .field {
+  margin-left: auto;
 }
-
-.pm-mode {
-  display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  align-items: center;
-  gap: 20px;
+.pm-mode .field__control {
+  width: auto;
+  border-color: transparent;
+  border-radius: var(--radius-pill);
+  text-align-last: right;
+  field-sizing: content;
 }
-@media (max-width: 800px) {
-  .pm-mode {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.pm-mode__desc {
-  color: var(--text-2);
-  max-width: 62ch;
+.pm-mode .field__control:hover {
+  background: var(--hover);
 }
 .pm-caution {
-  display: flex;
-  gap: 10px;
-  margin-top: 16px;
-  padding: 10px 14px;
-  border-radius: var(--radius-control);
-  border: var(--hair) solid var(--danger);
   color: var(--danger);
-  font-size: var(--fs-small);
-}
-.pm-caution svg {
-  flex: none;
-  margin-top: 2px;
 }
 
 .pm-lists {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--gap);
   align-items: start;
 }
 
@@ -81,42 +55,48 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 8px;
-  margin-bottom: 12px;
-}
-.pm-add .btn {
-  height: 36px;
 }
 .pm-empty {
+  margin-top: 12px;
   color: var(--text-3);
   font-size: var(--fs-small);
 }
 .pm-rules {
   display: flex;
   flex-direction: column;
+  margin-top: 8px;
 }
 .pm-rule {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 0;
+  gap: 4px;
+  min-height: 44px;
+}
+.pm-rule + .pm-rule {
   border-top: var(--hair) solid var(--border);
 }
 .pm-rule__text {
   flex: 1;
   min-width: 0;
-  font-size: var(--fs-small);
+  font-size: var(--fs-caption);
   overflow-wrap: anywhere;
 }
 .pm-move {
   flex: none;
-  height: 28px;
-  max-width: 108px;
+  height: 32px;
   padding: 0 6px;
-  border: var(--hair) solid var(--border-strong);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text-2);
-  font-size: var(--fs-caption);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-3);
+  font-size: var(--fs-small);
+}
+.pm-move:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.pm-rule > .icon-btn {
+  margin-right: -10px;
 }
 
 /* ---------- Projects: every rule saved in a project, one table ---------- */
@@ -126,10 +106,9 @@
   gap: 8px;
 }
 .pm-table-wrap {
-  border: var(--hair) solid var(--border);
+  padding: 4px 10px 10px;
   border-radius: var(--radius-card);
   background: var(--surface);
-  overflow: hidden;
 }
 .pm-table {
   width: 100%;
@@ -137,18 +116,15 @@
   table-layout: fixed;
 }
 .pm-table th {
-  padding: 8px 14px;
-  background: var(--surface-sunken);
+  height: 42px;
+  padding: 0 14px;
   color: var(--text-3);
-  font-size: var(--fs-caption);
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: var(--fs-small);
+  font-weight: 400;
   text-align: left;
 }
 .pm-table td {
   padding: 0 14px;
-  border-top: var(--hair) solid var(--border);
   vertical-align: middle;
 }
 .pm-table .pm-table__dot {
@@ -170,6 +146,12 @@
 .pm-prow:hover {
   background: var(--hover);
 }
+.pm-prow td:first-child {
+  border-radius: 14px 0 0 14px;
+}
+.pm-prow td:last-child {
+  border-radius: 0 14px 14px 0;
+}
 /* a flagged rule: it holds a secret */
 .pm-dot {
   display: block;
@@ -185,7 +167,7 @@
 .pm-prow__open {
   display: block;
   width: 100%;
-  min-height: 36px;
+  min-height: 48px;
   padding: 6px 0;
   border: 0;
   background: transparent;
@@ -206,16 +188,16 @@
 .pm-table mark,
 .pm-sheet mark {
   padding: 0 2px;
-  border-radius: 2px;
-  background: var(--oat);
+  border-radius: 4px;
+  background: var(--selected);
   color: var(--text);
 }
 
 /* ---------- the rule's sheet ---------- */
 .pm-sheet__rule {
   display: block;
-  padding: 10px 12px;
-  border-radius: var(--radius-control);
+  padding: 14px 16px;
+  border-radius: 16px;
   background: var(--surface-sunken);
   font-size: var(--fs-small);
   overflow-wrap: anywhere;

@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Info, Puzzle, Store } from 'lucide-react'
+import { Info, Puzzle } from 'lucide-react'
 import type { MarketplaceInfo, PluginInfo } from '@shared/api/plugins'
 import { formatDate, tildify } from '@shared/format'
 import { Badge, Button, Chip, DetailPane, EmptyState, ListDetailLayout, ListGroup, ListPane, ListRow, Spinner, Toggle } from '@/components'
 import { api, useApi } from '@/lib/api'
 import { useHome, useSelectId } from '@/lib/hooks'
 import { useNav, type ScreenProps } from '@/lib/nav'
-import { ChipList, Dot, useNotify } from '../_ext/ui'
+import { ChipList, useNotify } from '../_ext/ui'
 
 type Filter = 'all' | 'on' | 'off' | 'market'
 
@@ -103,25 +103,23 @@ export default function PluginsScreen({ selectId }: ScreenProps): JSX.Element {
       isEmpty={!!data && vp.length === 0 && vm.length === 0}
       empty={
         plugins.length === 0 && markets.length === 0 ? (
-          <EmptyState icon={<Puzzle />} title="No plugins installed" description="Plugins bundle skills, agents, commands and hooks. Install one with /plugin in Claude Code and it will show up here." />
+          <EmptyState icon={<Puzzle />} title="No plugins installed" description="Install one with /plugin in Claude Code." />
         ) : (
-          <EmptyState title="Nothing matches" description="Try another filter or clear the search." />
+          <EmptyState title="Nothing matches" />
         )
       }
-      footer={data ? 'Install and remove plugins with /plugin in Claude Code.' : undefined}
     >
       {data
         ? [
             ...(vp.length > 0
               ? [
-                  <ListGroup key="g:plugins">Installed plugins · {vp.length}</ListGroup>,
+                  <ListGroup key="g:plugins">Installed</ListGroup>,
                   ...vp.map((p) => (
                     <ListRow
                       key={p.key}
-                      leading={<Dot on={p.enabled} />}
                       title={p.name}
-                      subtitle={`${p.marketplace || 'no marketplace'}${p.version ? ` · v${p.version}` : ''}`}
-                      meta={contributes(p) || undefined}
+                      subtitle={contributes(p) || p.marketplace || undefined}
+                      meta={p.version ? `v${p.version}` : undefined}
                       dimmed={!p.enabled}
                       selected={plugin?.key === p.key && !market}
                       onSelect={() => setSelected(p.key)}
@@ -132,11 +130,10 @@ export default function PluginsScreen({ selectId }: ScreenProps): JSX.Element {
               : []),
             ...(vm.length > 0
               ? [
-                  <ListGroup key="g:markets">Marketplaces · {vm.length}</ListGroup>,
+                  <ListGroup key="g:markets">Marketplaces</ListGroup>,
                   ...vm.map((m) => (
                     <ListRow
                       key={marketId(m.name)}
-                      leading={<Store size={16} strokeWidth={1.8} />}
                       title={m.name}
                       subtitle={m.sourceText ? `${m.sourceKind}: ${tildify(m.sourceText, home)}` : m.sourceKind}
                       meta={m.pluginCount !== null ? pluralize(m.pluginCount, 'plugin') : undefined}
@@ -175,7 +172,7 @@ export default function PluginsScreen({ selectId }: ScreenProps): JSX.Element {
   } else if (plugin) {
     detail = <PluginDetail key={plugin.key} plugin={plugin} busy={busyKey === plugin.key} onToggle={(v) => void setEnabled(plugin, v)} onOpenMarket={(n) => setSelected(marketId(n))} />
   } else {
-    detail = <EmptyState icon={<Puzzle />} title="Select a plugin" description="Pick a plugin on the left to see what it adds and turn it on or off." />
+    detail = <EmptyState icon={<Puzzle />} title="Select a plugin" />
   }
 
   return <ListDetailLayout list={list} detail={detail} />
@@ -186,17 +183,7 @@ export default function PluginsScreen({ selectId }: ScreenProps): JSX.Element {
 function PluginDetail({ plugin, busy, onToggle, onOpenMarket }: { plugin: PluginInfo; busy: boolean; onToggle: (v: boolean) => void; onOpenMarket: (name: string) => void }): JSX.Element {
   const { navigate } = useNav()
   const team = useApi(() => api.team.members(), []).data?.plugin === plugin.key
-  const notify = useNotify()
   const c = plugin.contents
-  const stats: Array<{ label: string; n: number; screen?: 'skills' | 'agents' | 'commands' | 'hooks' | 'mcp' }> = c
-    ? [
-        { label: 'Skills', n: c.skills.length, screen: 'skills' },
-        { label: 'Agents', n: c.agents.length, screen: 'agents' },
-        { label: 'Commands', n: c.commands.length, screen: 'commands' },
-        { label: 'Hooks', n: c.hooks },
-        { label: 'MCP servers', n: c.mcpServers.length }
-      ]
-    : []
   return (
     <DetailPane
       title={plugin.name}
@@ -204,15 +191,31 @@ function PluginDetail({ plugin, busy, onToggle, onOpenMarket }: { plugin: Plugin
       reveal={plugin.rel ?? false}
       badges={
         <>
-          {plugin.version ? <Badge>v{plugin.version}</Badge> : null}
-          {c?.mod ? <Badge tone="oat">mod</Badge> : null}
           {team ? <Badge tone="oat">team</Badge> : null}
           {!plugin.installed ? <Badge tone="oat">{plugin.marketplace === 'builtin' ? 'built in' : 'not installed'}</Badge> : null}
           {plugin.state === 'unset' ? <Badge tone="oat">not in enabledPlugins</Badge> : null}
         </>
       }
+      facts={[
+        ['On', <Toggle checked={plugin.enabled} disabled={busy} onChange={onToggle} aria-label={plugin.name} />],
+        !!plugin.version && ['Version', plugin.version],
+        !!plugin.marketplace && [
+          'Marketplace',
+          <button type="button" className="ext-link" onClick={() => onOpenMarket(plugin.marketplace)}>
+            {plugin.marketplace}
+          </button>
+        ],
+        ['Scope', plugin.scope],
+        !!plugin.installedAt && ['Installed', formatDate(plugin.installedAt)],
+        !!plugin.lastUpdated && ['Updated', formatDate(plugin.lastUpdated)],
+        !!plugin.gitCommitSha && ['Commit', <span className="ext-mono">{plugin.gitCommitSha.slice(0, 10)}</span>],
+        !!plugin.author && ['Author', plugin.author],
+        !!plugin.homepage && ['Homepage', <span className="selectable">{plugin.homepage.replace(/^https?:\/\//, '')}</span>],
+        !!plugin.license && ['License', plugin.license]
+      ]}
+      pathName="Folder"
       actions={
-        plugin.rel || c?.mod || team ? (
+        c?.mod || team ? (
           <>
             {team ? (
               <Button variant="secondary" onClick={() => navigate('team')}>
@@ -224,42 +227,19 @@ function PluginDetail({ plugin, busy, onToggle, onOpenMarket }: { plugin: Plugin
                 Open in Mods
               </Button>
             ) : null}
-            {plugin.rel ? (
-              <Button variant="secondary" onClick={() => void api.system.reveal(plugin.rel as string).catch(notify.failed)}>
-                Reveal
-              </Button>
-            ) : null}
           </>
         ) : undefined
       }
     >
       <div className="ext-body">
-        <div className="ext-toggle-row">
-          <Toggle checked={plugin.enabled} disabled={busy} onChange={onToggle} label="Enabled" />
-        </div>
-
         <p className={plugin.description ? 'ext-desc' : 'ext-desc ext-desc--muted'}>{plugin.description || 'This plugin has no description.'}</p>
 
         {c ? (
           <section aria-label="What this plugin adds" className="ext-form">
-            <h2 className="ext-section-title">What it adds</h2>
-            <div className="ext-stats">
-              {stats.map((s) => (
-                <div key={s.label} className="ext-stat">
-                  <span className="ext-stat__n">{s.n}</span>
-                  <span className="ext-stat__label">{s.label}</span>
-                  {s.screen && s.n > 0 ? (
-                    <button type="button" className="ext-link ext-hint" onClick={() => navigate(s.screen as 'skills' | 'agents' | 'commands')}>
-                      View in {s.label}
-                    </button>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-            {c.skills.length > 0 ? <NameBlock title="Skills" items={c.skills} /> : null}
-            {c.commands.length > 0 ? <NameBlock title="Commands" items={c.commands.map((x) => `/${plugin.name}:${x}`)} /> : null}
-            {c.agents.length > 0 ? <NameBlock title="Agents" items={c.agents} /> : null}
-            {c.hookEvents.length > 0 ? <NameBlock title="Hook events" items={c.hookEvents} /> : null}
+            {c.skills.length > 0 ? <NameBlock title="Skills" items={c.skills} onOpen={() => navigate('skills')} /> : null}
+            {c.commands.length > 0 ? <NameBlock title="Commands" items={c.commands.map((x) => `/${plugin.name}:${x}`)} onOpen={() => navigate('commands')} /> : null}
+            {c.agents.length > 0 ? <NameBlock title="Agents" items={c.agents} onOpen={() => navigate('agents')} /> : null}
+            {c.hookEvents.length > 0 ? <NameBlock title="Hooks" n={c.hooks} items={c.hookEvents} /> : null}
             {c.mcpServers.length > 0 ? <NameBlock title="MCP servers" items={c.mcpServers} /> : null}
           </section>
         ) : plugin.installed ? (
@@ -269,83 +249,25 @@ function PluginDetail({ plugin, busy, onToggle, onOpenMarket }: { plugin: Plugin
           </div>
         ) : null}
 
-        <section aria-label="Details" className="ext-form">
-          <h2 className="ext-section-title">Details</h2>
-          <dl className="ext-deflist">
-            <dt>Key</dt>
-            <dd className="mono">{plugin.key}</dd>
-            <dt>Marketplace</dt>
-            <dd>
-              {plugin.marketplace ? (
-                <button type="button" className="ext-link" onClick={() => onOpenMarket(plugin.marketplace)}>
-                  {plugin.marketplace}
-                </button>
-              ) : (
-                '—'
-              )}
-            </dd>
-            {plugin.version ? (
-              <>
-                <dt>Version</dt>
-                <dd>{plugin.version}</dd>
-              </>
-            ) : null}
-            <dt>Scope</dt>
-            <dd>{plugin.scope}</dd>
-            {plugin.installedAt ? (
-              <>
-                <dt>Installed</dt>
-                <dd>{formatDate(plugin.installedAt)}</dd>
-              </>
-            ) : null}
-            {plugin.lastUpdated ? (
-              <>
-                <dt>Updated</dt>
-                <dd>{formatDate(plugin.lastUpdated)}</dd>
-              </>
-            ) : null}
-            {plugin.gitCommitSha ? (
-              <>
-                <dt>Commit</dt>
-                <dd className="mono">{plugin.gitCommitSha.slice(0, 10)}</dd>
-              </>
-            ) : null}
-            {plugin.author ? (
-              <>
-                <dt>Author</dt>
-                <dd>{plugin.author}</dd>
-              </>
-            ) : null}
-            {plugin.homepage ? (
-              <>
-                <dt>Homepage</dt>
-                <dd className="mono">{plugin.homepage}</dd>
-              </>
-            ) : null}
-            {plugin.license ? (
-              <>
-                <dt>License</dt>
-                <dd>{plugin.license}</dd>
-              </>
-            ) : null}
-          </dl>
-        </section>
-
-        <div className="ext-note">
-          <Info size={16} strokeWidth={1.8} aria-hidden />
-          <span>Install and remove plugins with /plugin in Claude Code. Here you can only turn them on or off.</span>
-        </div>
-        <p className="ext-foot">Turning a plugin on or off writes enabledPlugins in settings.json. A snapshot is kept in Backups.</p>
       </div>
     </DetailPane>
   )
 }
 
-function NameBlock({ title, items }: { title: string; items: string[] }): JSX.Element {
+function NameBlock({ title, items, n = items.length, onOpen }: { title: string; items: string[]; n?: number; onOpen?: () => void }): JSX.Element {
   const shown = items.slice(0, 40)
   return (
     <div className="ext-field">
-      <span className="ext-label">{title}</span>
+      <span className="ext-label">
+        {onOpen ? (
+          <button type="button" className="ext-link" onClick={onOpen}>
+            {title}
+          </button>
+        ) : (
+          title
+        )}{' '}
+        <span className="ext-count">{n}</span>
+      </span>
       <ChipList items={shown} />
       {items.length > shown.length ? <span className="ext-hint">and {items.length - shown.length} more</span> : null}
     </div>
@@ -362,28 +284,21 @@ function MarketDetail({ market, plugins, onOpen }: { market: MarketplaceInfo; pl
       title={market.name}
       path={market.installLocation || undefined}
       reveal={false}
-      badges={<Badge tone="oat">marketplace</Badge>}
+      facts={[
+        ['Source', market.sourceKind],
+        !!market.sourceText && ['From', <span className="ext-mono">{tildify(market.sourceText, home)}</span>],
+        !!market.lastUpdated && ['Updated', formatDate(market.lastUpdated)],
+        ['Plugins listed', market.pluginCount ?? 'Unknown'],
+        ['Known to Claude Code', market.known ? 'Yes' : 'No'],
+        ['In settings', market.inSettings ? 'Yes' : 'No']
+      ]}
+      pathName="Folder"
     >
       <div className="ext-body">
-        <dl className="ext-deflist">
-          <dt>Source</dt>
-          <dd>
-            {market.sourceKind}
-            {market.sourceText ? <span className="mono"> · {tildify(market.sourceText, home)}</span> : null}
-          </dd>
-          <dt>Last updated</dt>
-          <dd>{market.lastUpdated ? formatDate(market.lastUpdated) : '—'}</dd>
-          <dt>Plugins listed</dt>
-          <dd>{market.pluginCount ?? 'Unknown (its catalog could not be read)'}</dd>
-          <dt>Known to Claude Code</dt>
-          <dd>{market.known ? 'Yes (plugins/known_marketplaces.json)' : 'No'}</dd>
-          <dt>Declared in settings</dt>
-          <dd>{market.inSettings ? 'Yes (extraKnownMarketplaces)' : 'No'}</dd>
-        </dl>
         <section aria-label="Installed from this marketplace" className="ext-form">
           <h2 className="ext-section-title">Installed from here</h2>
           {installed.length === 0 ? (
-            <p className="ext-hint">No installed plugins come from this marketplace.</p>
+            <p className="ext-hint">None</p>
           ) : (
             <div className="ext-chiplist">
               {installed.map((p) => (
@@ -394,10 +309,6 @@ function MarketDetail({ market, plugins, onOpen }: { market: MarketplaceInfo; pl
             </div>
           )}
         </section>
-        <div className="ext-note">
-          <Info size={16} strokeWidth={1.8} aria-hidden />
-          <span>Add and remove marketplaces with /plugin in Claude Code. This list is read-only.</span>
-        </div>
       </div>
     </DetailPane>
   )

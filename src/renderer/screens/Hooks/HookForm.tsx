@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FolderOpen, Trash2 } from 'lucide-react'
 import type { HookEntry, HookInput } from '@shared/api/hooks'
-import { Badge, Button, ConfirmDialog, DetailPane, Select, TextField } from '@/components'
+import { Button, ConfirmDialog, DetailPane, SaveDock, Select, TextField } from '@/components'
 import { api } from '@/lib/api'
 import { useDebounced } from '@/lib/hooks'
 import { useNavGuard } from '@/lib/nav'
@@ -24,13 +23,13 @@ const same = (a: FormState, b: FormState): boolean =>
 
 const TOOL_EVENTS = ['PreToolUse', 'PostToolUse', 'PermissionRequest']
 
-function matcherHint(event: string): string {
-  if (TOOL_EVENTS.includes(event)) return 'A tool name or pattern, such as Bash, Edit|Write or mcp__.*. Empty or * matches every tool.'
-  if (event === 'SessionStart') return 'When the session starts: startup, resume, clear or compact. Empty matches all.'
-  if (event === 'PreCompact') return 'manual or auto. Empty matches both.'
-  if (event === 'Notification') return 'Which notification to react to. Empty matches all.'
-  if (['UserPromptSubmit', 'Stop', 'SubagentStop'].includes(event)) return 'This event does not use a matcher. Leave it empty.'
-  return 'Leave empty to match everything.'
+/** What the matcher can hold for an event; an empty one matches everything. */
+function matcherExample(event: string): string {
+  if (TOOL_EVENTS.includes(event)) return 'Bash, Edit|Write, mcp__.*'
+  if (event === 'SessionStart') return 'startup, resume, clear, compact'
+  if (event === 'PreCompact') return 'manual, auto'
+  if (['UserPromptSubmit', 'Stop', 'SubagentStop'].includes(event)) return 'Not used by this event'
+  return 'All'
 }
 
 export interface HookFormProps {
@@ -114,20 +113,12 @@ export function HookForm({ entry, newEvent, events, filePath, fileName, onSave, 
         title={entry ? form.event : 'New hook'}
         path={filePath}
         reveal={fileName}
-        badges={<>{entry ? <Badge tone="oat">{entry.matcher ?? 'all'}</Badge> : null}{dirty && entry ? <Badge tone="accent">Unsaved</Badge> : null}</>}
         actions={
-          <>
-            <Button variant="primary" onClick={() => void save()} disabled={!canSave} loading={saving}>
-              {entry ? 'Save' : 'Add hook'}
+          entry ? (
+            <Button variant="danger" onClick={() => setConfirmRemove(true)}>
+              Remove hook
             </Button>
-            {entry === null ? (
-              <Button onClick={onCancelNew}>Cancel</Button>
-            ) : (
-              <Button variant="danger" icon={<Trash2 />} onClick={() => setConfirmRemove(true)}>
-                Remove
-              </Button>
-            )}
-          </>
+          ) : undefined
         }
       >
         <form
@@ -138,38 +129,48 @@ export function HookForm({ entry, newEvent, events, filePath, fileName, onSave, 
           }}
         >
           <Select label="Event" value={form.event} options={eventOptions.map((v) => ({ value: v, label: v }))} onChange={(v) => set('event', v)} />
-          <TextField label="Matcher" mono placeholder="all" spellCheck={false} hint={matcherHint(form.event)} value={form.matcher} onChange={(e) => set('matcher', e.target.value)} />
-          <Select label="Type" value={form.type} options={typeOptions} onChange={(v) => set('type', v)} />
+          <TextField label="Matcher" mono placeholder={matcherExample(form.event)} spellCheck={false} value={form.matcher} onChange={(e) => set('matcher', e.target.value)} />
           <TextField
+            className="hk-wide"
             label={commandLabel}
             mono
             multiline
             rows={5}
             spellCheck={false}
-            hint={form.type === 'command' ? 'Runs in your shell. Claude Code sends details of the event to it as JSON on stdin.' : undefined}
             value={form.command}
             onChange={(e) => set('command', e.target.value)}
           />
           {scripts.length > 0 ? (
-            <div className="hk-scripts">
+            <div className="hk-scripts hk-wide">
               {scripts.map((s) => (
-                <Button key={s} icon={<FolderOpen />} onClick={() => api.system.reveal(s).catch(() => undefined)}>
+                <Button key={s} size="sm" onClick={() => api.system.reveal(s).catch(() => undefined)}>
                   Reveal {s.split(/[\\/]/).pop()}
                 </Button>
               ))}
             </div>
           ) : null}
+          {typeOptions.length > 1 ? <Select label="Type" value={form.type} options={typeOptions} onChange={(v) => set('type', v)} /> : null}
           <TextField
             label="Timeout (seconds)"
             type="number"
             min={1}
             placeholder="Default"
             error={timeoutError}
-            hint="Claude Code stops the hook after this long. Leave empty for the default."
             value={form.timeout}
             onChange={(e) => set('timeout', e.target.value)}
           />
         </form>
+        {dirty || !entry ? (
+          <SaveDock
+            label={entry ? undefined : 'New hook'}
+            saveLabel={entry ? 'Save' : 'Add hook'}
+            discardLabel={entry ? 'Discard' : 'Cancel'}
+            saving={saving}
+            disabled={!canSave}
+            onSave={() => void save()}
+            onDiscard={() => (entry ? setForm(baseline) : onCancelNew())}
+          />
+        ) : null}
       </DetailPane>
 
       <ConfirmDialog

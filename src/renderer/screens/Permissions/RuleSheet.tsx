@@ -97,7 +97,7 @@ export function RuleSheet({
                 Not a secret
               </Button>
             ) : null}
-            <Button variant="primary" loading={busy} onClick={() => onRemove(rule)}>
+            <Button variant="danger" loading={busy} onClick={() => onRemove(rule)}>
               Remove rule
             </Button>
           </div>

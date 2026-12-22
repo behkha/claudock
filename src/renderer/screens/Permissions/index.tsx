@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AlertTriangle, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { X } from 'lucide-react'
 import type { PermissionsData, RuleList } from '@shared/api/permissions'
 import { SETTINGS_FILES, type SettingsFileName } from '@shared/api/settings'
 import { Button, Card, ConfirmDialog, EmptyState, IconButton, PageLayout, Segmented, SearchField, Select, Spinner, TextField, useToast } from '@/components'
@@ -8,32 +8,12 @@ import { useNav, type ScreenProps } from '@/lib/nav'
 import { ProjectsView } from './Projects'
 import './permissions.css'
 
-const FILE_LABEL: Record<SettingsFileName, string> = { 'settings.json': 'settings.json', 'settings.local.json': 'settings.local.json' }
-const SUBTITLE: Record<SettingsFileName, string> = {
-  'settings.json': 'User settings · applies to every project',
-  'settings.local.json': 'Local settings · this machine only'
-}
+const MODES = ['default', 'acceptEdits', 'plan', 'auto', 'bypassPermissions']
 
-const MODES: Array<{ value: string; label: string; description: string }> = [
-  { value: '', label: 'Not set', description: 'Claude Code uses its normal behaviour, the same as default.' },
-  { value: 'default', label: 'default', description: 'Asks the first time Claude uses each tool, then remembers your answer for the session.' },
-  { value: 'acceptEdits', label: 'acceptEdits', description: 'Edits files without asking. Running commands and other actions still ask.' },
-  { value: 'plan', label: 'plan', description: 'Claude can read and plan, but cannot edit files or run commands until you approve the plan.' },
-  { value: 'auto', label: 'auto', description: 'A safety check lets routine actions run and stops risky ones, so you are asked less often.' },
-  { value: 'bypassPermissions', label: 'bypassPermissions', description: 'Skips every permission prompt. Claude can run any command and change any file.' }
-]
-
-interface ListDef {
-  key: Exclude<RuleList, 'additionalDirectories'>
-  title: string
-  description: string
-  placeholder: string
-}
-
-const LISTS: ListDef[] = [
-  { key: 'allow', title: 'Allow', description: 'Runs without asking.', placeholder: 'Bash(npm run test:*)' },
-  { key: 'ask', title: 'Ask', description: 'Always asks first, even in a mode that would not.', placeholder: 'Bash(git push:*)' },
-  { key: 'deny', title: 'Deny', description: 'Blocked. Deny rules win over ask and allow.', placeholder: 'Read(./.env)' }
+const LISTS: Array<{ key: Exclude<RuleList, 'additionalDirectories'>; title: string; placeholder: string }> = [
+  { key: 'allow', title: 'Allow', placeholder: 'Bash(npm run test:*)' },
+  { key: 'ask', title: 'Ask', placeholder: 'Bash(git push:*)' },
+  { key: 'deny', title: 'Deny', placeholder: 'Read(./.env)' }
 ]
 
 const LIST_NAME: Record<RuleList, string> = { allow: 'Allow', ask: 'Ask', deny: 'Deny', additionalDirectories: 'Directories' }
@@ -42,9 +22,7 @@ const LIST_NAME: Record<RuleList, string> = { allow: 'Allow', ask: 'Ask', deny: 
 
 function RuleCard({
   title,
-  description,
   placeholder,
-  hint,
   rules,
   filter,
   moveTargets,
@@ -54,9 +32,7 @@ function RuleCard({
   onMove
 }: {
   title: string
-  description: string
   placeholder: string
-  hint: string
   rules: string[]
   filter: string
   moveTargets: RuleList[]
@@ -87,7 +63,13 @@ function RuleCard({
   }
 
   return (
-    <Card title={`${title} · ${rules.length}`} description={description}>
+    <Card
+      title={
+        <>
+          {title} <span className="pm-count">{rules.length}</span>
+        </>
+      }
+    >
       <form
         className="pm-add"
         onSubmit={(e) => {
@@ -102,7 +84,7 @@ function RuleCard({
           spellCheck={false}
           value={value}
           error={error}
-          hint={also.length ? `Also in ${also.map((l) => LIST_NAME[l]).join(' and ')}. ${hint}` : hint}
+          hint={also.length ? `Also in ${also.map((l) => LIST_NAME[l]).join(' and ')}` : undefined}
           onChange={(e) => {
             setValue(e.target.value)
             setError(null)
@@ -112,28 +94,28 @@ function RuleCard({
           Add
         </Button>
       </form>
-      {rules.length === 0 ? (
-        <p className="pm-empty">Nothing here yet.</p>
-      ) : shown.length === 0 ? (
-        <p className="pm-empty">No rule matches the filter.</p>
+      {rules.length === 0 ? null : shown.length === 0 ? (
+        <p className="pm-empty">No match</p>
       ) : (
         <ul role="list" className="pm-rules">
           {shown.map((r) => (
             <li key={r} className="pm-rule">
               <code className="pm-rule__text selectable">{r}</code>
-              <select
-                className="pm-move"
-                aria-label={`Move ${r} to another list`}
-                value=""
-                onChange={(e) => e.target.value && onMove(r, e.target.value as RuleList)}
-              >
-                <option value="">Move to…</option>
-                {moveTargets.map((t) => (
-                  <option key={t} value={t}>
-                    {LIST_NAME[t]}
-                  </option>
-                ))}
-              </select>
+              {moveTargets.length > 0 ? (
+                <select
+                  className="pm-move"
+                  aria-label={`Move ${r} to another list`}
+                  value=""
+                  onChange={(e) => e.target.value && onMove(r, e.target.value as RuleList)}
+                >
+                  <option value="">Move</option>
+                  {moveTargets.map((t) => (
+                    <option key={t} value={t}>
+                      {LIST_NAME[t]}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
               <IconButton aria-label={`Remove ${r}`} icon={<X />} onClick={() => onRemove(r)} />
             </li>
           ))}
@@ -221,19 +203,14 @@ function ProfileView({ selectId, scope }: ScreenProps & { scope: ReactNode }): J
   }
 
   const mode = data?.defaultMode ?? ''
-  const modeOptions = useMemo(() => {
-    const o = MODES.map((m) => ({ value: m.value, label: m.label }))
-    if (mode && !MODES.some((m) => m.value === mode)) o.push({ value: mode, label: mode })
-    return o
-  }, [mode])
-  const modeInfo = MODES.find((m) => m.value === mode)
+  const modeOptions = [{ value: '', label: 'Not set' }, ...(mode && !MODES.includes(mode) ? [...MODES, mode] : MODES).map((m) => ({ value: m, label: m }))]
 
   function changeMode(v: string): void {
     if (v === 'bypassPermissions') return setConfirmBypass(true)
     void runToast(() => api.permissions.setDefaultMode(file, v === '' ? null : v), 'Default mode saved.')
   }
 
-  const fileOptions = SETTINGS_FILES.map((f) => ({ value: f, label: FILE_LABEL[f] }))
+  const fileOptions = SETTINGS_FILES.map((f) => ({ value: f, label: f }))
   const q = filter.trim().toLowerCase()
 
   if (loadError && !data) {
@@ -245,52 +222,44 @@ function ProfileView({ selectId, scope }: ScreenProps & { scope: ReactNode }): J
   return (
     <PageLayout
       title="Permissions"
-      description={`${SUBTITLE[file]}. What Claude Code may do without asking, what it must ask about, and what it can never do.`}
-      actions={scope}
-      toolbar={
-        <div className="pm-toolbar">
+      actions={
+        <>
+          {scope}
           <Segmented<SettingsFileName> aria-label="Settings file" value={file} onChange={setFile} options={fileOptions} />
-          {data && total > 8 ? <SearchField value={filter} onChange={setFilter} placeholder="Filter rules" /> : null}
-        </div>
+        </>
       }
+      toolbar={data && total > 8 ? <SearchField value={filter} onChange={setFilter} placeholder="Filter rules" /> : undefined}
     >
       {!data ? (
         <div className="pm-center">
           <Spinner />
         </div>
       ) : data.problem ? (
-        <div className="pm-banner" role="alert">
-          <AlertTriangle size={16} strokeWidth={1.8} aria-hidden />
-          <span className="pm-banner__text">{data.problem}</span>
-          <Button onClick={() => navigate('settings', file)}>Open Settings</Button>
-        </div>
+        <EmptyState
+          title={`${file} cannot be read`}
+          description={data.problem}
+          action={
+            <Button variant="primary" onClick={() => navigate('settings', file)}>
+              Open Settings
+            </Button>
+          }
+        />
       ) : (
         <>
-          {!data.exists ? <p className="pm-note">{file} does not exist yet. It is created when you add a rule or choose a mode.</p> : null}
+          {!data.exists ? <p className="pm-note">{file} is created with the first rule or mode.</p> : null}
 
-          <Card title="Default mode" description="How Claude Code behaves when no rule matches.">
-            <div className="pm-mode">
-              <Select aria-label="Default mode" value={mode} options={modeOptions} onChange={changeMode} className="pm-mode__select" />
-              <p className="pm-mode__desc">{modeInfo ? modeInfo.description : 'Not a mode Claudock knows about. It is left as it is.'}</p>
-            </div>
-            {mode === 'bypassPermissions' ? (
-              <div className="pm-caution" role="note">
-                <AlertTriangle size={16} strokeWidth={1.8} aria-hidden />
-                <p>
-                  Caution: with bypassPermissions nothing asks before it runs. Use it only in a sandbox, a container or a throwaway folder, and keep deny rules for anything you cannot undo.
-                </p>
-              </div>
-            ) : null}
-          </Card>
+          <section className="card pm-mode" aria-label="Default mode">
+            <h2>Default mode</h2>
+            {mode === 'bypassPermissions' ? <p className="pm-caution">Nothing asks before it runs.</p> : null}
+            <Select aria-label="Default mode" value={mode} options={modeOptions} onChange={changeMode} />
+          </section>
 
           <div className="pm-lists">
             {LISTS.map((l) => (
               <RuleCard
                 key={l.key}
                 title={l.title}
-                description={l.description}
                 placeholder={l.placeholder}
-                hint="Format: Tool or Tool(specifier)."
                 rules={data[l.key]}
                 filter={q}
                 moveTargets={LISTS.filter((x) => x.key !== l.key).map((x) => x.key)}
@@ -304,9 +273,7 @@ function ProfileView({ selectId, scope }: ScreenProps & { scope: ReactNode }): J
 
           <RuleCard
             title="Additional directories"
-            description="Folders Claude may work in besides the project folder."
             placeholder="~/Documents/notes"
-            hint="A folder path."
             rules={data.additionalDirectories}
             filter={q}
             moveTargets={[]}
@@ -317,9 +284,7 @@ function ProfileView({ selectId, scope }: ScreenProps & { scope: ReactNode }): J
           />
 
           {data.otherKeys.length > 0 ? (
-            <p className="pm-note">
-              Also in permissions, left as they are: {data.otherKeys.join(', ')}. Edit them in Settings &gt; JSON.
-            </p>
+            <p className="pm-note">Only in Settings › JSON: {data.otherKeys.join(', ')}</p>
           ) : null}
         </>
       )}

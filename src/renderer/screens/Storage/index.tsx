@@ -115,7 +115,6 @@ export default function StorageScreen({ selectId }: ScreenProps): JSX.Element {
   return (
     <PageLayout
       title="Storage"
-      description="What takes space, largest first. Open a folder to see what is inside it."
       actions={
         <Button variant="secondary" icon={<RefreshCw size={16} strokeWidth={1.8} />} onClick={reloadAll} disabled={folder.scanning}>
           Measure again

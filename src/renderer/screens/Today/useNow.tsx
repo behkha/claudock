@@ -5,10 +5,19 @@ import type { SessionsState } from '@shared/api/sessions'
 import { LIMITS_STALE_MS, limitRows } from '@shared/limits'
 import { Button, Card, ConfirmDialog, useToast } from '@/components'
 import { ChangeDiff, ConnectSheet } from '@/components/ConnectSheet'
-import { LimitMeter, SessionRow } from '@/components/live'
+import { LimitMeter } from '@/components/live'
 import { api, useApi, useEvent } from '@/lib/api'
+import { Berths } from './Berths'
 
 const REFRESH_MS = 60_000
+
+export interface Now {
+  /** The running sessions, or the button that connects them; null when there is nothing to draw. */
+  sessions: JSX.Element | null
+  /** Every limit window as Claude Code reported it; null when there is nothing to draw. */
+  limits: JSX.Element | null
+  dialogs: JSX.Element
+}
 
 /**
  * Claude Code right now, on Today: sessions waiting for you, working or done (from the session hooks) and every
@@ -18,10 +27,10 @@ const REFRESH_MS = 60_000
  * Claudock row. `onSessions` hears the running sessions, so Today lists each session once. Nothing on Windows, where
  * neither part runs yet.
  */
-export function NowCard({ disconnect, onSessions }: { disconnect?: number; onSessions?: (s: SessionsState) => void }): JSX.Element | null {
+export function useNow({ disconnect, onSessions }: { disconnect?: number; onSessions?: (s: SessionsState) => void }): Now {
   const limits = useApi(() => api.limits.get(), [])
   const live = useApi(() => api.sessions.get(), [])
-  // the line the rows' bars fill toward: set in the menu bar popover's alert settings
+  // the line drawn across the stacks: set in the menu bar popover's alert settings
   const alerts = useApi(() => api.sessions.alertPrefs(), [])
   const [line, setLine] = useState<number | null>(null)
   useEffect(() => setLine(alerts.data?.contextLine ?? null), [alerts.data])
@@ -60,7 +69,7 @@ export function NowCard({ disconnect, onSessions }: { disconnect?: number; onSes
   const s = sessionsState ?? live.data
   const limitsOn = l?.step === 'on'
   const hooksOn = s?.hooks === 'on'
-  // decide which buttons to offer only once both parts have answered, so a connected card never flashes "Connect"
+  // decide which buttons to offer only once both parts have answered, so a connected Today never flashes "Connect"
   const known = l !== undefined && s !== undefined
   const supported = known && l.step !== 'unsupported'
   useEffect(() => {
@@ -98,55 +107,9 @@ export function NowCard({ disconnect, onSessions }: { disconnect?: number; onSes
 
   const stale = limitsOn && l?.live ? now - l.live.at > LIMITS_STALE_MS : false
   const sessions = hooksOn ? (s?.sessions ?? []) : []
-  if (known && !supported && sessions.length === 0) return null
-
-  return (
-    <Card
-      title="Claude Code"
-      className="lim"
-      actions={
-        limitsOn || hooksOn ? (
-          <Button variant="ghost" onClick={askDisconnect}>
-            Disconnect
-          </Button>
-        ) : null
-      }
-    >
-      <div className="lim__body" aria-busy={(limits.loading && !l) || (live.loading && !s)}>
-        {supported && !limitsOn && !hooksOn ? (
-          <Button variant="primary" className="lim__show" onClick={() => openSheet({ statusLine: true, hooks: true })}>
-            Connect to Claude Code
-          </Button>
-        ) : null}
-        {sessions.length > 0 ? (
-          <ul className="cc__sessions" aria-label="Sessions">
-            {sessions.map((x) => (
-              <SessionRow key={x.id} s={x} now={now} line={line} />
-            ))}
-          </ul>
-        ) : null}
-        {known && limitsOn && !hooksOn ? (
-          <Button className="lim__show" onClick={() => openSheet({ statusLine: false, hooks: true })}>
-            Show waiting sessions
-          </Button>
-        ) : null}
-        {limitsOn ? (
-          <div className="lim__meters">
-            {limitRows(l, now).map((row) => (
-              <LimitMeter key={row.key} row={row} at={l?.live?.at} stale={stale} now={now} />
-            ))}
-          </div>
-        ) : known && hooksOn ? (
-          <Button className="lim__show" onClick={() => openSheet({ statusLine: true, hooks: false })}>
-            Show live limits
-          </Button>
-        ) : null}
-        {limits.error || live.error ? (
-          <p className="find__error" role="alert">
-            {limits.error ?? live.error}
-          </p>
-        ) : null}
-      </div>
+  const error = limits.error ?? live.error
+  const dialogs = (
+    <>
       <ConnectSheet want={want} onClose={() => setWant(null)} onConnected={refresh} />
       <ConfirmDialog
         open={leaving !== null}
@@ -157,6 +120,45 @@ export function NowCard({ disconnect, onSessions }: { disconnect?: number; onSes
         onConfirm={() => void run(() => api.connect.disconnect(), 'Disconnected from Claude Code', () => setLeaving(null))}
         onCancel={() => setLeaving(null)}
       />
-    </Card>
+    </>
   )
+  if (known && !supported && sessions.length === 0) return { sessions: null, limits: null, dialogs }
+
+  const connect = supported && !limitsOn && !hooksOn
+  return {
+    dialogs,
+    sessions: connect ? (
+      <Card title="Running sessions and live limits">
+        <Button variant="primary" onClick={() => openSheet({ statusLine: true, hooks: true })}>
+          Connect to Claude Code
+        </Button>
+      </Card>
+    ) : sessions.length > 0 ? (
+      <Berths sessions={sessions} now={now} line={line} />
+    ) : known && limitsOn && !hooksOn ? (
+      <Card title="Running sessions">
+        <Button onClick={() => openSheet({ statusLine: false, hooks: true })}>Show waiting sessions</Button>
+      </Card>
+    ) : null,
+    limits:
+      connect || (!error && !limitsOn && !hooksOn) ? null : (
+        <section className="card today__limits" aria-label="Limits" aria-busy={(limits.loading && !l) || (live.loading && !s)}>
+          {limitsOn ? (
+            limitRows(l, now).map((row) => <LimitMeter key={row.key} row={row} at={l?.live?.at} stale={stale} now={now} />)
+          ) : known && hooksOn ? (
+            <Button onClick={() => openSheet({ statusLine: true, hooks: false })}>Show live limits</Button>
+          ) : null}
+          {error ? (
+            <p className="find__error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {limitsOn || hooksOn ? (
+            <button type="button" className="today__leave" onClick={askDisconnect}>
+              Disconnect
+            </button>
+          ) : null}
+        </section>
+      )
+  }
 }

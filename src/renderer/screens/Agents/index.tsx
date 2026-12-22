@@ -1,16 +1,14 @@
 import { useMemo, useState } from 'react'
-import { Bot, ExternalLink, Plus } from 'lucide-react'
+import { Bot, Plus } from 'lucide-react'
 import { RESERVED_NAME_ERROR, isReservedName } from '@shared/names'
 import { AGENT_COLORS, AGENT_MODELS, AGENT_NAME_RE, type AgentFields, type AgentInfo } from '@shared/api/agents'
 import { formatBytes } from '@shared/format'
 import {
-  Badge,
   Button,
   Chip,
   ConfirmDialog,
   DetailPane,
   EmptyState,
-  IconButton,
   ListDetailLayout,
   ListGroup,
   ListPane,
@@ -24,7 +22,7 @@ import { api, useApi } from '@/lib/api'
 import { useSelectId } from '@/lib/hooks'
 import type { ScreenProps } from '@/lib/nav'
 import { DocEditor } from '../_ext/DocEditor'
-import { ChipList, ChipsInput, Spacer, PromptDialog, useDirtyGuard, useNotify } from '../_ext/ui'
+import { ChipList, ChipsInput, PromptDialog, useDirtyGuard, useNotify } from '../_ext/ui'
 import { TeamBadge, useTeamMembers } from '../Team/members'
 
 type Filter = 'all' | 'user' | 'plugin'
@@ -86,7 +84,7 @@ export default function AgentsScreen({ selectId }: ScreenProps): JSX.Element {
     <ListPane
       title="Agents"
       count={data ? agents.length : undefined}
-      actions={<IconButton aria-label="New agent" icon={<Plus />} onClick={() => setCreating(true)} />}
+      actions={<Button icon={<Plus aria-hidden />} onClick={() => setCreating(true)}>New agent</Button>}
       search={{ value: query, onChange: setQuery, placeholder: 'Filter agents' }}
       filters={
         <>
@@ -109,7 +107,6 @@ export default function AgentsScreen({ selectId }: ScreenProps): JSX.Element {
           <EmptyState
             icon={<Bot />}
             title="No agents yet"
-            description="An agent is a specialist Claude can hand work to, with its own instructions and tools. Create one to start."
             action={
               <Button variant="primary" icon={<Plus size={14} />} onClick={() => setCreating(true)}>
                 New agent
@@ -117,19 +114,16 @@ export default function AgentsScreen({ selectId }: ScreenProps): JSX.Element {
             }
           />
         ) : (
-          <EmptyState title="No agents match" description="Try another filter or clear the search." />
+          <EmptyState title="No agents match" />
         )
       }
     >
       {data
         ? groups.flatMap((g) => [
-            <ListGroup key={`g:${g.key}`}>
-              {g.title} · {g.items.length}
-            </ListGroup>,
+            groups.length > 1 ? <ListGroup key={`g:${g.key}`}>{g.title}</ListGroup> : null,
             ...g.items.map((a) => (
               <ListRow
                 key={a.id}
-                leading={<Bot size={16} strokeWidth={1.8} />}
                 title={a.name}
                 subtitle={a.description || 'No description'}
                 meta={team.has(a.id) ? <><TeamBadge />{a.model ? ` ${a.model}` : null}</> : a.model || undefined}
@@ -162,7 +156,7 @@ export default function AgentsScreen({ selectId }: ScreenProps): JSX.Element {
       />
     )
   } else if (!current) {
-    detail = <EmptyState icon={<Bot />} title="Select an agent" description="Pick an agent on the left to read or edit it." />
+    detail = <EmptyState icon={<Bot />} title="Select an agent" />
   } else {
     detail = (
       <AgentDetail
@@ -190,7 +184,6 @@ export default function AgentsScreen({ selectId }: ScreenProps): JSX.Element {
         open={creating}
         title="New agent"
         label="Agent name"
-        hint="Lowercase letters, numbers and hyphens. This is also the file name."
         placeholder="code-reviewer"
         mono
         confirmLabel="Create agent"
@@ -253,19 +246,20 @@ function AgentDetail({
       title={agent.name}
       path={agent.path}
       reveal={agent.id}
-      badges={<Badge tone={agent.readOnly ? 'oat' : 'neutral'}>{agent.label}</Badge>}
+      facts={[
+        agent.readOnly && ['From', `Plugin ${agent.plugin}`],
+        agent.readOnly && ['Model', doc?.fields.model || 'Not set'],
+        agent.readOnly && !!doc?.fields.color && ['Color', doc.fields.color],
+        !!doc && ['Size', formatBytes(doc.size)]
+      ]}
       actions={
         <>
-          <Button variant="primary" icon={<ExternalLink size={14} />} onClick={() => void api.system.openInEditor(agent.id).catch(notify.failed)}>
+          <Button variant="primary" onClick={() => void api.system.openInEditor(agent.id).catch(notify.failed)}>
             Open in editor
           </Button>
-          <Button variant="secondary" onClick={() => void api.system.reveal(agent.id).catch(notify.failed)}>
-            Reveal
-          </Button>
-          <Button variant="secondary" disabled={busy} onClick={() => void duplicate()} title={agent.readOnly ? 'Make an editable copy in your own agents' : undefined}>
+          <Button variant="secondary" disabled={busy} onClick={() => void duplicate()}>
             {agent.readOnly ? 'Copy to my agents' : 'Duplicate'}
           </Button>
-          <Spacer />
           {agent.readOnly ? null : (
             <Button variant="danger" disabled={busy} onClick={() => setConfirmTrash(true)}>
               Move to Trash
@@ -283,13 +277,12 @@ function AgentDetail({
           <Spinner />
         ) : agent.readOnly ? (
           <>
-            <p className="ext-hint">Provided by the plugin {agent.plugin}, so it is read-only here. {formatBytes(doc.size)}.</p>
-            <ReadOnlyFacts fields={doc.fields} />
-            <div className="ext-card">
-              <div className="ext-card__content">
-                <MarkdownView source={doc.text} />
-              </div>
+            <p className="ext-desc">{doc.fields.description}</p>
+            <div className="ext-field">
+              <span className="ext-label">Tools</span>
+              <ChipList items={doc.fields.tools} empty="All tools" />
             </div>
+            <MarkdownView source={doc.text} />
           </>
         ) : (
           <DocEditor<AgentFields>
@@ -307,7 +300,6 @@ function AgentDetail({
             onDirty={setDirty}
           />
         )}
-        <p className="ext-foot">Saving rewrites only the fields you changed. A snapshot of the previous file is kept in Backups.</p>
       </div>
       <ConfirmDialog
         open={confirmTrash}
@@ -320,27 +312,6 @@ function AgentDetail({
         onCancel={() => setConfirmTrash(false)}
       />
     </DetailPane>
-  )
-}
-
-function ReadOnlyFacts({ fields }: { fields: AgentFields }): JSX.Element {
-  return (
-    <dl className="ext-deflist">
-      <dt>Description</dt>
-      <dd>{fields.description || '—'}</dd>
-      <dt>Model</dt>
-      <dd>{fields.model || 'Not set'}</dd>
-      <dt>Tools</dt>
-      <dd>
-        <ChipList items={fields.tools} empty="All tools" />
-      </dd>
-      {fields.color ? (
-        <>
-          <dt>Color</dt>
-          <dd>{fields.color}</dd>
-        </>
-      ) : null}
-    </dl>
   )
 }
 
@@ -358,7 +329,6 @@ function AgentForm({ fields, patch, disabled, original }: { fields: AgentFields;
         rows={3}
         value={fields.description}
         disabled={disabled}
-        hint="Claude reads this to decide when to hand work to the agent. Say what it does and when to use it."
         onChange={(e) => patch({ description: e.target.value })}
       />
       <div className="ext-form__row">
@@ -373,8 +343,7 @@ function AgentForm({ fields, patch, disabled, original }: { fields: AgentFields;
       </div>
       <div className="ext-field">
         <span className="ext-label">Tools</span>
-        <ChipsInput aria-label="Tools" value={fields.tools} onChange={(tools) => patch({ tools })} suggestions={TOOL_SUGGESTIONS} placeholder="All tools. Type a name to limit them." disabled={disabled} />
-        <span className="ext-hint">Leave empty and the agent can use every tool. Press Enter to add one.</span>
+        <ChipsInput aria-label="Tools" value={fields.tools} onChange={(tools) => patch({ tools })} suggestions={TOOL_SUGGESTIONS} placeholder="All tools" disabled={disabled} />
       </div>
     </div>
   )

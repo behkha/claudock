@@ -173,7 +173,7 @@ export function driver(win: BrowserWindow) {
   async function startSessions(steps: Map<string, string>): Promise<Session[]> {
     const sessions = await fixtureSessions()
     for (const x of sessions) await playHook(steps.get('prompt') as string, hookInput(x, { hook_event_name: 'UserPromptSubmit', prompt: 'Fix the flaky checkout test' }))
-    await waitFor(`document.querySelectorAll('.cc__row--working').length === 3`, 'three working sessions')
+    await waitFor(`document.querySelectorAll('.berth--working').length === 3`, 'three working sessions')
     return sessions
   }
 
@@ -188,7 +188,7 @@ export function driver(win: BrowserWindow) {
     await playHook(steps.get('notify') as string, hookInput(c, { hook_event_name: 'Notification', notification_type: 'idle_prompt', message: 'Claude is waiting for your input' }))
     // the working session finishes a tool: its row says what it did last
     await playHook(steps.get('tool') as string, hookInput(b, { hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_response: {} }))
-    await waitFor(`document.querySelector('.cc__row--working .cc__what')?.textContent.startsWith('Edited a file')`, "the working session's last tool")
+    await waitFor(`document.querySelector('.berth--working .berth__fact')?.textContent.includes('Edited a file')`, "the working session's last tool")
   }
 
   /** Three sessions through the real hooks: the first ends up waiting on a Bash permission prompt, the second working, the third done. */

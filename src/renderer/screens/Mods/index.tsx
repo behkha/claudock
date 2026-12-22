@@ -7,7 +7,7 @@ import { api, useApi } from '@/lib/api'
 import { cx } from '@/lib/cx'
 import { useHome, useSelectId } from '@/lib/hooks'
 import { useNav, type ScreenProps } from '@/lib/nav'
-import { ChipList, Dot, Spacer, useNotify } from '../_ext/ui'
+import { ChipList, useNotify } from '../_ext/ui'
 import './mods.css'
 
 type Filter = 'all' | 'on' | 'off' | 'draft'
@@ -127,9 +127,9 @@ export default function ModsScreen({ selectId }: ScreenProps): JSX.Element {
       isEmpty={!!data && visible.length === 0}
       empty={
         mods.length === 0 ? (
-          <EmptyState icon={<Blocks />} title="No mods yet" description="Install one with /plugin in Claude Code, or ask Claude to make one." />
+          <EmptyState icon={<Blocks />} title="No mods yet" description="Install one with /plugin in Claude Code." />
         ) : (
-          <EmptyState title="Nothing matches" description="Try another filter or clear the search." />
+          <EmptyState title="Nothing matches" />
         )
       }
     >
@@ -139,12 +139,11 @@ export default function ModsScreen({ selectId }: ScreenProps): JSX.Element {
             if (rows.length === 0) return []
             return [
               <ListGroup key={`g:${source}`}>
-                {label} · {rows.length}
+                {label}
               </ListGroup>,
               ...rows.map((m) => (
                 <ListRow
                   key={m.id}
-                  leading={<Dot on={m.enabled} />}
                   title={m.name}
                   subtitle={subtitle(m)}
                   dimmed={m.source !== 'draft' && !m.enabled}
@@ -193,7 +192,7 @@ export default function ModsScreen({ selectId }: ScreenProps): JSX.Element {
       />
     )
   } else {
-    detail = <EmptyState icon={<Blocks />} title="Select a mod" description="Pick a mod on the left to see what it does." />
+    detail = <EmptyState icon={<Blocks />} title="Select a mod" />
   }
 
   const p = pending
@@ -242,25 +241,16 @@ function ModDetail({
   onAsk: (kind: 'trash' | 'store' | 'unload') => void
 }): JSX.Element {
   const { navigate } = useNav()
-  const notify = useNotify()
   const home = useHome()
   const u = mod.uses
   const d = mod.draft
-  const reveal = mod.rel ? (
-    <Button variant="secondary" onClick={() => void api.system.reveal(mod.rel as string).catch(notify.failed)}>
-      Reveal
-    </Button>
-  ) : null
-
-  let actions: JSX.Element | null = reveal
+  let actions: JSX.Element | null = null
   if (mod.source === 'draft') {
     actions = (
       <>
         <Button variant="primary" loading={busy} onClick={onKeep}>
           Keep
         </Button>
-        {reveal}
-        <Spacer />
         <Button variant="danger" disabled={busy} onClick={() => onAsk('trash')}>
           Move to Trash
         </Button>
@@ -269,8 +259,6 @@ function ModDetail({
   } else if (mod.source === 'folder') {
     actions = (
       <>
-        {reveal}
-        <Spacer />
         {mod.rel ? (
           <Button variant="danger" disabled={busy} onClick={() => onAsk('trash')}>
             Move to Trash
@@ -291,10 +279,44 @@ function ModDetail({
       reveal={mod.rel ?? false}
       badges={
         <>
-          {mod.version ? <Badge>v{mod.version}</Badge> : null}
-          {mod.source === 'draft' ? <Badge tone="oat">draft</Badge> : null}
+          {mod.source === 'draft' ? <Badge>Draft</Badge> : null}
         </>
       }
+      facts={[
+        canToggle(mod) && ['On', <Toggle checked={mod.enabled} disabled={busy} onChange={onToggle} aria-label={mod.name} />],
+        !!mod.version && ['Version', mod.version],
+        !!d && [
+          'Session',
+          d.projectId ? (
+            <button type="button" className="ext-link" onClick={() => navigate('projects', `${d.projectId}/${d.sessionId}`)}>
+              {d.sessionTitle || d.sessionId}
+            </button>
+          ) : (
+            <span className="ext-mono">{d.sessionId}</span>
+          )
+        ],
+        !!d?.project && ['Project', <span className="ext-mono">{tildify(d.project, home)}</span>],
+        !!d && ['Changed', formatDate(d.modifiedMs)],
+        !!d && ['Deleted on', formatDate(d.expiresMs)],
+        !!mod.marketplace && [
+          'Marketplace',
+          <button type="button" className="ext-link" onClick={() => navigate('plugins', mod.key)}>
+            {mod.marketplace}
+          </button>
+        ],
+        !!mod.author && ['Author', mod.author],
+        !!mod.module && ['Module', <span className="ext-mono">{mod.module}</span>],
+        !!mod.storeRel && [
+          'Saved data',
+          <>
+            {formatBytes(mod.storeBytes)}{' '}
+            <button type="button" className="ext-link" disabled={busy} onClick={() => onAsk('store')}>
+              Clear
+            </button>
+          </>
+        ]
+      ]}
+      pathName="Folder"
       actions={actions ?? undefined}
     >
       <div className="ext-body">
@@ -310,16 +332,9 @@ function ModDetail({
           </div>
         ) : null}
 
-        {canToggle(mod) ? (
-          <div className="ext-toggle-row">
-            <Toggle checked={mod.enabled} disabled={busy} onChange={onToggle} label="Enabled" />
-          </div>
-        ) : null}
-
         <p className={mod.description ? 'ext-desc' : 'ext-desc ext-desc--muted'}>{mod.description || 'This mod has no description.'}</p>
 
         <section aria-label="What it does" className="ext-form">
-          <h2 className="ext-section-title">What it does</h2>
           <dl className="ext-deflist mods-uses">
             {u.draws.length > 0 ? (
               <>
@@ -355,73 +370,11 @@ function ModDetail({
                 </div>
               )}
             </dd>
-            {mod.storeRel ? (
-              <>
-                <dt>Saved data</dt>
-                <dd className="mods-store">
-                  <span>{formatBytes(mod.storeBytes)}</span>
-                  <button type="button" className="ext-link" disabled={busy} onClick={() => onAsk('store')}>
-                    Clear
-                  </button>
-                </dd>
-              </>
-            ) : null}
-          </dl>
-        </section>
-
-        <section aria-label="Details" className="ext-form">
-          <h2 className="ext-section-title">Details</h2>
-          <dl className="ext-deflist">
-            {d ? (
-              <>
-                <dt>Session</dt>
-                <dd>
-                  {d.projectId ? (
-                    <button type="button" className="ext-link" onClick={() => navigate('projects', `${d.projectId}/${d.sessionId}`)}>
-                      {d.sessionTitle || d.sessionId}
-                    </button>
-                  ) : (
-                    <span className="mono">{d.sessionId}</span>
-                  )}
-                </dd>
-                <dt>Project</dt>
-                <dd className="mono">{d.project ? tildify(d.project, home) : '—'}</dd>
-                <dt>Changed</dt>
-                <dd>{formatDate(d.modifiedMs)}</dd>
-                <dt>Cleanup</dt>
-                <dd>{formatDate(d.expiresMs)}</dd>
-              </>
-            ) : null}
-            {mod.key ? (
-              <>
-                <dt>Key</dt>
-                <dd className="mono">{mod.key}</dd>
-              </>
-            ) : null}
-            {mod.marketplace ? (
-              <>
-                <dt>Marketplace</dt>
-                <dd>
-                  <button type="button" className="ext-link" onClick={() => navigate('plugins', mod.key)}>
-                    {mod.marketplace}
-                  </button>
-                </dd>
-              </>
-            ) : null}
-            {mod.author ? (
-              <>
-                <dt>Author</dt>
-                <dd>{mod.author}</dd>
-              </>
-            ) : null}
-            <dt>Module</dt>
-            <dd className="mono">{mod.module || '—'}</dd>
           </dl>
         </section>
 
         {mod.readme ? (
           <section aria-label="README" className="ext-form">
-            <h2 className="ext-section-title">README</h2>
             <div className="mods-readme">
               <MarkdownView source={mod.readme} />
             </div>

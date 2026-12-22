@@ -1,57 +1,109 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronRight, Eye, EyeOff, Plus, X } from 'lucide-react'
+import { ChevronRight, Eye, EyeOff, X } from 'lucide-react'
 import type { ScreenId } from '@shared/nav'
 import type { SettingsModels, SettingsSummary } from '@shared/api/settings'
 import { modelChoices } from '@shared/modelCatalog'
-import { Button, Card, IconButton, Segmented, Select, TextField, Toggle, type SelectOption } from '@/components'
+import { Button, IconButton, Segmented, Select, TextField, Toggle, type SelectOption } from '@/components'
 import { api, useEvent } from '@/lib/api'
 import { useDebounced } from '@/lib/hooks'
 import type { JsonObject } from './json'
 
 /* ------------------------------------------------------------------ small pieces */
 
-function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }): JSX.Element {
+/** One setting: its name on the left, its value on the right. */
+function Row({ k, name, edited, note, children }: { k?: string; name: ReactNode; edited?: boolean; note?: ReactNode; children: ReactNode }): JSX.Element {
   return (
-    <div className="st-field" role="group" aria-label={label}>
-      <span className="st-field__label">{label}</span>
-      {children}
-      {hint ? <p className="st-field__hint">{hint}</p> : null}
+    <div className="st-row" data-st-key={k}>
+      <div className="st-row__name">
+        {name}
+        {edited ? <span className="st-row__edited">Edited</span> : null}
+        {note ? <p className="st-row__note">{note}</p> : null}
+      </div>
+      <div className="st-row__value">{children}</div>
     </div>
+  )
+}
+
+const SECTIONS = ['General', 'Status line', 'Environment', 'Other keys'] as const
+type SectionName = (typeof SECTIONS)[number]
+const sectionId = (name: SectionName): string => `st-${name.replace(' ', '-').toLowerCase()}`
+
+function Section({ name, actions, children }: { name: SectionName; actions?: ReactNode; children?: ReactNode }): JSX.Element {
+  return (
+    <section id={sectionId(name)} className="st-section" aria-label={name}>
+      <header className="st-section__head">
+        <h2>{name}</h2>
+        {actions}
+      </header>
+      {children ? <div className="st-block">{children}</div> : null}
+    </section>
+  )
+}
+
+/** The sections beside the form: the one being read is marked, a click scrolls to one. */
+function SectionNav({ names }: { names: readonly SectionName[] }): JSX.Element {
+  const ref = useRef<HTMLElement>(null)
+  const [current, setCurrent] = useState<SectionName>(names[0])
+  /** A clicked section stays marked until the user scrolls: a short last one never reaches the top. */
+  const picked = useRef<SectionName | null>(null)
+  useEffect(() => {
+    const page = ref.current?.closest('.page')
+    if (!page) return
+    const read = (): void => {
+      if (picked.current) return
+      const top = page.getBoundingClientRect().top + 80
+      const passed = names.filter((n) => (document.getElementById(sectionId(n))?.getBoundingClientRect().top ?? Infinity) <= top)
+      setCurrent(passed[passed.length - 1] ?? names[0])
+    }
+    const release = (): void => {
+      picked.current = null
+    }
+    page.addEventListener('scroll', read, { passive: true })
+    page.addEventListener('wheel', release, { passive: true })
+    page.addEventListener('keydown', release)
+    return () => {
+      page.removeEventListener('scroll', read)
+      page.removeEventListener('wheel', release)
+      page.removeEventListener('keydown', release)
+    }
+  }, [names])
+  return (
+    <nav ref={ref} className="st-nav" aria-label="Sections">
+      {names.map((n) => (
+        <button
+          key={n}
+          type="button"
+          aria-current={n === current ? 'true' : undefined}
+          onClick={() => {
+            picked.current = n
+            setCurrent(n)
+            const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            document.getElementById(sectionId(n))?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
+          }}
+        >
+          {n}
+        </button>
+      ))}
+    </nav>
   )
 }
 
 const OTHER = '__other__'
 
 /** A select of presets plus "Other…", which reveals a free text box (for full model ids, custom themes, …). */
-function ChoiceField({
-  label,
-  value,
-  presets,
-  defaultLabel,
-  hint,
-  otherLabel,
-  onChange
-}: {
-  label: string
-  value: string
-  presets: SelectOption[]
-  defaultLabel: string
-  hint?: ReactNode
-  otherLabel: string
-  onChange: (v: string) => void
-}): JSX.Element {
+function Choice({ label, value, presets, otherLabel, onChange }: { label: string; value: string; presets: SelectOption[]; otherLabel: string; onChange: (v: string) => void }): JSX.Element {
   const known = presets.some((p) => p.value === value)
   const [other, setOther] = useState(!known && value !== '')
   useEffect(() => {
     if (!known && value !== '') setOther(true)
   }, [known, value])
   return (
-    <div className="st-choice">
+    <>
+      {other ? <TextField aria-label={otherLabel} placeholder={otherLabel} mono value={value} onChange={(e) => onChange(e.target.value)} /> : null}
       <Select
-        label={label}
-        hint={hint}
+        aria-label={label}
         value={other ? OTHER : value}
-        options={[{ value: '', label: defaultLabel }, ...presets, { value: OTHER, label: 'Other…' }]}
+        options={[{ value: '', label: 'Default' }, ...presets, { value: OTHER, label: 'Other…' }]}
         onChange={(v) => {
           if (v === OTHER) setOther(true)
           else {
@@ -60,8 +112,7 @@ function ChoiceField({
           }
         }}
       />
-      {other ? <TextField aria-label={otherLabel} placeholder={otherLabel} mono value={value} onChange={(e) => onChange(e.target.value)} /> : null}
-    </div>
+    </>
   )
 }
 
@@ -100,11 +151,14 @@ function useModelChoices(current: string): SelectOption[] {
 /** effortLevel takes low to xhigh. max is kept only in CLAUDE_CODE_EFFORT_LEVEL, so the form saves it there. */
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 const EFFORT_ENV = 'CLAUDE_CODE_EFFORT_LEVEL'
+const envEffortOf = (o: JsonObject): string => {
+  const v = o.env !== null && typeof o.env === 'object' && !Array.isArray(o.env) ? (o.env as JsonObject)[EFFORT_ENV] : ''
+  return typeof v === 'string' ? v : ''
+}
 
-function effortHint(effort: string, misplacedMax: boolean): string | undefined {
+function effortNote(effort: string, misplacedMax: boolean): string | undefined {
   if (misplacedMax) return 'Claude Code ignores max in effortLevel. Click max to save it where it works.'
-  if (effort === 'max') return `Saved as ${EFFORT_ENV} in env.`
-  if (effort && !EFFORTS.includes(effort)) return `Claude Code does not accept "${effort}". Pick a level or Default.`
+  if (effort && !EFFORTS.includes(effort)) return `Claude Code does not accept "${effort}".`
   return undefined
 }
 const THEMES = ['auto', 'dark', 'light', 'dark-daltonized', 'light-daltonized', 'dark-ansi', 'light-ansi'].map((v) => ({ value: v, label: v }))
@@ -112,34 +166,28 @@ const THEMES = ['auto', 'dark', 'light', 'dark-daltonized', 'light-daltonized', 
 interface ScalarDef {
   key: string
   label: string
-  hint: string
   kind: 'boolean' | 'number' | 'text'
   initial: boolean | number | string
+  /** What it costs or what replaces it: never what it is. */
+  note?: string
   /** Kept editable when the file has it, but not offered under "Add a setting…". */
   deprecated?: boolean
 }
 
 const SCALARS: ScalarDef[] = [
-  { key: 'outputStyle', label: 'Output style', hint: 'Name of an output style.', kind: 'text', initial: 'default' },
-  { key: 'language', label: 'Language', hint: 'Language Claude answers in.', kind: 'text', initial: 'english' },
-  { key: 'cleanupPeriodDays', label: 'Keep transcripts for (days)', hint: 'Older sessions are deleted at startup. At least 1.', kind: 'number', initial: 30 },
-  {
-    key: 'includeCoAuthoredBy',
-    label: 'Co-authored-by line in commits',
-    hint: 'Deprecated: set attribution in the JSON view instead. Off hides the commit trailer and the pull request text.',
-    kind: 'boolean',
-    initial: true,
-    deprecated: true
-  },
-  { key: 'alwaysThinkingEnabled', label: 'Extended thinking', hint: 'On by default for models that support it. Off turns it off in every session.', kind: 'boolean', initial: false },
-  { key: 'verbose', label: 'Verbose output', hint: 'Shows full tool output instead of summaries. viewMode wins when both are set.', kind: 'boolean', initial: true },
-  { key: 'preferredNotifChannel', label: 'Notification channel', hint: 'For example auto, terminal_bell or iterm2.', kind: 'text', initial: 'auto' },
-  { key: 'voiceEnabled', label: 'Voice input', hint: 'Deprecated: voice.enabled replaces it and wins when both are set.', kind: 'boolean', initial: true, deprecated: true },
-  { key: 'agentPushNotifEnabled', label: 'Push notifications to your phone', hint: 'Claude sends one when it decides it is worth it.', kind: 'boolean', initial: true },
-  { key: 'idleCompaction', label: 'Compact when idle', hint: 'On by default. Summarises a long session you have stepped away from.', kind: 'boolean', initial: false },
-  { key: 'skipWorkflowUsageWarning', label: 'Skip workflow usage warning', hint: 'Hides the cost warning before workflows run.', kind: 'boolean', initial: true },
-  { key: 'disableAllHooks', label: 'Turn off all hooks', hint: 'Hooks, a custom status line and the @ file suggestion command stay in the file but never run.', kind: 'boolean', initial: true },
-  { key: 'apiKeyHelper', label: 'API key helper', hint: 'Script that prints an API key.', kind: 'text', initial: '' }
+  { key: 'outputStyle', label: 'Output style', kind: 'text', initial: 'default' },
+  { key: 'language', label: 'Answer language', kind: 'text', initial: 'english' },
+  { key: 'cleanupPeriodDays', label: 'Keep transcripts', note: 'Older sessions are deleted when Claude Code starts.', kind: 'number', initial: 30 },
+  { key: 'includeCoAuthoredBy', label: 'Co-authored-by line in commits', note: 'Deprecated: attribution replaces it.', kind: 'boolean', initial: true, deprecated: true },
+  { key: 'alwaysThinkingEnabled', label: 'Extended thinking', kind: 'boolean', initial: false },
+  { key: 'verbose', label: 'Verbose output', kind: 'boolean', initial: true },
+  { key: 'preferredNotifChannel', label: 'Notification channel', kind: 'text', initial: 'auto' },
+  { key: 'voiceEnabled', label: 'Voice input', note: 'Deprecated: voice.enabled replaces it and wins when both are set.', kind: 'boolean', initial: true, deprecated: true },
+  { key: 'agentPushNotifEnabled', label: 'Push notifications to your phone', kind: 'boolean', initial: true },
+  { key: 'idleCompaction', label: 'Compact when idle', kind: 'boolean', initial: false },
+  { key: 'skipWorkflowUsageWarning', label: 'Skip workflow usage warning', kind: 'boolean', initial: true },
+  { key: 'disableAllHooks', label: 'Turn off all hooks', kind: 'boolean', initial: true },
+  { key: 'apiKeyHelper', label: 'API key helper', kind: 'text', initial: '' }
 ]
 
 /** Keys the form edits itself or hands to another screen. Everything else is listed under "Other keys". */
@@ -199,7 +247,7 @@ function EnvRow({
     onRename(k)
   }
   return (
-    <div className="st-env__row">
+    <div className="st-env">
       <TextField
         aria-label={`Variable name ${name}`}
         mono
@@ -234,6 +282,8 @@ function EnvRow({
 
 export interface FormViewProps {
   obj: JsonObject
+  /** The saved file, to mark what was edited; null when it is not readable as settings. */
+  base: JsonObject | null
   onChange: (next: JsonObject) => void
   summary: SettingsSummary | undefined
   onOpen: (screen: ScreenId) => void
@@ -247,7 +297,7 @@ export function formShowsKey(obj: JsonObject, key: string): boolean {
   return key in obj
 }
 
-export function FormView({ obj, onChange, summary, onOpen, onEditJson, focusKey }: FormViewProps): JSX.Element {
+export function FormView({ obj, base, onChange, summary, onOpen, onEditJson, focusKey }: FormViewProps): JSX.Element {
   const root = useRef<HTMLDivElement>(null)
   const nonce = focusKey?.nonce
   const wanted = focusKey?.key
@@ -263,6 +313,8 @@ export function FormView({ obj, onChange, summary, onOpen, onEditJson, focusKey 
     return () => clearTimeout(t)
   }, [wanted, nonce])
 
+  const edited = (...keys: string[]): boolean => !!base && keys.some((k) => JSON.stringify(base[k]) !== JSON.stringify(obj[k]))
+
   const set = (key: string, value: unknown): void => {
     const next: JsonObject = { ...obj }
     if (value === undefined) delete next[key]
@@ -276,7 +328,7 @@ export function FormView({ obj, onChange, summary, onOpen, onEditJson, focusKey 
 
   /* effort: CLAUDE_CODE_EFFORT_LEVEL wins over effortLevel, and is the only place max is kept */
   const envObj = obj.env !== null && typeof obj.env === 'object' && !Array.isArray(obj.env) ? (obj.env as JsonObject) : {}
-  const envEffort = typeof envObj[EFFORT_ENV] === 'string' ? (envObj[EFFORT_ENV] as string) : ''
+  const envEffort = envEffortOf(obj)
   const levelEffort = typeof obj.effortLevel === 'string' ? obj.effortLevel : ''
   const effort = envEffort || levelEffort
   const misplacedMax = !envEffort && levelEffort === 'max'
@@ -337,147 +389,125 @@ export function FormView({ obj, onChange, summary, onOpen, onEditJson, focusKey 
     : '…'
 
   return (
-    <div className="st-grid" ref={root}>
-      <div className="st-col">
-        <Card title="General" description="Model, reasoning effort and look.">
-          <div className="st-stack">
-            <div data-st-key="model">
-              <ChoiceField
-                label="Model"
-                value={model}
-                presets={modelPresets}
-                defaultLabel="Default (not set)"
-                otherLabel="Full model id"
-                onChange={(v) => set('model', v === '' ? undefined : v)}
-              />
-            </div>
-            <div data-st-key="effortLevel">
-              <Field label="Effort" hint={effortHint(effort, misplacedMax)}>
-                <Segmented aria-label="Effort" options={effortOptions} value={effort} onChange={setEffort} />
-              </Field>
-            </div>
-            <div className="st-toggle-row" data-st-key="ultracode">
-              <div className="st-toggle-row__label">Ultracode</div>
-              <Toggle aria-label="Ultracode" checked={obj.ultracode === true} onChange={(c) => set('ultracode', c ? true : undefined)} />
-            </div>
-            <div data-st-key="theme">
-              <ChoiceField
-                label="Terminal theme"
-                value={theme}
-                presets={THEMES}
-                defaultLabel="Default (not set)"
-                otherLabel="Theme name"
-                onChange={(v) => set('theme', v === '' ? undefined : v)}
-              />
-            </div>
-            {presentScalars.map((s) => {
-              const v = obj[s.key]
-              return (
-                <div className="st-scalar" key={s.key} data-st-key={s.key}>
-                  <div className="st-scalar__main">
-                    {s.kind === 'boolean' && typeof v === 'boolean' ? (
-                      <div className="st-toggle-row">
-                        <div>
-                          <div className="st-toggle-row__label">{s.label}</div>
-                          <p className="st-field__hint">{s.hint}</p>
-                        </div>
-                        <Toggle aria-label={s.label} checked={v} onChange={(c) => set(s.key, c)} />
-                      </div>
-                    ) : s.kind === 'number' && typeof v === 'number' ? (
-                      <TextField
-                        label={s.label}
-                        hint={s.hint}
-                        type="number"
-                        min={1}
-                        value={String(v)}
-                        onChange={(e) => set(s.key, e.target.value === '' ? undefined : Number(e.target.value))}
-                      />
-                    ) : (
-                      <TextField
-                        label={s.label}
-                        hint={s.hint}
-                        mono={s.key === 'apiKeyHelper'}
-                        value={String(v)}
-                        onChange={(e) => set(s.key, e.target.value)}
-                      />
-                    )}
-                  </div>
-                  <IconButton aria-label={`Remove ${s.label}`} icon={<X />} onClick={() => set(s.key, undefined)} />
-                </div>
-              )
-            })}
-            {addable.length > 0 ? (
+    <div className="st" ref={root}>
+      <SectionNav names={SECTIONS} />
+      <div className="st-form">
+        <Section
+          name="General"
+          actions={
+            addable.length > 0 ? (
               <Select
+                className="st-add"
                 aria-label="Add a setting"
                 value=""
-                options={[{ value: '', label: 'Add a setting…' }, ...addable.map((s) => ({ value: s.key, label: s.label }))]}
+                options={[{ value: '', label: 'Add a setting' }, ...addable.map((s) => ({ value: s.key, label: s.label }))]}
                 onChange={(k) => {
                   const def = addable.find((s) => s.key === k)
                   if (def) set(def.key, def.initial)
                 }}
               />
-            ) : null}
-          </div>
-        </Card>
+            ) : undefined
+          }
+        >
+          <Row k="model" name="Model" edited={edited('model')}>
+            <Choice label="Model" value={model} presets={modelPresets} otherLabel="Full model id" onChange={(v) => set('model', v === '' ? undefined : v)} />
+          </Row>
+          <Row k="effortLevel" name="Effort" edited={edited('effortLevel') || (!!base && envEffortOf(base) !== envEffort)} note={effortNote(effort, misplacedMax)}>
+            <Segmented aria-label="Effort" options={effortOptions} value={effort} onChange={setEffort} />
+          </Row>
+          <Row k="ultracode" name="Ultracode" edited={edited('ultracode')}>
+            <Toggle aria-label="Ultracode" checked={obj.ultracode === true} onChange={(c) => set('ultracode', c ? true : undefined)} />
+          </Row>
+          <Row k="theme" name="Terminal theme" edited={edited('theme')}>
+            <Choice label="Terminal theme" value={theme} presets={THEMES} otherLabel="Theme name" onChange={(v) => set('theme', v === '' ? undefined : v)} />
+          </Row>
+          {presentScalars.map((s) => {
+            const v = obj[s.key]
+            return (
+              <Row key={s.key} k={s.key} name={s.label} edited={edited(s.key)} note={s.note}>
+                {s.kind === 'boolean' && typeof v === 'boolean' ? (
+                  <Toggle aria-label={s.label} checked={v} onChange={(c) => set(s.key, c)} />
+                ) : s.kind === 'number' && typeof v === 'number' ? (
+                  <TextField
+                    className="st-days"
+                    aria-label={`${s.label}, days`}
+                    type="number"
+                    min={1}
+                    suffix="days"
+                    value={String(v)}
+                    onChange={(e) => set(s.key, e.target.value === '' ? undefined : Number(e.target.value))}
+                  />
+                ) : (
+                  <TextField aria-label={s.label} mono={s.key === 'apiKeyHelper'} value={String(v)} onChange={(e) => set(s.key, e.target.value)} />
+                )}
+                <IconButton aria-label={`Remove ${s.label}`} icon={<X />} onClick={() => set(s.key, undefined)} />
+              </Row>
+            )
+          })}
+        </Section>
 
-        <div data-st-key="statusLine">
-          <Card title="Status line" description="A command whose output Claude Code shows under the prompt.">
-            {sl ? (
-              <div className="st-stack">
-                <Select
-                  label="Type"
-                  value={slType}
-                  options={slType === 'command' ? [{ value: 'command', label: 'command' }] : [{ value: 'command', label: 'command' }, { value: slType, label: slType }]}
-                  onChange={(v) => set('statusLine', { ...sl, type: v })}
-                />
+        <Section
+          name="Status line"
+          actions={
+            sl ? (
+              <div className="st-section__acts">
+                {scripts.map((s) => (
+                  <Button key={s} variant="ghost" size="sm" onClick={() => api.system.reveal(s).catch(() => undefined)}>
+                    Reveal {s.split(/[\\/]/).pop()}
+                  </Button>
+                ))}
+                <Button variant="ghost" size="sm" onClick={() => set('statusLine', undefined)}>
+                  Remove
+                </Button>
+              </div>
+            ) : (
+              <Button variant="ghost" size="sm" onClick={() => set('statusLine', { type: 'command', command: '' })}>
+                Add status line
+              </Button>
+            )
+          }
+        >
+          {sl ? (
+            <>
+              {slType === 'command' ? null : (
+                <Row name="Type">
+                  <Select
+                    aria-label="Type"
+                    value={slType}
+                    options={[
+                      { value: 'command', label: 'command' },
+                      { value: slType, label: slType }
+                    ]}
+                    onChange={(v) => set('statusLine', { ...sl, type: v })}
+                  />
+                </Row>
+              )}
+              <Row k="statusLine" name="Command" edited={edited('statusLine')}>
                 <TextField
-                  label="Command"
+                  className="st-long"
+                  aria-label="Command"
                   mono
                   multiline
-                  rows={2}
+                  rows={1}
                   spellCheck={false}
                   value={slCommand}
                   onChange={(e) => set('statusLine', { ...sl, command: e.target.value })}
                 />
-                <div className="st-actions">
-                  {scripts.map((s) => (
-                    <Button key={s} onClick={() => api.system.reveal(s).catch(() => undefined)}>
-                      Reveal script
-                      <span className="st-actions__file">{s.split(/[\\/]/).pop()}</span>
-                    </Button>
-                  ))}
-                  <Button variant="ghost" onClick={() => set('statusLine', undefined)}>
-                    Remove status line
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="st-stack">
-                <p className="st-muted">No status line is set.</p>
-                <div className="st-actions">
-                  <Button icon={<Plus />} onClick={() => set('statusLine', { type: 'command', command: '' })}>
-                    Add status line
-                  </Button>
-                </div>
-              </div>
-            )}
-          </Card>
-        </div>
-      </div>
+              </Row>
+            </>
+          ) : null}
+        </Section>
 
-      <div className="st-col">
-        <div data-st-key="env">
-          <Card
-            title="Environment variables"
-            description="Set for every Claude Code session. Values are hidden because they can hold tokens."
-            actions={
-              <Button icon={<Plus />} onClick={() => setAdding({ key: '', value: '' })} disabled={adding !== null}>
-                Add variable
-              </Button>
-            }
-          >
-            {envEntries.length === 0 && !adding ? <p className="st-muted">No variables.</p> : null}
-            <div className="st-env">
+        <Section
+          name="Environment"
+          actions={
+            <Button variant="ghost" size="sm" onClick={() => setAdding({ key: '', value: '' })} disabled={adding !== null}>
+              Add variable
+            </Button>
+          }
+        >
+          {envEntries.length > 0 || adding ? (
+            <div data-st-key="env">
               {envEntries.map(([k, v]) => (
                 <EnvRow
                   key={k}
@@ -494,7 +524,7 @@ export function FormView({ obj, onChange, summary, onOpen, onEditJson, focusKey 
                 />
               ))}
               {adding ? (
-                <div className="st-env__row">
+                <div className="st-env">
                   <TextField
                     aria-label="New variable name"
                     mono
@@ -516,7 +546,7 @@ export function FormView({ obj, onChange, summary, onOpen, onEditJson, focusKey 
                     spellCheck={false}
                   />
                   <Button
-                    variant="primary"
+                    size="sm"
                     disabled={!adding.key.trim() || !!addErr}
                     onClick={() => {
                       setEnv({ ...env, [adding.key.trim()]: adding.value })
@@ -529,40 +559,34 @@ export function FormView({ obj, onChange, summary, onOpen, onEditJson, focusKey 
                 </div>
               ) : null}
             </div>
-          </Card>
-        </div>
+          ) : null}
+        </Section>
 
-        <Card title="Managed on other screens" description="These keys have their own editors.">
-          <ul role="list" className="st-links">
-            <LinkRow k="hooks" title="Hooks" detail={summary ? (summary.hookCommands ? `${summary.hookCommands} on ${summary.hookEvents} event${summary.hookEvents === 1 ? '' : 's'}` : 'None') : '…'} onOpen={() => onOpen('hooks')} />
-            <LinkRow k="permissions" title="Permissions" detail={permLine} onOpen={() => onOpen('permissions')} />
-            <LinkRow
-              k="skillOverrides"
-              title="Skills"
-              detail={summary ? `${summary.skillOverridesTotal} override${summary.skillOverridesTotal === 1 ? '' : 's'}, ${summary.skillOverridesOff} off` : '…'}
-              onOpen={() => onOpen('skills')}
-            />
-            <LinkRow k="enabledPlugins" title="Plugins" detail={summary ? `${summary.pluginsEnabled} enabled of ${summary.pluginsTotal}` : '…'} onOpen={() => onOpen('plugins')} />
-          </ul>
-        </Card>
-
-        {otherKeys.length > 0 ? (
-          <Card
-            title="Other keys"
-            description="Claudock keeps these as they are. Change them in the JSON view."
-            actions={<Button onClick={onEditJson}>Edit in JSON</Button>}
-          >
-            <ul role="list" className="st-other">
-              {otherKeys.map((k) => (
-                <li key={k} className="st-other__row" data-st-key={k}>
-                  <code className="st-other__key">{k}</code>
-                  <span className="st-other__kind">{kindOf(obj[k])}</span>
-                  <code className="st-other__value">{preview(obj[k])}</code>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ) : null}
+        <Section
+          name="Other keys"
+          actions={
+            <Button variant="ghost" size="sm" onClick={onEditJson}>
+              Edit in JSON
+            </Button>
+          }
+        >
+          <LinkRow k="hooks" title="Hooks" detail={summary ? (summary.hookCommands ? `${summary.hookCommands} on ${summary.hookEvents} event${summary.hookEvents === 1 ? '' : 's'}` : 'None') : '…'} onOpen={() => onOpen('hooks')} />
+          <LinkRow k="permissions" title="Permissions" detail={permLine} onOpen={() => onOpen('permissions')} />
+          <LinkRow
+            k="skillOverrides"
+            title="Skills"
+            detail={summary ? `${summary.skillOverridesTotal} override${summary.skillOverridesTotal === 1 ? '' : 's'}, ${summary.skillOverridesOff} off` : '…'}
+            onOpen={() => onOpen('skills')}
+          />
+          <LinkRow k="enabledPlugins" title="Plugins" detail={summary ? `${summary.pluginsEnabled} of ${summary.pluginsTotal} on` : '…'} onOpen={() => onOpen('plugins')} />
+          {otherKeys.map((k) => (
+            <Row key={k} k={k} name={<code>{k}</code>} edited={edited(k)}>
+              <code className="st-raw" title={kindOf(obj[k])}>
+                {preview(obj[k])}
+              </code>
+            </Row>
+          ))}
+        </Section>
       </div>
     </div>
   )
@@ -570,12 +594,12 @@ export function FormView({ obj, onChange, summary, onOpen, onEditJson, focusKey 
 
 function LinkRow({ k, title, detail, onOpen }: { k: string; title: string; detail: string; onOpen: () => void }): JSX.Element {
   return (
-    <li className="st-links__row" data-st-key={k}>
-      <button type="button" className="st-links__btn" onClick={onOpen} aria-label={`${title}: ${detail}. Open ${title}`}>
-        <span className="st-links__title">{title}</span>
-        <span className="st-links__detail">{detail}</span>
+    <button type="button" className="st-row st-row--link" data-st-key={k} onClick={onOpen}>
+      <span className="st-row__name">{title}</span>
+      <span className="st-row__value">
+        {detail}
         <ChevronRight size={16} strokeWidth={1.8} aria-hidden />
-      </button>
-    </li>
+      </span>
+    </button>
   )
 }

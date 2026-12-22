@@ -77,6 +77,8 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.43.15",
     "@eslint/js": "^10.0.1",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@lezer/highlight": "^1.2.5",
     "@types/node": "^26.6.5",
     "@types/react": "^18.3.31",

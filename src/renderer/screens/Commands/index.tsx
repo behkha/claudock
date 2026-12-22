@@ -1,15 +1,13 @@
 import { useMemo, useState } from 'react'
-import { ExternalLink, Plus, Terminal } from 'lucide-react'
+import { Plus, Terminal } from 'lucide-react'
 import { COMMAND_MODELS, parseCommandName, type CommandFields, type CommandInfo } from '@shared/api/commands'
 import { formatBytes } from '@shared/format'
 import {
-  Badge,
   Button,
   Chip,
   ConfirmDialog,
   DetailPane,
   EmptyState,
-  IconButton,
   ListDetailLayout,
   ListGroup,
   ListPane,
@@ -23,7 +21,7 @@ import { api, useApi } from '@/lib/api'
 import { useSelectId } from '@/lib/hooks'
 import type { ScreenProps } from '@/lib/nav'
 import { DocEditor } from '../_ext/DocEditor'
-import { PromptDialog, Spacer, useDirtyGuard, useNotify } from '../_ext/ui'
+import { PromptDialog, useDirtyGuard, useNotify } from '../_ext/ui'
 import { TeamBadge, useTeamMembers } from '../Team/members'
 
 type Filter = 'all' | 'user' | 'plugin'
@@ -91,7 +89,7 @@ export default function CommandsScreen({ selectId }: ScreenProps): JSX.Element {
     <ListPane
       title="Commands"
       count={data ? commands.length : undefined}
-      actions={<IconButton aria-label="New command" icon={<Plus />} onClick={() => setCreating(true)} />}
+      actions={<Button icon={<Plus aria-hidden />} onClick={() => setCreating(true)}>New command</Button>}
       search={{ value: query, onChange: setQuery, placeholder: 'Filter commands' }}
       filters={
         <>
@@ -114,7 +112,6 @@ export default function CommandsScreen({ selectId }: ScreenProps): JSX.Element {
           <EmptyState
             icon={<Terminal />}
             title="No commands yet"
-            description="A command is a saved prompt you run by typing a slash and its name in Claude Code."
             action={
               <Button variant="primary" icon={<Plus size={14} />} onClick={() => setCreating(true)}>
                 New command
@@ -122,19 +119,16 @@ export default function CommandsScreen({ selectId }: ScreenProps): JSX.Element {
             }
           />
         ) : (
-          <EmptyState title="No commands match" description="Try another filter or clear the search." />
+          <EmptyState title="No commands match" />
         )
       }
     >
       {data
         ? groups.flatMap((g) => [
-            <ListGroup key={`g:${g.key}`}>
-              {g.title} · {g.items.length}
-            </ListGroup>,
+            groups.length > 1 ? <ListGroup key={`g:${g.key}`}>{g.title}</ListGroup> : null,
             ...g.items.map((c) => (
               <ListRow
                 key={c.id}
-                leading={<Terminal size={16} strokeWidth={1.8} />}
                 title={`/${c.name}`}
                 subtitle={c.description || 'No description'}
                 meta={team.has(c.id) ? <><TeamBadge />{c.model ? ` ${c.model}` : null}</> : c.model || undefined}
@@ -167,7 +161,7 @@ export default function CommandsScreen({ selectId }: ScreenProps): JSX.Element {
       />
     )
   } else if (!current) {
-    detail = <EmptyState icon={<Terminal />} title="Select a command" description="A command is a saved prompt you run with a slash. Pick one on the left to read or edit it." />
+    detail = <EmptyState icon={<Terminal />} title="Select a command" />
   } else {
     detail = (
       <CommandDetail
@@ -196,8 +190,7 @@ export default function CommandsScreen({ selectId }: ScreenProps): JSX.Element {
         open={creating}
         title="New command"
         label="Command name"
-        hint="Use a colon for folders: frontend:review is saved as commands/frontend/review.md."
-        placeholder="review"
+        placeholder="review or frontend:review"
         mono
         confirmLabel="Create command"
         busy={busy}
@@ -263,21 +256,17 @@ function CommandDetail({
       title={`/${command.name}`}
       path={command.path}
       reveal={command.id}
-      badges={<Badge tone={command.readOnly ? 'oat' : 'neutral'}>{command.label}</Badge>}
+      facts={[command.readOnly && ['From', `Plugin ${command.plugin}`], !!doc && ['Size', formatBytes(doc.size)]]}
       actions={
         <>
-          <Button variant="primary" icon={<ExternalLink size={14} />} onClick={() => void api.system.openInEditor(command.id).catch(notify.failed)}>
+          <Button variant="primary" onClick={() => void api.system.openInEditor(command.id).catch(notify.failed)}>
             Open in editor
-          </Button>
-          <Button variant="secondary" onClick={() => void api.system.reveal(command.id).catch(notify.failed)}>
-            Reveal
           </Button>
           {command.readOnly ? null : (
             <Button variant="secondary" disabled={busy} onClick={() => setRenaming(true)}>
               Rename
             </Button>
           )}
-          <Spacer />
           {command.readOnly ? null : (
             <Button variant="danger" disabled={busy} onClick={() => setConfirmTrash(true)}>
               Move to Trash
@@ -294,14 +283,7 @@ function CommandDetail({
         ) : !doc ? (
           <Spinner />
         ) : command.readOnly ? (
-          <>
-            <p className="ext-hint">Provided by the plugin {command.plugin}, so it is read-only here. {formatBytes(doc.size)}.</p>
-            <div className="ext-card">
-              <div className="ext-card__content">
-                <MarkdownView source={doc.text} />
-              </div>
-            </div>
-          </>
+          <MarkdownView source={doc.text} />
         ) : (
           <DocEditor<CommandFields>
             doc={doc}
@@ -317,13 +299,11 @@ function CommandDetail({
             onDirty={setDirty}
           />
         )}
-        <p className="ext-foot">Saving rewrites only the fields you changed. A snapshot of the previous file is kept in Backups.</p>
       </div>
       <PromptDialog
         open={renaming}
         title="Rename command"
         label="New name"
-        hint="Use a colon for folders: frontend:review. The old file goes to the Trash."
         initial={command.name}
         mono
         confirmLabel="Rename"
@@ -350,9 +330,9 @@ function CommandForm({ fields, patch, disabled }: { fields: CommandFields; patch
   const models = COMMAND_MODELS.includes(fields.model) || fields.model === '' ? COMMAND_MODELS : [...COMMAND_MODELS, fields.model]
   return (
     <div className="ext-form">
-      <TextField label="Description" value={fields.description} disabled={disabled} hint="Shown next to the command in the slash menu." onChange={(e) => patch({ description: e.target.value })} />
+      <TextField label="Description" value={fields.description} disabled={disabled} onChange={(e) => patch({ description: e.target.value })} />
       <div className="ext-form__row">
-        <TextField label="Argument hint" mono value={fields.argumentHint} disabled={disabled} placeholder="[message]" hint="Shown after the command name." onChange={(e) => patch({ argumentHint: e.target.value })} />
+        <TextField label="Argument hint" mono value={fields.argumentHint} disabled={disabled} placeholder="[message]" onChange={(e) => patch({ argumentHint: e.target.value })} />
         <Select label="Model" value={fields.model} disabled={disabled} onChange={(v) => patch({ model: v })} options={[{ value: '', label: 'Not set' }, ...models.map((m) => ({ value: m, label: m }))]} />
       </div>
       <TextField
@@ -363,7 +343,6 @@ function CommandForm({ fields, patch, disabled }: { fields: CommandFields; patch
         value={fields.allowedTools}
         disabled={disabled}
         placeholder="Bash(git add:*), Bash(git commit:*)"
-        hint="Tools the command may use without asking, separated by commas."
         onChange={(e) => patch({ allowedTools: e.target.value })}
       />
     </div>

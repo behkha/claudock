@@ -1,14 +1,4 @@
 /* Hooks screen. Tokens only. */
-.hk-filters {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  width: 100%;
-}
-.hk-filters .segmented {
-  align-self: flex-start;
-}
 .hk-matcher {
   font-family: var(--font-mono);
   font-size: var(--fs-small);
@@ -17,31 +7,23 @@
   font-family: var(--font-mono);
 }
 .hk-form {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  max-width: 720px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.hk-form > .hk-wide {
+  grid-column: 1 / -1;
 }
 .hk-scripts {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: -8px;
-}
-.hk-mark {
-  display: block;
-  flex: none;
-}
-.hk-ours__title {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
+  margin-top: -6px;
 }
 .hk-ours {
   display: flex;
   flex-direction: column;
   margin: 0;
-  max-width: 720px;
   font-size: var(--fs-body);
 }
 .hk-ours__row {

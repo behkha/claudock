@@ -45,16 +45,19 @@ export default function HistoryScreen({ selectId }: ScreenProps): JSX.Element {
       list={
         <section className="his-pane" aria-label="History">
           <header className="list-pane__header">
-            <div className="list-pane__titlebar">
-              <h2 className="list-pane__title">History</h2>
-              {data ? <span className="list-pane__count">{formatCount(data.totalAll)}</span> : null}
-              <span className="list-pane__spacer" />
-              {loading && data ? <Spinner size={14} label="Searching" /> : null}
-            </div>
-            <SearchField value={query} onChange={setQuery} placeholder="Search prompts" />
-            <div className="his-filter">
-              <Select aria-label="Project" value={project} onChange={setProject} options={projectOptions} />
-            </div>
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              placeholder="Search prompts"
+              hint={
+                loading && data ? (
+                  <Spinner size={14} label="Searching" />
+                ) : data ? (
+                  <span className="list-pane__count">{formatCount(data.totalAll)}</span>
+                ) : undefined
+              }
+            />
+            <Select aria-label="Project" value={project} onChange={setProject} options={projectOptions} />
           </header>
           {error ? (
             <p className="list-pane__error" role="alert">
@@ -69,21 +72,18 @@ export default function HistoryScreen({ selectId }: ScreenProps): JSX.Element {
             <EmptyState
               icon={<HistoryIcon />}
               title={filtered ? 'No match' : 'No history yet'}
-              description={filtered ? 'Try another word or choose all projects.' : 'Claude Code records every prompt you send in history.jsonl.'}
             />
           ) : (
             <HistoryList rows={rows} projects={data?.projects ?? []} selected={selected} onSelect={(id) => setSel(String(id))} />
           )}
-          {data && rows.length > 0 ? (
-            <footer className="list-pane__footer">{filtered ? `${formatCount(rows.length)} of ${formatCount(data.totalAll)} prompts` : `${formatCount(rows.length)} prompts`}</footer>
-          ) : null}
+          {data && filtered && rows.length > 0 ? <footer className="list-pane__footer">{`${formatCount(rows.length)} of ${formatCount(data.totalAll)}`}</footer> : null}
         </section>
       }
       detail={
         selected !== undefined ? (
           <HistoryDetail key={selected} id={selected} home={cfg.data?.home ?? ''} />
         ) : (
-          <EmptyState icon={<HistoryIcon />} title="Select a prompt" description="Pick an entry to read it in full." />
+          <EmptyState icon={<HistoryIcon />} title="Select a prompt" />
         )
       }
     />
