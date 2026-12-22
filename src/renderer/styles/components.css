@@ -1227,7 +1227,7 @@ body:has(.save-dock) .toasts {
   background: var(--editor-bg, var(--surface));
 }
 .code-editor .cm-editor {
-  border-radius: inherit;
+  border-radius: var(--radius-inner);
   background: transparent;
 }
 
