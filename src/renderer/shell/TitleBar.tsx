@@ -15,7 +15,7 @@ import { useUpdates } from './Updates'
 const THEME_ICON: Record<ThemePref, JSX.Element> = { system: <Monitor aria-hidden />, light: <Sun aria-hidden />, dark: <Moon aria-hidden /> }
 const THEME_LABEL: Record<ThemePref, string> = { system: 'System', light: 'Light', dark: 'Dark' }
 
-/** The header: the profile, the five places, then what needs you, an update, search and the theme. `bare` (the first-run reveal) leaves the places out. */
+/** The header: the profile, the five places, then what needs you, an update, search and the theme. `bare` (the first-run reveal) leaves the places and the update out. */
 export function TitleBar({ bare }: { bare?: boolean }): JSX.Element {
   const { setPaletteOpen } = useNav()
   const mac = isMac()
@@ -41,11 +41,11 @@ export function TitleBar({ bare }: { bare?: boolean }): JSX.Element {
 
   return (
     <header className={mac ? 'titlebar titlebar--mac' : 'titlebar'}>
-      <ProfileMenu dir={info.data?.configDir ?? dir} home={info.data?.home ?? ''} size={sizeText} version={updates.version} onVersion={updates.openNotes} />
+      <ProfileMenu dir={info.data?.configDir ?? dir} home={info.data?.home ?? ''} size={sizeText} version={bare ? '' : updates.version} onVersion={updates.openNotes} />
       {bare ? <span /> : <Places />}
       <div className="titlebar__end">
         {bare ? null : <NeedsYou />}
-        {updates.pill}
+        {bare ? null : updates.pill}
         <IconButton
           variant="secondary"
           aria-label="Search skills, rules, sessions… (command palette)"
@@ -62,7 +62,7 @@ export function TitleBar({ bare }: { bare?: boolean }): JSX.Element {
           onClick={() => void api.system.setTheme(nextTheme)}
         />
       </div>
-      {updates.sheet}
+      {bare ? null : updates.sheet}
     </header>
   )
 }

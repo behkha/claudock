@@ -18,7 +18,13 @@ const REFRESH_MS = 60_000
 /** Sessions report every tool they run: today's list follows them at most this often. */
 const FOLLOW_MS = 10_000
 
-const time = (ms: number): string => clock(ms).replace(/ [AP]M$/, '')
+const HALF = /\s?[AP]M$/i
+/** "2:00–2:30 PM", "11:40 AM–12:10 PM", "14:00–14:30": the half of the day is said once when both ends share it. */
+function between(first: number, last: number): string {
+  const [a, b] = [clock(first), clock(last)]
+  if (last - first < 60_000) return a
+  return `${HALF.exec(a)?.[0] === HALF.exec(b)?.[0] ? a.replace(HALF, '') : a}–${b}`
+}
 
 /**
  * The home screen (checklist item 10): what is running now as stacks of containers with today's other sessions below;
@@ -108,7 +114,13 @@ export default function TodayScreen({ selectId }: ScreenProps): JSX.Element {
           ) : t && t.sessions.length === 0 ? (
             <Card title="No sessions yet today" />
           ) : earlier.length > 0 ? (
-            <Card title={live.size > 0 ? 'Earlier today' : 'Sessions'}>
+            <Card
+              title={
+                <>
+                  {live.size > 0 ? 'Earlier today' : 'Sessions today'} <span className="today__count">{formatCount(earlier.length)}</span>
+                </>
+              }
+            >
               <ul className="hist" aria-label="Today's sessions">
                 {earlier.map((s) => (
                   <HistoryRow key={s.id} s={s} onOpen={() => navigate('projects', `${s.projectId}/${s.id}`)} />
@@ -130,13 +142,12 @@ export default function TodayScreen({ selectId }: ScreenProps): JSX.Element {
 
 /** One of today's sessions; opens its transcript in Projects. */
 function HistoryRow({ s, onOpen }: { s: TodaySession; onOpen: () => void }): JSX.Element {
-  const span = s.last - s.first < 60_000 ? time(s.first) : `${time(s.first)}–${time(s.last)}`
   return (
     <li>
       <button type="button" className="hist__row" onClick={onOpen}>
         <span className="hist__name">{s.title || s.folder}</span>
         <span className="hist__folder">{s.title ? s.folder : ''}</span>
-        <span className="hist__time">{span}</span>
+        <span className="hist__time">{between(s.first, s.last)}</span>
         <span className="hist__tokens">
           {formatTokens(s.tokens)}
           <span className="sr-only"> tokens</span>

@@ -64,15 +64,16 @@
 .tx__details {
   font-size: var(--fs-small);
   color: var(--text-3);
+  margin: -4px 0; /* 32px to press, drawn as tight as the lines around it */
   content-visibility: auto;
-  contain-intrinsic-size: auto 24px;
+  contain-intrinsic-size: auto 32px;
 }
 .tx__details > summary {
   display: flex;
   align-items: center;
   gap: 10px;
   width: fit-content;
-  min-height: 24px;
+  min-height: 32px;
   cursor: default;
   list-style: none;
 }

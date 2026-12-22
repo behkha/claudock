@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { LiveSession } from '@shared/api/sessions'
 import { formatTokens } from '@shared/limits'
 import { activityText, waitText } from '@shared/sessions'
@@ -26,28 +27,45 @@ function fact(s: LiveSession, now: number): string {
 /**
  * The running sessions, each a stack of containers: what it carries in its context, filled from the bottom, one
  * container for 25k tokens. The ones that wait for you are clay and lead (`SessionsState` already sorts them so); a
- * dashed line runs at the context alert when one is set. A click anywhere on a berth brings its terminal forward.
+ * dashed line runs at the context alert when one is set, and a session at or over it has a strong figure. With more
+ * than three, the next stack shows its edge. A click anywhere on a berth brings its terminal forward.
  */
 export function Berths({ sessions, now, line }: { sessions: LiveSession[]; now: number; line: number | null }): JSX.Element {
   const toast = useToast()
   const show = (id: string): void => void api.sessions.show(id).catch((e: Error) => toast(e.message, { kind: 'error' }))
+  // a session that starts to wait comes first: the row goes back to its start so it is in view
+  const row = useRef<HTMLUListElement>(null)
+  const waits = sessions
+    .filter((s) => s.status === 'waiting')
+    .map((s) => s.id)
+    .join()
+  useEffect(() => {
+    if (waits) row.current?.scrollTo({ left: 0 })
+  }, [waits])
   // a session alone gets the whole width: the same containers, wider than tall
   const across = sessions.length === 1 ? 10 : 5
   const most = Math.max(0, ...sessions.map((s) => s.context ?? 0), line ?? 0)
   const rows = Math.max(CONTAINERS, Math.ceil(most / CONTAINER / across) * across) / across
   return (
-    <ul className="berths" aria-label="Running sessions" style={{ '--across': across, '--rows': rows, '--shown': Math.min(3, sessions.length) } as React.CSSProperties}>
+    <ul ref={row} className="berths" aria-label="Running sessions" style={{ '--across': across, '--rows': rows, '--shown': sessions.length > 3 ? 3.3 : sessions.length } as React.CSSProperties}>
       {sessions.map((s, i) => {
         const waiting = s.status === 'waiting'
         const name = s.title ?? s.name
+        const over = line !== null && s.context !== null && s.context >= line
         const size = s.context === null ? null : /^([\d.]+)(\D*)$/.exec(formatTokens(s.context))
         const open = (
           <button type="button" className={waiting ? 'btn btn--primary berth__open' : 'berth__name berth__open'} title={s.cwd ?? undefined} onClick={() => show(s.id)}>
-            {waiting ? 'Open terminal' : name}
+            {waiting ? (
+              <>
+                Open terminal<span className="sr-only">, {name}</span>
+              </>
+            ) : (
+              name
+            )}
           </button>
         )
         return (
-          <li key={s.id} className={cx('berth', `berth--${s.status}`)}>
+          <li key={s.id} className={cx('berth', `berth--${s.status}`, over && 'berth--over')}>
             <div className="berth__top">
               {size ? (
                 <span className="berth__fig" title="Tokens of context">
@@ -58,7 +76,7 @@ export function Berths({ sessions, now, line }: { sessions: LiveSession[]; now: 
               ) : null}
               <Badge tone={waiting ? 'waiting' : s.status === 'done' ? 'success' : 'neutral'}>{STATE[s.status]}</Badge>
             </div>
-            <Stack tokens={s.context ?? 0} across={across} rows={rows} line={line} labelled={i === sessions.length - 1} />
+            <Stack tokens={s.context ?? 0} across={across} rows={rows} line={line} labelled={i === Math.min(3, sessions.length) - 1} />
             <h2 className="berth__title">{waiting ? name : open}</h2>
             <p className="berth__fact">
               {s.title ? `${s.name} · ` : ''}

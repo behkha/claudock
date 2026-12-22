@@ -1001,7 +1001,7 @@ textarea.field__control {
   left: 50%;
   bottom: 20px;
   translate: -50% 0;
-  z-index: 60;
+  z-index: 40; /* under the search and its scrim */
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1010,7 +1010,7 @@ textarea.field__control {
   padding: 0 8px 0 24px;
   border-radius: var(--radius-pill);
   background: var(--dock);
-  color: #ffffff;
+  color: var(--on-dock);
   box-shadow: var(--shadow-pop);
   font-weight: 500;
   white-space: nowrap;
@@ -1026,18 +1026,18 @@ textarea.field__control {
 .save-dock .btn--secondary {
   border-color: transparent;
   background: transparent;
-  color: #bdbdb9;
+  color: var(--on-dock-2);
 }
 .save-dock .btn--secondary:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.12);
-  color: #ffffff;
+  background: var(--dock-hover);
+  color: var(--on-dock);
 }
-:root:not([data-theme='dark']) .save-dock .btn--primary {
-  background: #ffffff;
-  color: #141413;
+.save-dock .btn--primary {
+  background: var(--dock-primary-bg);
+  color: var(--dock-primary-fg);
 }
 .save-dock .btn:focus-visible {
-  outline-color: #ffffff;
+  outline-color: var(--on-dock);
 }
 /* the last line of what is being edited clears the bar, and a toast stands above it */
 body:has(.save-dock) :is(.detail-pane__body, .page) {
@@ -1066,19 +1066,19 @@ body:has(.save-dock) .toasts {
   padding: 8px 10px 8px 18px;
   border-radius: 26px;
   background: var(--dock);
-  color: #ffffff;
+  color: var(--on-dock);
   box-shadow: var(--shadow-pop);
   font-size: var(--fs-small);
 }
 .toast__icon {
   display: inline-flex;
-  color: #bdbdb9;
+  color: var(--on-dock-2);
 }
 .toast--success .toast__icon {
-  color: #74dc95;
+  color: var(--dock-success);
 }
 .toast--error .toast__icon {
-  color: #ff9486;
+  color: var(--dock-danger);
 }
 .toast__message {
   flex: 1;
@@ -1090,13 +1090,13 @@ body:has(.save-dock) .toasts {
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius-pill);
-  background: rgb(255 255 255 / 0.14);
-  color: #ffffff;
+  background: var(--dock-hover);
+  color: var(--on-dock);
   font-weight: 500;
   font-size: var(--fs-small);
 }
 .toast__action:hover {
-  background: rgb(255 255 255 / 0.22);
+  background: var(--dock-hover-2);
 }
 .toast__close {
   display: grid;
@@ -1106,14 +1106,14 @@ body:has(.save-dock) .toasts {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #bdbdb9;
+  color: var(--on-dock-2);
 }
 .toast__close:hover {
-  background: rgb(255 255 255 / 0.14);
-  color: #ffffff;
+  background: var(--dock-hover);
+  color: var(--on-dock);
 }
 .toast :focus-visible {
-  outline-color: #ffffff;
+  outline-color: var(--on-dock);
 }
 
 /* ---------- Load: one figure and the pieces that make it up ---------- */
@@ -1227,6 +1227,7 @@ body:has(.save-dock) .toasts {
   background: var(--editor-bg, var(--surface));
 }
 .code-editor .cm-editor {
+  border-radius: inherit;
   background: transparent;
 }
 

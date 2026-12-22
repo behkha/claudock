@@ -10,7 +10,6 @@
   margin: 0;
   padding: 2px 2px 14px;
   overflow-x: auto;
-  scroll-snap-type: x proximity;
   scrollbar-width: none;
 }
 .berth {
@@ -20,7 +19,6 @@
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
-  scroll-snap-align: start;
 }
 .berth--waiting {
   --fill: var(--accent);
@@ -52,6 +50,11 @@
 }
 .berth--waiting .berth__fig {
   font-size: var(--fs-display);
+  color: var(--text);
+}
+/* at or over the context alert */
+.berth--over .berth__fig {
+  font-weight: 600;
   color: var(--text);
 }
 .berth__stack {

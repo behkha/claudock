@@ -282,8 +282,8 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
       )
       await shoot(theme, 'menubar-line', pop)
       await waitFor(
-        `[...document.querySelectorAll('.berth__line')].map((e) => Math.round(parseFloat(e.style.bottom))).join() === '${contexts.map(() => Math.round((LINE / 25_000 / 5 / rows) * 100)).join()}' && ${count('.berth__stack', '.is-full')} === '${JSON.stringify(full)}'`,
-        'the stacks and the line at 500k on Today'
+        `[...document.querySelectorAll('.berth__line')].map((e) => Math.round(parseFloat(e.style.bottom))).join() === '${contexts.map(() => Math.round((LINE / 25_000 / 5 / rows) * 100)).join()}' && ${count('.berth__stack', '.is-full')} === '${JSON.stringify(full)}' && ${STACKS.replace('.berth__fig', '.berth--over .berth__fig')} === ${over}`,
+        'the stacks, the line at 500k and the strong figures on Today'
       )
       await shoot(theme, 'connected-line')
     } finally {

@@ -83,7 +83,7 @@ export default function ContextScreen({ selectId }: ScreenProps): JSX.Element {
     setBusy(i.id)
     try {
       const r = await api.context.setOn(i.id, on)
-      notify.saved(r.snapshotId, 'Saved.', { changed: r.changed, message: 'Nothing needed to change.' })
+      notify.saved(r.snapshotId, 'Saved.', { changed: r.changed, message: 'Nothing needed to change.' }, 'settings.json')
       if (r.changed) setFlipped({ id: i.id, on })
       reload()
     } catch (e) {

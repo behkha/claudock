@@ -21,7 +21,7 @@ const Entry = memo(function Entry({ e, showThinking }: { e: TranscriptEntry; sho
     case 'assistant':
       return (
         <div className={`tx__msg tx__msg--${e.kind}`}>
-          <span className="sr-only">{e.kind === 'user' ? 'You' : 'Claude'}</span>
+          <span className="sr-only">{[e.kind === 'user' ? 'You' : 'Claude', time(e.ts)].filter(Boolean).join(', ')}</span>
           <div className="tx__bubble" title={time(e.ts) || undefined}>
             <MarkdownView source={e.text} stripFrontmatter={false} />
             {e.truncated ? <span className="tx__more">Shortened here: {formatCount(e.chars ?? 0)} characters in the file.</span> : null}

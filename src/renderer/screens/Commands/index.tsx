@@ -304,6 +304,7 @@ function CommandDetail({
         open={renaming}
         title="Rename command"
         label="New name"
+        hint="The old file goes to the Trash."
         initial={command.name}
         mono
         confirmLabel="Rename"

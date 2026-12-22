@@ -66,7 +66,7 @@ export default function PluginsScreen({ selectId }: ScreenProps): JSX.Element {
     setBusyKey(p.key)
     try {
       const r = await api.plugins.setEnabled(p.key, next)
-      notify.saved(r.snapshotId, 'Saved.', { changed: p.state !== (next ? 'on' : 'off'), message: 'Nothing needed to change.' })
+      notify.saved(r.snapshotId, 'Saved.', { changed: p.state !== (next ? 'on' : 'off'), message: 'Nothing needed to change.' }, 'settings.json')
       reload()
     } catch (e) {
       notify.failed(e)
@@ -119,7 +119,7 @@ export default function PluginsScreen({ selectId }: ScreenProps): JSX.Element {
                       key={p.key}
                       title={p.name}
                       subtitle={contributes(p) || p.marketplace || undefined}
-                      meta={p.version ? `v${p.version}` : undefined}
+                      meta={!p.enabled ? 'Off' : p.version ? `v${p.version}` : undefined}
                       dimmed={!p.enabled}
                       selected={plugin?.key === p.key && !market}
                       onSelect={() => setSelected(p.key)}

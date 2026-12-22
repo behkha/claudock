@@ -22,13 +22,14 @@ const same = (a: FormState, b: FormState): boolean =>
   a.event === b.event && a.matcher === b.matcher && a.type === b.type && a.command === b.command && a.timeout === b.timeout
 
 const TOOL_EVENTS = ['PreToolUse', 'PostToolUse', 'PermissionRequest']
+const NO_MATCHER = ['UserPromptSubmit', 'Stop', 'SubagentStop']
 
 /** What the matcher can hold for an event; an empty one matches everything. */
 function matcherExample(event: string): string {
   if (TOOL_EVENTS.includes(event)) return 'Bash, Edit|Write, mcp__.*'
   if (event === 'SessionStart') return 'startup, resume, clear, compact'
   if (event === 'PreCompact') return 'manual, auto'
-  if (['UserPromptSubmit', 'Stop', 'SubagentStop'].includes(event)) return 'Not used by this event'
+  if (NO_MATCHER.includes(event)) return 'Not used by this event'
   return 'All'
 }
 
@@ -129,7 +130,7 @@ export function HookForm({ entry, newEvent, events, filePath, fileName, onSave, 
           }}
         >
           <Select label="Event" value={form.event} options={eventOptions.map((v) => ({ value: v, label: v }))} onChange={(v) => set('event', v)} />
-          <TextField label="Matcher" mono placeholder={matcherExample(form.event)} spellCheck={false} value={form.matcher} onChange={(e) => set('matcher', e.target.value)} />
+          <TextField label="Matcher" mono placeholder={matcherExample(form.event)} spellCheck={false} value={form.matcher} hint={form.matcher && NO_MATCHER.includes(form.event) ? 'Not used by this event' : undefined} onChange={(e) => set('matcher', e.target.value)} />
           <TextField
             className="hk-wide"
             label={commandLabel}

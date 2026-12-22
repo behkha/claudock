@@ -185,8 +185,8 @@ const SCALARS: ScalarDef[] = [
   { key: 'voiceEnabled', label: 'Voice input', note: 'Deprecated: voice.enabled replaces it and wins when both are set.', kind: 'boolean', initial: true, deprecated: true },
   { key: 'agentPushNotifEnabled', label: 'Push notifications to your phone', kind: 'boolean', initial: true },
   { key: 'idleCompaction', label: 'Compact when idle', kind: 'boolean', initial: false },
-  { key: 'skipWorkflowUsageWarning', label: 'Skip workflow usage warning', kind: 'boolean', initial: true },
-  { key: 'disableAllHooks', label: 'Turn off all hooks', kind: 'boolean', initial: true },
+  { key: 'skipWorkflowUsageWarning', label: 'Skip workflow usage warning', note: 'Hides the cost warning before workflows run.', kind: 'boolean', initial: true },
+  { key: 'disableAllHooks', label: 'Turn off all hooks', note: 'Also stops a custom status line and @ file suggestions.', kind: 'boolean', initial: true },
   { key: 'apiKeyHelper', label: 'API key helper', kind: 'text', initial: '' }
 ]
 

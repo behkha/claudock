@@ -352,6 +352,12 @@ function Editor({
           <i className="sc-sw sc-sw--glob" />
           Everywhere
         </span>
+        {Object.keys(E).some((x) => x.includes(' ')) ? (
+          <span>
+            <i className="sc-sw sc-sw--pre" />
+            Starts a chord
+          </span>
+        ) : null}
         <span>
           <i className="sc-sw sc-sw--locked" />
           Fixed

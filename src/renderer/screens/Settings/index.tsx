@@ -3,7 +3,7 @@ import { SETTINGS_FILES, type SettingsDoc, type SettingsFileName, type SettingsS
 import { formatDateTime } from '@shared/format'
 import type { SettingsDocs } from '@shared/settingsDocs'
 import type { ScreenId } from '@shared/nav'
-import { Button, ChangedOnDisk, CodeEditor, ConfirmDialog, EmptyState, PageLayout, SaveDock, Segmented, Spinner, useToast } from '@/components'
+import { Button, ChangedOnDisk, CodeEditor, ConfirmDialog, EmptyState, PageLayout, PathLabel, SaveDock, Segmented, Spinner, useToast } from '@/components'
 import { api, useEvent } from '@/lib/api'
 import { useNav, type ScreenProps } from '@/lib/nav'
 import { settingsAssist } from './assist'
@@ -347,7 +347,15 @@ export default function SettingsScreen({ selectId }: ScreenProps): JSX.Element {
             height="calc(100vh - 210px)"
             minHeight={320}
           />
-          {docs ? <p className="st-assist-source">{docsAge(docs)}</p> : null}
+          {problem && !dirty ? (
+            <p className="st-error" role="alert">
+              {describeProblem(problem)}
+            </p>
+          ) : null}
+          <div className="st-assist-source">
+            <PathLabel path={doc.path} />
+            {docs ? <span>{docsAge(docs)}</span> : null}
+          </div>
         </div>
       ) : null}
 

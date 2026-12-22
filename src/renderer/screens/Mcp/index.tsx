@@ -313,7 +313,7 @@ function ServerEditor({
     setSaving(true)
     try {
       const r = await api.mcp.save({ originalName: server?.name, name: f.name.trim(), config })
-      notify.saved(r.snapshotId, `Added ${f.name.trim()}.`)
+      notify.saved(r.snapshotId, `Added ${f.name.trim()}.`, undefined, '.claude.json')
       setDirty(false)
       onSaved(f.name.trim())
     } catch (e) {
@@ -328,7 +328,7 @@ function ServerEditor({
     setSaving(true)
     try {
       const r = await api.mcp.remove(server.name)
-      notify.saved(r.snapshotId, `Removed ${server.name}.`)
+      notify.saved(r.snapshotId, `Removed ${server.name}.`, undefined, '.claude.json')
       setConfirmRemove(false)
       onRemoved?.()
     } catch (e) {
@@ -345,7 +345,7 @@ function ServerEditor({
     setSaving(true)
     try {
       const r = await api.context.setOn(`mcp:${server.name}`, on)
-      notify.saved(r.snapshotId, 'Saved.', { changed: r.changed, message: 'Nothing needed to change.' })
+      notify.saved(r.snapshotId, 'Saved.', { changed: r.changed, message: 'Nothing needed to change.' }, '.claude.json')
       onSaved(server.name)
     } catch (e) {
       notify.failed(e)

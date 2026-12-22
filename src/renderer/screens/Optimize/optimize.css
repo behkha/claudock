@@ -1,25 +1,4 @@
 /* Optimize: one session drawn to scale, and the prompt that comes of it. Clay marks what the prompt goes after. */
-.opt {
-  --opt-l1: #d0cdc6;
-  --opt-l2: #b5b2aa;
-  --opt-l3: #e7e5e0;
-  --opt-l4: #8d8a82;
-}
-:root[data-theme='dark'] .opt {
-  --opt-l1: #55534d;
-  --opt-l2: #6f6d65;
-  --opt-l3: #3a3a36;
-  --opt-l4: #928f86;
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-theme='system'] .opt {
-    --opt-l1: #55534d;
-    --opt-l2: #6f6d65;
-    --opt-l3: #3a3a36;
-    --opt-l4: #928f86;
-  }
-}
-
 .opt__progress {
   display: grid;
   justify-items: center;

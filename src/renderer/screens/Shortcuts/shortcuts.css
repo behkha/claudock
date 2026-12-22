@@ -55,34 +55,13 @@
 
 /* the board: a near-black object in both themes, so what stands on it takes the light tones */
 .sc-board {
-  --key: #262624;
-  --key-run: #f1f0ed;
-  --text: #faf9f5;
-  --text-2: #bdbbb4;
-  --text-3: #9e9c94;
-  --border: rgb(250 249 245 / 0.1);
-  --border-strong: rgb(250 249 245 / 0.24);
-  --hover: rgb(250 249 245 / 0.08);
-  --selected: rgb(250 249 245 / 0.14);
-  --surface-sunken: #3a3a36;
-  --focus: #faf9f5;
-  --danger: #ff9486;
-  color-scheme: dark;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 14px 14px 8px;
   border-radius: var(--radius-card);
-  background: #141413;
+  background: var(--board);
   color: var(--text);
-}
-:root[data-theme='dark'] .sc-board {
-  background: var(--surface);
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-theme='system'] .sc-board {
-    background: var(--surface);
-  }
 }
 .sc-brow {
   display: flex;
@@ -117,18 +96,21 @@
 }
 .sc-key--used {
   background: var(--key-run);
-  color: #55544f;
+  color: var(--on-key-run-2);
 }
 .sc-key--used span {
-  color: #141413;
+  color: var(--on-key-run);
 }
 .sc-key--glob,
 .sc-key--pre {
-  background: #44443f;
+  background: var(--key-glob);
   color: var(--text);
 }
+.sc-key--pre {
+  box-shadow: inset 0 0 0 2px var(--text-3);
+}
 .sc-key--locked {
-  background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.14) 0 1px, transparent 1px 7px), var(--key);
+  background: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 7px), var(--key);
 }
 .sc-key--mod {
   justify-content: flex-end;
@@ -208,10 +190,14 @@
   background: var(--key-run);
 }
 .sc-sw--glob {
-  background: #5a5a54;
+  background: var(--swatch-glob);
+}
+.sc-sw--pre {
+  background: var(--swatch-glob);
+  box-shadow: inset 0 0 0 2px var(--text-3);
 }
 .sc-sw--locked {
-  background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.3) 0 1px, transparent 1px 5px), var(--key);
+  background: repeating-linear-gradient(135deg, var(--swatch-hatch) 0 1px, transparent 1px 5px), var(--key);
 }
 
 /* the place's actions */
@@ -290,7 +276,7 @@
   background: var(--hover);
 }
 .sc-nokey {
-  height: 30px;
+  height: 32px;
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius-pill);
@@ -305,8 +291,8 @@
 .sc-ico {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border: 0;
   border-radius: 50%;
   background: transparent;

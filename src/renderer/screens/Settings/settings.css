@@ -24,7 +24,7 @@
   height: 6px;
   margin-left: 8px;
   border-radius: 50%;
-  background: var(--text);
+  background: currentColor;
   vertical-align: middle;
 }
 
@@ -219,10 +219,20 @@
   gap: 8px;
   padding: 16px 24px 12px 8px;
 }
+.st-json > .st-error {
+  padding-left: 16px;
+}
 .st-assist-source {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-left: 16px;
   color: var(--text-3);
   font-size: var(--fs-caption);
-  text-align: right;
+}
+.st-assist-source > span {
+  flex: none;
 }
 
 /* history */

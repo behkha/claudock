@@ -90,7 +90,7 @@
 }
 .hist__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 108px 104px 56px;
+  grid-template-columns: minmax(0, 1fr) 108px 146px 56px;
   align-items: center;
   gap: 14px;
   width: 100%;
@@ -128,10 +128,33 @@
   .today__limits {
     padding: 18px 20px;
   }
+  /* the project goes under the name */
   .hist__row {
-    grid-template-columns: minmax(0, 1fr) 96px 50px;
+    grid-template-columns: minmax(0, 1fr) auto 50px;
+    row-gap: 0;
+    min-height: 56px;
+    align-content: center;
   }
   .hist__folder {
+    grid-area: 2 / 1;
+    font-size: var(--fs-caption);
+  }
+  .hist__folder:empty {
     display: none;
   }
+  .hist__time,
+  .hist__tokens {
+    grid-row: 1 / span 2;
+  }
+  .hist__time {
+    grid-column: 2;
+  }
+  .hist__tokens {
+    grid-column: 3;
+  }
+}
+.today__count {
+  margin-left: 4px;
+  color: var(--text-3);
+  font-weight: 400;
 }

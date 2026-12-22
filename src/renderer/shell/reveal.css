@@ -17,7 +17,7 @@
 }
 .reveal__title {
   margin: 0;
-  font-size: clamp(var(--fs-display), 4.6vw, 56px);
+  font-size: var(--fs-display);
   font-weight: 450;
   letter-spacing: -0.04em;
   line-height: 1.05;

@@ -19,21 +19,22 @@ export function errorMessage(e: unknown): string {
 }
 
 /**
- * Toasts used after writes. `saved(snapshotId)` says "Saved. Snapshot kept in Backups." when a snapshot exists, else
+ * Toasts used after writes. `saved(snapshotId)` says "Saved. Snapshot kept in Backups." when a snapshot exists (with
+ * `file`, for a switch that writes a file not open on the screen: "Saved in settings.json. …"), else
  * `whenNoSnapshot` (a file with no earlier content has nothing to snapshot, but it WAS written).
  * Pass `nothing` when the API can say that nothing changed: then that message is shown instead, as an info toast.
  */
 export function useNotify(): {
-  saved: (snapshotId: string | null, whenNoSnapshot?: string, nothing?: { changed: boolean; message: string }) => void
+  saved: (snapshotId: string | null, whenNoSnapshot?: string, nothing?: { changed: boolean; message: string }, file?: string) => void
   failed: (e: unknown) => void
   info: (message: string) => void
 } {
   const toast = useToast()
   return {
-    saved: (snapshotId, whenNoSnapshot = 'Saved.', nothing) =>
+    saved: (snapshotId, whenNoSnapshot = 'Saved.', nothing, file) =>
       nothing && !nothing.changed
         ? toast(nothing.message, { kind: 'info' })
-        : toast(snapshotId ? 'Saved. Snapshot kept in Backups.' : whenNoSnapshot, { kind: 'success' }),
+        : toast(snapshotId ? `${file ? `Saved in ${file}` : 'Saved'}. Snapshot kept in Backups.` : whenNoSnapshot, { kind: 'success' }),
     failed: (e) => toast(errorMessage(e), { kind: 'error' }),
     info: (m) => toast(m, { kind: 'info' })
   }

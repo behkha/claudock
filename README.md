@@ -63,7 +63,7 @@ With Node.js 22.12 or later (you likely have it for Claude Code):
 npx claudock
 ```
 
-The first time, npm downloads Claudock and Electron (about 125 MB, under 2 minutes on a 10 Mbit/s connection), then opens the app. Nothing is code-signed, but files npm downloads aren't flagged by macOS Gatekeeper or Windows SmartScreen, so there's no warning to click through. When a newer release is out, the sidebar says so: Update installs it in the background and Restart starts it (or run `npx claudock@latest` yourself). On macOS, npx keeps a `Claudock.app` made from that Electron in Claudock's app data folder, so alerts, the Dock and the menu say Claudock and Open at login works.
+The first time, npm downloads Claudock and Electron (about 125 MB, under 2 minutes on a 10 Mbit/s connection), then opens the app. Nothing is code-signed, but files npm downloads aren't flagged by macOS Gatekeeper or Windows SmartScreen, so there's no warning to click through. When a newer release is out, the header says so: Update installs it in the background and Restart starts it (or run `npx claudock@latest` yourself). On macOS, npx keeps a `Claudock.app` made from that Electron in Claudock's app data folder, so alerts, the Dock and the menu say Claudock and Open at login works.
 
 Or install the app with one line, also with no warning. On macOS and Linux:
 

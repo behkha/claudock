@@ -229,19 +229,21 @@ export function ProfileMenu({
           >
             Add profile…
           </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="profile-menu__version"
-            aria-haspopup="dialog"
-            onClick={() => {
-              close()
-              onVersion()
-            }}
-          >
-            <span className="sr-only">What’s new, </span>
-            Unofficial · v{version}
-          </button>
+          {version ? (
+            <button
+              type="button"
+              role="menuitem"
+              className="profile-menu__version"
+              aria-haspopup="dialog"
+              onClick={() => {
+                close()
+                onVersion()
+              }}
+            >
+              <span className="sr-only">What’s new, </span>
+              Unofficial · v{version}
+            </button>
+          ) : null}
         </div>
       ) : null}
       <AddProfile open={adding} home={home} onClose={() => setAdding(false)} />

@@ -21,7 +21,7 @@ export interface SaveDockProps {
 export function SaveDock({ label = 'Unsaved changes', problem, saveLabel = 'Save', discardLabel = 'Discard', saving, disabled, onSave, onDiscard, className }: SaveDockProps): JSX.Element {
   return createPortal(
     <div className={cx('save-dock', className)} role="region" aria-label="Unsaved changes">
-      <span className="save-dock__label" role="status">
+      <span className="save-dock__label" role="status" title={problem ?? undefined}>
         {problem ?? label}
       </span>
       <Button onClick={onDiscard} disabled={saving}>

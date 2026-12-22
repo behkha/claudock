@@ -9,6 +9,12 @@ import { ProjectsView } from './Projects'
 import './permissions.css'
 
 const MODES = ['default', 'acceptEdits', 'plan', 'auto', 'bypassPermissions']
+/** What a mode lets happen without a question. */
+const RISK: Record<string, string> = {
+  acceptEdits: 'Edits files without asking.',
+  auto: 'Runs what a safety check lets through without asking.',
+  bypassPermissions: 'Nothing asks before it runs. Use it only in a sandbox or a container.'
+}
 
 const LISTS: Array<{ key: Exclude<RuleList, 'additionalDirectories'>; title: string; placeholder: string }> = [
   { key: 'allow', title: 'Allow', placeholder: 'Bash(npm run test:*)' },
@@ -84,7 +90,7 @@ function RuleCard({
           spellCheck={false}
           value={value}
           error={error}
-          hint={also.length ? `Also in ${also.map((l) => LIST_NAME[l]).join(' and ')}` : undefined}
+          hint={also.length ? `Also in ${also.map((l) => LIST_NAME[l]).join(' and ')}${title === 'Deny' ? '. Deny wins.' : also.includes('deny') ? ', which wins.' : ''}` : undefined}
           onChange={(e) => {
             setValue(e.target.value)
             setError(null)
@@ -250,7 +256,7 @@ function ProfileView({ selectId, scope }: ScreenProps & { scope: ReactNode }): J
 
           <section className="card pm-mode" aria-label="Default mode">
             <h2>Default mode</h2>
-            {mode === 'bypassPermissions' ? <p className="pm-caution">Nothing asks before it runs.</p> : null}
+            {RISK[mode] ? <p className={mode === 'bypassPermissions' ? 'pm-caution' : 'pm-risk'}>{RISK[mode]}</p> : mode && !MODES.includes(mode) ? <p className="pm-risk">Claudock does not know this mode and leaves it as it is.</p> : null}
             <Select aria-label="Default mode" value={mode} options={modeOptions} onChange={changeMode} />
           </section>
 

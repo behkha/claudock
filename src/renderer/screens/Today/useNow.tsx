@@ -141,7 +141,7 @@ export function useNow({ disconnect, onSessions }: { disconnect?: number; onSess
       </Card>
     ) : null,
     limits:
-      connect || (!error && !limitsOn && !hooksOn) ? null : (
+      !error && !limitsOn && !hooksOn ? null : (
         <section className="card lim today__limits" aria-label="Limits" aria-busy={(limits.loading && !l) || (live.loading && !s)}>
           {limitsOn ? (
             limitRows(l, now).map((row) => <LimitMeter key={row.key} row={row} at={l?.live?.at} stale={stale} now={now} />)

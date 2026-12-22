@@ -42,6 +42,9 @@
 .pm-caution {
   color: var(--danger);
 }
+.pm-risk {
+  color: var(--text-2);
+}
 
 .pm-lists {
   display: grid;

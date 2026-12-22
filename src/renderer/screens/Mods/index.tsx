@@ -69,7 +69,7 @@ export default function ModsScreen({ selectId }: ScreenProps): JSX.Element {
   const setEnabled = (m: ModInfo, next: boolean): Promise<void> =>
     run(m.id, async () => {
       const r = await api.mods.setEnabled(m.id, next)
-      notify.saved(r.snapshotId, 'Saved.', { changed: m.enabled !== next, message: 'Nothing needed to change.' })
+      notify.saved(r.snapshotId, 'Saved.', { changed: m.enabled !== next, message: 'Nothing needed to change.' }, 'settings.json')
       reload()
     })
 

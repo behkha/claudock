@@ -106,7 +106,7 @@ export default function SkillsScreen({ selectId }: ScreenProps): JSX.Element {
     setBulkBusy(true)
     try {
       const r = await api.skills.setEnabled(bulk.keys, bulk.enabled)
-      notify.saved(r.snapshotId, 'Saved.', { changed: r.changed > 0, message: 'Nothing needed to change.' })
+      notify.saved(r.snapshotId, 'Saved.', { changed: r.changed > 0, message: 'Nothing needed to change.' }, 'settings.json')
       setBulk(null)
       reload()
     } catch (e) {
@@ -320,7 +320,7 @@ function OverrideDetail({ skill, onDone }: { skill: SkillInfo; onDone: () => voi
     setBusy(true)
     try {
       const r = await api.skills.setEnabled([skill.key], true)
-      notify.saved(r.snapshotId, 'Override cleared.', { changed: r.changed > 0, message: 'Override already cleared.' })
+      notify.saved(r.snapshotId, 'Override cleared.', { changed: r.changed > 0, message: 'Override already cleared.' }, 'settings.json')
       onDone()
     } catch (e) {
       notify.failed(e)
@@ -383,7 +383,7 @@ function SkillDetail({
     setBusy(true)
     try {
       const r = await api.skills.setEnabled([skill.key], next)
-      notify.saved(r.snapshotId, 'Saved.', { changed: r.changed > 0, message: 'Nothing needed to change.' })
+      notify.saved(r.snapshotId, 'Saved.', { changed: r.changed > 0, message: 'Nothing needed to change.' }, 'settings.json')
       onChanged()
     } catch (e) {
       notify.failed(e)

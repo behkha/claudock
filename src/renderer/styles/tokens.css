@@ -61,6 +61,22 @@
   --mark: #141413;
   --rib: rgb(20 20 19 / 0.1);
   --dock: #141413;
+  /* on the dock and the toasts, dark in both themes */
+  --on-dock: #ffffff;
+  --on-dock-2: #bdbdb9;
+  --dock-hover: rgb(255 255 255 / 0.14);
+  --dock-hover-2: rgb(255 255 255 / 0.22);
+  --dock-success: #74dc95;
+  --dock-danger: #ff9486;
+  --dock-primary-bg: #ffffff;
+  --dock-primary-fg: #141413;
+  /* the greys of Optimize's drawing */
+  --opt-l1: #d0cdc6;
+  --opt-l2: #b5b2aa;
+  --opt-l3: #e7e5e0;
+  --opt-l4: #8d8a82;
+  /* the drawn keyboard's own ground; its other tones are in .sc-board below */
+  --board: #141413;
   --danger: #a8231b;
   --danger-soft: #fbe6e3;
   --warning: #85560a;
@@ -101,6 +117,12 @@
   --mark: #dad8d0;
   --rib: rgb(0 0 0 / 0.16);
   --dock: #2f2f2c;
+  --dock-primary-bg: #d97757;
+  --opt-l1: #55534d;
+  --opt-l2: #6f6d65;
+  --opt-l3: #3a3a36;
+  --opt-l4: #928f86;
+  --board: #1a1a18;
   --danger: #ff9486;
   --danger-soft: #351815;
   --warning: #f0b95c;
@@ -142,6 +164,12 @@
     --mark: #dad8d0;
     --rib: rgb(0 0 0 / 0.16);
     --dock: #2f2f2c;
+    --dock-primary-bg: #d97757;
+    --opt-l1: #55534d;
+    --opt-l2: #6f6d65;
+    --opt-l3: #3a3a36;
+    --opt-l4: #928f86;
+    --board: #1a1a18;
     --danger: #ff9486;
     --danger-soft: #351815;
     --warning: #f0b95c;
@@ -162,4 +190,27 @@
   :root {
     --list-pane-w: 240px;
   }
+}
+
+/* the drawn keyboard (Shortcuts) is near-black in both themes, so what stands on it takes light tones */
+.sc-board {
+  --key: #262624;
+  --key-run: #f1f0ed;
+  --on-key-run: #141413;
+  --on-key-run-2: #55544f;
+  --key-glob: #44443f;
+  --swatch-glob: #5a5a54;
+  --hatch: rgb(255 255 255 / 0.14);
+  --swatch-hatch: rgb(255 255 255 / 0.3);
+  --text: #faf9f5;
+  --text-2: #bdbbb4;
+  --text-3: #9e9c94;
+  --border: rgb(250 249 245 / 0.1);
+  --border-strong: rgb(250 249 245 / 0.24);
+  --hover: rgb(250 249 245 / 0.08);
+  --selected: rgb(250 249 245 / 0.14);
+  --surface-sunken: #3a3a36;
+  --focus: #faf9f5;
+  --danger: #ff9486;
+  color-scheme: dark;
 }
