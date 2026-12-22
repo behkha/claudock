@@ -1,6 +1,6 @@
 {
  "format": 1,
- "builtAt": "2026-12-13T13:52:36.547Z",
+ "builtAt": "2026-12-22T21:32:28.081Z",
  "sources": [
   "https://code.claude.com/docs/en/keybindings.md",
   "https://code.claude.com/docs/en/interactive-mode.md"
@@ -70,6 +70,14 @@
     "ctrl+o"
    ],
    "desc": "Toggle verbose transcript"
+  },
+  {
+   "id": "app:openArtifact",
+   "context": "Global",
+   "keys": [
+    "ctrl+]"
+   ],
+   "desc": "Reopen the session's most recent artifact"
   },
   {
    "id": "history:search",
@@ -144,6 +152,27 @@
    "desc": "Open model picker"
   },
   {
+   "id": "chat:increaseEffort",
+   "context": "Chat",
+   "keys": [
+    "shift+up",
+    "ctrl+x =",
+    "ctrl+x ctrl+="
+   ],
+   "desc": "Move to the next higher effort level for the current session"
+  },
+  {
+   "id": "chat:decreaseEffort",
+   "context": "Chat",
+   "keys": [
+    "shift+down",
+    "ctrl+x -",
+    "ctrl+x ctrl+-",
+    "ctrl+x ctrl+_"
+   ],
+   "desc": "Move to the next lower effort level for the current session"
+  },
+  {
    "id": "chat:fastMode",
    "context": "Chat",
    "keys": [
@@ -158,6 +187,14 @@
     "alt+t"
    ],
    "desc": "Toggle extended thinking"
+  },
+  {
+   "id": "chat:workflowKeywordToggle",
+   "context": "Chat",
+   "keys": [
+    "alt+w"
+   ],
+   "desc": "Dismiss or restore the ultracode keyword in the current prompt"
   },
   {
    "id": "chat:submit",
@@ -426,6 +463,14 @@
     "ctrl+t"
    ],
    "desc": "Toggle syntax highlighting"
+  },
+  {
+   "id": "theme:editCustom",
+   "context": "ThemePicker",
+   "keys": [
+    "ctrl+e"
+   ],
+   "desc": "Edit the highlighted custom theme"
   },
   {
    "id": "help:dismiss",
@@ -1001,6 +1046,30 @@
    "desc": "Enter search mode"
   },
   {
+   "id": "settings:periodDay",
+   "context": "Settings",
+   "keys": [
+    "d"
+   ],
+   "desc": "Show the last 24 hours in the /usage plan breakdown"
+  },
+  {
+   "id": "settings:periodWeek",
+   "context": "Settings",
+   "keys": [
+    "w"
+   ],
+   "desc": "Show the last 7 days in the /usage plan breakdown"
+  },
+  {
+   "id": "settings:sortByTokens",
+   "context": "Settings",
+   "keys": [
+    "t"
+   ],
+   "desc": "Toggle sorting the /skills list by token count"
+  },
+  {
    "id": "settings:retry",
    "context": "Settings",
    "keys": [
@@ -1225,6 +1294,14 @@
     "shift+end"
    ],
    "desc": "Extend the active selection to the end of the line"
+  },
+  {
+   "id": "selection:openLink",
+   "context": "Scroll",
+   "keys": [
+    "ctrl+]"
+   ],
+   "desc": "Open the link under the cursor that selection:extendLeft shows"
   }
  ],
  "reserved": [

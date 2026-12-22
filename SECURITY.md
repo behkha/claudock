@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Report it privately on GitHub: [Security › Report a vulnerability](https://github.com/behkha/claudock/security/advisories/new). Please don't open a public issue for it. Include the Claudock version (shown at the bottom of the sidebar), how you installed it, your OS, and the steps that show the problem.
+Report it privately on GitHub: [Security › Report a vulnerability](https://github.com/behkha/claudock/security/advisories/new). Please don't open a public issue for it. Include the Claudock version (shown at the foot of the folder menu, top left), how you installed it, your OS, and the steps that show the problem.
 
 Replies come on the advisory. Fixes go into the next release, and the advisory is published once that release is out. Only the latest release gets fixes.
 

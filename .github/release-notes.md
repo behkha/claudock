@@ -1,11 +1,14 @@
 Claudock is an unofficial desktop app for your Claude Code setup: settings, hooks, skills, MCP servers, memory and sessions in one window, without hand-editing the files in `~/.claude`.
 
-## What's new in 0.9.0
+## What's new in 0.10.0
 
-- **Shortcuts now covers the Claude desktop app.** A Terminal | Desktop app switch sits beside the Shortcuts title (macOS). The desktop side draws the same keyboard with every action of the Claude app, grouped, and lets you move a key, turn it off or put it back. Keys macOS or Claude keep are hatched, and a key Claude would ignore is refused with the reason.
-- **Changes wait for Claude to close.** Claude writes its own settings file while it runs, so a change made while it is open waits and is written when it closes; Restart Claude applies it at once. Quick Entry and Voice are there too, under Anywhere on the Mac. Only the shortcut entries of `claude_desktop_config.json` are touched, with Undo and a snapshot in Backups.
+- **A new look, with your running sessions first.** Today draws each running session as a stack of containers, one for every 25k tokens in its context, and lights the session that waits for you. Limits, today's sessions and the last seven days sit beside it, in light and dark.
+- **Five places instead of the sidebar.** Home, Configure, Extend, Your data and Maintain are at the top, and the open place's screens are the words below them. Every screen keeps its name, and ⌘K or Ctrl+K still finds them all. The folder menu at the top left holds your profiles, the version and What's new.
+- **Lists in three parts.** Skills, agents, plugins, MCP servers, projects, backups and the other lists show the list, the item you picked and its facts side by side.
+- **The menu bar popover, the share images and the first run match.** The same limits and sessions, drawn the new way.
+- **Newer models and keys.** Settings offers Opus 5.6 and Sonnet 5.6 and the share card knows their prices, offline too, and Shortcuts knows the keys Claude Code added this month.
 
-Coming from 0.5 or earlier? 0.6 added Update in the sidebar: from now on a new version downloads, installs and restarts from inside Claudock, and this list shows what changed.
+Coming from 0.5 or earlier? Since 0.6 a new version downloads, installs and restarts from inside Claudock, and this list shows what changed.
 
 ## Download
 
@@ -16,7 +19,7 @@ Coming from 0.5 or earlier? 0.6 added Update in the sidebar: from now on a new v
 | Windows | `Claudock-Setup-….exe` |
 | Linux | `.AppImage` (any distribution) or `.deb` (Debian, Ubuntu), `x86_64`/`amd64` or `arm64` |
 
-The `.zip` and `latest*.yml` files are what Update in Claudock's sidebar downloads; you don't need them.
+The `.zip` and `latest*.yml` files are what Update in Claudock downloads; you don't need them.
 
 ### First launch
 

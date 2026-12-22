@@ -1,6 +1,6 @@
 {
  "format": 1,
- "builtAt": "2026-12-13T13:52:23.179Z",
+ "builtAt": "2026-12-22T21:32:21.981Z",
  "sources": [
   "https://platform.claude.com/docs/en/about-claude/pricing.md",
   "https://code.claude.com/docs/en/model-config.md"
@@ -102,6 +102,25 @@
     "read": 1,
     "output": 50,
     "usOnly": 1.1
+   }
+  },
+  {
+   "name": "Opus 5.6",
+   "id": "claude-opus-5-6",
+   "retired": false,
+   "limited": false,
+   "price": {
+    "name": "Opus 5.6",
+    "input": 4,
+    "write5m": 5,
+    "write1h": 8,
+    "read": 0.2,
+    "output": 20,
+    "usOnly": 1.1,
+    "fast": {
+     "input": 8,
+     "output": 40
+    }
    }
   },
   {
@@ -230,6 +249,21 @@
     "read": 1.5,
     "output": 75,
     "usOnly": null
+   }
+  },
+  {
+   "name": "Sonnet 5.6",
+   "id": "claude-sonnet-5-6",
+   "retired": false,
+   "limited": false,
+   "price": {
+    "name": "Sonnet 5.6",
+    "input": 2,
+    "write5m": 2.5,
+    "write1h": 4,
+    "read": 0.1,
+    "output": 10,
+    "usOnly": 1.1
    }
   },
   {
