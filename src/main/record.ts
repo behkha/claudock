@@ -486,14 +486,14 @@ export async function runRecord(win: BrowserWindow, opts: { dir: string; only: s
       const beforeContext = await fsp.readFile(settingsFile)
       await go('context', theme)
       await still(theme, 'context')
-      const total = `document.querySelector('.ctx__total b')?.textContent`
+      const total = `document.querySelector('.load__total')?.textContent`
       const contextSwitch = `document.querySelector('[role=switch][aria-label="release-notes in context"]')`
       const totalOn = await js<string>(total)
       await take(theme, 'context', win, async (c) => {
         await c.hold(1000)
         await c.clickEl(`[...document.querySelectorAll('.chip--button')].find((b) => b.textContent.startsWith('Skills'))`, 'Skills')
         await c.hold(1500)
-        c.cue('total', await c.box(`document.querySelector('.ctx__total')`, 'the total'))
+        c.cue('total', await c.box(`document.querySelector('.load__total')`, 'the total'))
         await c.clickEl(contextSwitch, 'Turn off')
         await waitFor(`${contextSwitch}?.getAttribute('aria-checked') === 'false' && !${contextSwitch}.disabled && ${total} !== ${JSON.stringify(totalOn)}`, 'release-notes off and the total down')
         c.cue('off')

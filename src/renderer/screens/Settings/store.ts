@@ -1,8 +1,8 @@
 import type { SettingsFileName } from '@shared/api/settings'
 
 /**
- * Unsaved edits, one per settings file. Module-level so they survive switching files and leaving the screen through the
- * sidebar (the screen unmounts then). An entry exists only while the draft differs from the file on disk.
+ * Unsaved edits, one per settings file. Module-level so they survive switching files and leaving the screen for another
+ * (the screen unmounts then). An entry exists only while the draft differs from the file on disk.
  */
 export interface Draft {
   text: string

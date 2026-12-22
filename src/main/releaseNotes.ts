@@ -7,7 +7,7 @@ import type { WhatsNewNote } from '@shared/types'
  * first screen its text names ("Storage opens with…" → Storage). No Electron here.
  */
 
-/** Names in a note that point at a screen beside its sidebar label. */
+/** Names in a note that point at a screen beside its name. */
 const ALIASES: [string, ScreenId][] = [
   ['CLAUDE.md', 'rules'],
   ['MCP server', 'mcp']
@@ -15,7 +15,7 @@ const ALIASES: [string, ScreenId][] = [
 
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** The screen a note is about: the earliest sidebar label (or alias) its text names as a word, or null. */
+/** The screen a note is about: the earliest screen name (or alias) its text names as a word, or null. */
 export function noteScreen(text: string): ScreenId | null {
   let best: { at: number; id: ScreenId } | null = null
   const names: [string, ScreenId][] = [...SCREENS.map((s): [string, ScreenId] => [s.label, s.id]), ...ALIASES]

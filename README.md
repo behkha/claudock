@@ -113,7 +113,7 @@ Beta (v0.4.0), actively maintained. Bug reports are welcome in [Issues](https://
 
 Claudock is open source under the [MIT License](LICENSE.md).
 
-Claudock is unofficial and is not affiliated with or endorsed by Anthropic. It uses Anthropic's palette and type styles but not the Claude or Anthropic logos.
+Claudock is unofficial and is not affiliated with or endorsed by Anthropic. It uses Anthropic's clay but not the Claude or Anthropic logos.
 
 ## Development
 

@@ -17,7 +17,7 @@ export interface SizeBarProps {
   className?: string
 }
 
-// Neutral ramp for everything except the biggest segment (Clay). Every stop is a mix of the text tokens (never of
+// Neutral ramp for everything except the biggest segment (clay). Every stop is a mix of the text tokens (never of
 // "transparent"), and the faintest one is still >= 3:1 against --bg in both themes (non-text contrast), so the
 // swatches stay visible in dark mode. Neighbouring segments are told apart by the 1px gap in the track.
 const RAMP = [
@@ -28,7 +28,7 @@ const RAMP = [
   'color-mix(in srgb, var(--text-3) 85%, var(--bg))'
 ]
 
-/** Stacked horizontal bar. The biggest segment is Clay (the only accent), the rest neutral. */
+/** Stacked horizontal bar. The biggest segment is clay (the only accent), the rest neutral. */
 export function SizeBar({ segments, total, height = 12, showLegend = true, onSelect, className }: SizeBarProps): JSX.Element {
   const sorted = [...segments].filter((s) => s.bytes > 0).sort((a, b) => b.bytes - a.bytes)
   const sum = sorted.reduce((n, s) => n + s.bytes, 0)

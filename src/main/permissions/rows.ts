@@ -61,8 +61,8 @@ export interface RuleFileRead {
 export const flagged = (r: Pick<ProjectRule, 'secret' | 'dismissed'>): boolean => r.secret && !r.dismissed
 
 /**
- * The table: flagged rows first, then by project, then by rule, with the counts the filters, the sidebar and Today's
- * chip show. A rule saved twice in one list is one row (its id is the same).
+ * The table: flagged rows first, then by project, then by rule, with the counts the filters and Today's chip
+ * show. A rule saved twice in one list is one row (its id is the same).
  */
 export function buildRows(files: readonly RuleFileRead[], dismissed: ReadonlySet<string>, unreadable = 0): ProjectRules {
   const byId = new Map<string, ProjectRule>()

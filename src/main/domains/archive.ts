@@ -646,7 +646,7 @@ async function resume(key: string): Promise<{ command: string; restored: boolean
 
 const time = (ts: string): string => {
   const d = new Date(ts)
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })
 }
 
 function when(m: Meta): string {

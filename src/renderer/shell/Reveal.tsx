@@ -63,23 +63,25 @@ export function Reveal({ onDone }: { onDone: () => void }): JSX.Element {
         <h1 ref={title} tabIndex={-1} className="reveal__title">
           {stats?.since ? `Your Claude Code since ${formatSince(stats.since)}` : 'Your Claude Code'}
         </h1>
-        <Heat stats={stats} />
-        {has && stats ? (
-          <dl className="reveal__stats" aria-busy={p < 1}>
-            <Stat label={stats.unit} value={formatCount(Math.round((stats.total ?? 0) * p))} />
-            <Stat label="sessions" value={stats.sessions === null ? '–' : formatCount(Math.round(stats.sessions * p))} />
-            <Stat label="longest session" value={stats.longestSessionMs === null ? '–' : formatDuration(stats.longestSessionMs * p)} />
-            <Stat label="top model" value={stats.topModel ?? '–'} late />
-          </dl>
-        ) : wrapped.loading ? (
-          <div className="reveal__slot" aria-hidden />
-        ) : wrapped.error ? (
-          <p className="find__error reveal__error" role="alert">
-            {wrapped.error}
-          </p>
-        ) : (
-          <p className="reveal__none">No sessions yet</p>
-        )}
+        <section className="card reveal__card">
+          <Heat stats={stats} />
+          {has && stats ? (
+            <dl className="reveal__stats" aria-busy={p < 1}>
+              <Stat label={stats.unit} value={formatCount(Math.round((stats.total ?? 0) * p))} />
+              <Stat label="sessions" value={stats.sessions === null ? '–' : formatCount(Math.round(stats.sessions * p))} />
+              <Stat label="longest session" value={stats.longestSessionMs === null ? '–' : formatDuration(stats.longestSessionMs * p)} />
+              <Stat label="top model" value={stats.topModel ?? '–'} late />
+            </dl>
+          ) : wrapped.loading ? (
+            <div className="reveal__slot" aria-hidden />
+          ) : wrapped.error ? (
+            <p className="find__error reveal__error" role="alert">
+              {wrapped.error}
+            </p>
+          ) : (
+            <p className="reveal__none">No sessions yet</p>
+          )}
+        </section>
         <div className="reveal__actions">
           {canConnect ? (
             <>
@@ -119,6 +121,8 @@ function Stat({ label, value, late }: { label: string; value: string; late?: boo
 function Heat({ stats }: { stats: WrappedStats | null }): JSX.Element {
   const cells: { key: string; level: number; week: number }[] = []
   let active = 0
+  // the busiest day is the one lit cell
+  let top = ''
   if (stats) {
     const start = heatmapStart(stats.asOf)
     const days = (HEATMAP_WEEKS - 1) * 7 + weekday(stats.asOf) + 1
@@ -126,6 +130,7 @@ function Heat({ stats }: { stats: WrappedStats | null }): JSX.Element {
     for (let i = 0; i < days; i++) {
       const date = addDays(start, i)
       const l = level(stats.daily[date] ?? 0)
+      if (l > 0 && (stats.daily[date] ?? 0) > (stats.daily[top] ?? 0)) top = date
       if (l > 0) active++
       cells.push({ key: date, level: l, week: Math.floor(i / 7) })
     }
@@ -139,7 +144,7 @@ function Heat({ stats }: { stats: WrappedStats | null }): JSX.Element {
       aria-label={stats ? `Activity over the last ${HEATMAP_WEEKS} weeks: ${active} active ${active === 1 ? 'day' : 'days'}` : `Activity over the last ${HEATMAP_WEEKS} weeks`}
     >
       {cells.map((c) => (
-        <i key={c.key} className={cx('reveal__cell', c.level > 0 && `reveal__cell--${c.level}`)} style={{ '--w': c.week } as CSSProperties} />
+        <i key={c.key} className={cx('reveal__cell', c.level > 0 && `reveal__cell--${c.level}`, c.key === top && 'reveal__cell--top')} style={{ '--w': c.week } as CSSProperties} />
       ))}
     </div>
   )

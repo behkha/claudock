@@ -1,5 +1,5 @@
 /**
- * Navigation model shared by main (screenshot mode, search results) and renderer (sidebar, router).
+ * Navigation model shared by main (screenshot mode, search results) and renderer (places, router).
  * Screen id === domain name === `src/main/domains/<id>.ts`.
  * The renderer folder for each screen is `src/renderer/screens/<folder>/index.tsx`.
  */

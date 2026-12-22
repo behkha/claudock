@@ -39,7 +39,7 @@ declare const __APP_VERSION__: string
 /**
  * Screenshot mode (CLAUDOCK_SHOT=1, driven by scripts/shot.mjs): visits every screen in light then dark through the
  * normal `system:navigate` / `system:theme` events, waits until each is loaded and painted in that theme, saves
- * `<dir>/<theme>-<screen>.png` (plus `connect`, the Connect sheet, `connected`, the Today card after connecting with one played status line run and three sessions played through the real hooks, which must post exactly one alert, `connected-hooks`, the Hooks screen then, where Claudock's hooks are one row and out of the counts, and `disconnect`, the confirm dialog that row's Disconnect… opens, which must leave settings.json byte for byte as it was, `profiles-add`, `profiles-menu` and `profiles-menubar`, profiles with a second folder added and removed again, `archive-search` and `archive-resume`, the Sessions screen with a session Claude Code deleted found and put back, `palette`, `settings-json`, `mods-draft`, the Mods screen with the fixture's draft selected, and `share-week` and `share`, the Today share dialog on the week (Max 20x beside the value, the prices it used open) and on all time, with `card-week.png` and `card.png`, the cards themselves, after checking the week against the limits scan and playing the Monday recap, and `reveal`, `reveal-connect`, `reveal-connected` and `reveal-empty`, the first-run reveal, and `update-pop`, `update-progress`, `update-restart` and `whatsnew`, the update in the sidebar's footer and What's new, and `context-off`, the Context screen with an MCP server and a skill switched off and a row's counted text open, which must leave settings.json byte for byte as it was once they are back on), and `optimize-off`, `optimize-after`, `optimize-none`, `optimize-few`, `optimize-measuring` and `optimize-error`, the Optimize screen's other states), prints renderer console errors as `CONSOLE_ERROR ...` and failed shots as
+ * `<dir>/<theme>-<screen>.png` (plus `connect`, the Connect sheet, `connected`, the Today card after connecting with one played status line run and three sessions played through the real hooks, which must post exactly one alert, `connected-hooks`, the Hooks screen then, where Claudock's hooks are one row and out of the counts, and `disconnect`, the confirm dialog that row's Disconnect… opens, which must leave settings.json byte for byte as it was, `profiles-add`, `profiles-menu` and `profiles-menubar`, profiles with a second folder added and removed again, `archive-search` and `archive-resume`, the Sessions screen with a session Claude Code deleted found and put back, `palette`, `settings-json`, `mods-draft`, the Mods screen with the fixture's draft selected, and `share-week` and `share`, the Today share dialog on the week (Max 20x beside the value, the prices it used open) and on all time, with `card-week.png` and `card.png`, the cards themselves, after checking the week against the limits scan and playing the Monday recap, and `reveal`, `reveal-connect`, `reveal-connected` and `reveal-empty`, the first-run reveal, and `update-pop`, `update-progress`, `update-restart` and `whatsnew`, the update in the header and What's new, and `context-off`, the Context screen with an MCP server and a skill switched off and a row's counted text open, which must leave settings.json byte for byte as it was once they are back on), and `optimize-off`, `optimize-after`, `optimize-none`, `optimize-few`, `optimize-measuring` and `optimize-error`, the Optimize screen's other states), prints renderer console errors as `CONSOLE_ERROR ...` and failed shots as
  * `SHOT_FAILED ...`, and exits 0 (clean) or 1 (errors).
  */
 export async function runShots(win: BrowserWindow, opts: { dir: string; only: string[] }): Promise<void> {
@@ -435,7 +435,7 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
     await shoot(theme, 'profiles-menubar', pop)
     await toggleMenu()
     await js(`[...document.querySelectorAll('.profile-row')].find((r) => r.textContent.includes('Default'))?.click()`)
-    await waitFor(`document.querySelector('.titlebar__profile-name')?.textContent === 'Default' && [...document.querySelectorAll('.today__limits button')].some((b) => b.textContent.trim() === 'Disconnect')`, 'Default open again')
+    await waitFor(`document.querySelector('.titlebar__profile-name')?.textContent === 'Default' && [...document.querySelectorAll('.lim button')].some((b) => b.textContent.trim() === 'Disconnect')`, 'Default open again')
     await click('Disconnect')
     await waitFor(`document.querySelector('dialog[open] .diff')`, 'the Disconnect dialog')
     await click('Disconnect', `document.querySelector('dialog[open]')`)
@@ -461,7 +461,7 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
     const file = path.join(configDir(), 'settings.json')
     const before = await fsp.readFile(file)
     emit('system:reveal', null)
-    await waitFor(`document.querySelector('.reveal__stats[aria-busy="false"]') && !document.querySelector('.sidebar')`, 'the reveal with its numbers')
+    await waitFor(`document.querySelector('.reveal__stats[aria-busy="false"]') && !document.querySelector('.places')`, 'the reveal with its numbers')
     await shoot(theme, 'reveal')
     await click('Connect to Claude Code', `document.querySelector('.reveal')`)
     await waitFor(`document.querySelector('dialog[open] .diff') && document.querySelectorAll('dialog[open] input[type=checkbox]:checked').length === 2`, 'the Connect sheet over the reveal')
@@ -485,7 +485,7 @@ export async function runShots(win: BrowserWindow, opts: { dir: string; only: st
       await waitFor(`document.querySelector('.reveal__none') && document.querySelector('.reveal__share')?.disabled`, 'the empty reveal')
       await shoot(theme, 'reveal-empty')
       await click('Not now', `document.querySelector('.reveal')`)
-      await waitFor(`!document.querySelector('.reveal') && document.querySelector('.sidebar')`, 'Today after Not now')
+      await waitFor(`!document.querySelector('.reveal') && document.querySelector('.places')`, 'Today after Not now')
     } finally {
       await Promise.all(hidden.map((f) => fsp.rename(`${f}.shot`, f)))
     }

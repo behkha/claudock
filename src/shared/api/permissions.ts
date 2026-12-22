@@ -64,7 +64,7 @@ export interface ProjectRule {
 export interface ProjectRules {
   /** Flagged rules first (a secret, not dismissed), then by project, then by rule. */
   rules: ProjectRule[]
-  /** Rules that hold a secret and were not marked "Not a secret": Today's chip, the sidebar count, the "To check" filter. */
+  /** Rules that hold a secret and were not marked "Not a secret": Today's chip, the "To check" filter. */
   toCheck: number
   /** Rules that run any script. */
   broad: number

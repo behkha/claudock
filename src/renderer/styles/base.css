@@ -150,3 +150,8 @@ samp {
     transition-duration: 0.001ms !important;
   }
 }
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--text);
+}

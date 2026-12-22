@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { ChevronLeft, Settings } from 'lucide-react'
+import { ChevronDown, ChevronLeft, Search, Settings } from 'lucide-react'
 import type { MenubarState } from '@shared/api/menubar'
 import type { Glance } from '@shared/api/profiles'
 import { CONTEXT_LINES, type AlertPrefs, type ContextLineStats } from '@shared/api/sessions'
@@ -8,7 +8,6 @@ import { formatCount } from '@shared/format'
 import { LIMITS_STALE_MS, formatTokens, limitRows, limitsLine } from '@shared/limits'
 import { Button } from '@/components/Button'
 import { IconButton } from '@/components/IconButton'
-import { Kbd } from '@/components/Kbd'
 import { useToast } from '@/components/Toast'
 import { Toggle } from '@/components/Toggle'
 import { LimitMeter, SessionRow } from '@/components/live'
@@ -16,8 +15,8 @@ import { api, isMac, useEvent } from '@/lib/api'
 import { useThemeSync } from '@/lib/theme'
 
 /**
- * The menu bar popover (src/main/menubar.ts opens it): what needs you first, then both limits, today's tokens, search,
- * and the alert settings behind the gear. Opening it again always starts on the first view with fresh data. With
+ * The menu bar popover (src/main/menubar.ts opens it): what needs you first, then both limits with today's tokens, and at
+ * the foot search and the alert settings. Opening it again always starts on the first view with fresh data. With
  * several profiles (item 42, decision 2 A) the sessions are every profile's, each naming its profile, the meters are
  * the profile open in the window, and each other profile is one line that opens it there.
  */
@@ -141,22 +140,28 @@ function Main({
         </Button>
       ) : null}
       {list.length > 0 ? (
-        <ul className="cc__sessions pop__sessions" aria-label="Sessions">
+        <ul className="pop__block cc__sessions" aria-label="Sessions">
           {list.map((s) => (
             <SessionRow key={s.id} s={s} now={now} line={prefs?.contextLine ?? null} />
           ))}
         </ul>
       ) : null}
-      {limitsOn && others.length ? <div className="pop__label">{open?.name}</div> : null}
-      {limitsOn ? (
-        <div className="pop__meters">
-          {limitRows(limits, now).map((row) => (
-            <LimitMeter key={row.key} row={row} at={limits.live?.at} stale={stale} now={now} />
-          ))}
+      <section className="pop__block pop__now" aria-label={open?.name ?? 'Today'}>
+        {others.length && open ? <h2 className="pop__whose">{open.name}</h2> : null}
+        {limitsOn ? (
+          <div className="pop__meters">
+            {limitRows(limits, now).map((row) => (
+              <LimitMeter key={row.key} row={row} at={limits.live?.at} stale={stale} now={now} />
+            ))}
+          </div>
+        ) : null}
+        <div className="pop__today">
+          <strong>{today ? `${formatTokens(today.tokens)} tokens today` : '…'}</strong>
+          {today ? <span>{`${formatCount(today.sessions)} ${today.sessions === 1 ? 'session' : 'sessions'}`}</span> : null}
         </div>
-      ) : null}
+      </section>
       {others.length ? (
-        <ul className="pop__others" aria-label="Other profiles">
+        <ul className="pop__block pop__others" aria-label="Other profiles">
           {others.map((p) => (
             <li key={p.id}>
               <button type="button" className="pop__other" onClick={() => void api.profiles.openInWindow(p.id)}>
@@ -164,34 +169,25 @@ function Main({
                   {p.waiting > 0 ? <span className="pop__other-dot" role="img" aria-label={`${p.waiting} waiting`} /> : null}
                   {p.name}
                 </span>
-                <span className="pop__mono">{limitsLine(p.limits, now, true)}</span>
+                <span className="pop__other-limits">{limitsLine(p.limits, now, true)}</span>
               </button>
             </li>
           ))}
         </ul>
       ) : null}
-      <div className="pop__today">
-        <span>{others.length && open ? `${open.name} today` : 'Today'}</span>
-        <span className="pop__mono">
-          {today ? `${formatTokens(today.tokens)} tokens · ${formatCount(today.sessions)} ${today.sessions === 1 ? 'session' : 'sessions'}` : '…'}
-        </span>
-      </div>
-      <button type="button" className="pop__search" onClick={() => void api.menubar.openPalette()}>
-        <span>Search sessions</span>
-        <Kbd>{isMac() ? '⌘K' : 'Ctrl K'}</Kbd>
-      </button>
       <div className="pop__foot">
+        <IconButton aria-label="Search sessions" variant="secondary" icon={<Search size={17} strokeWidth={1.7} />} onClick={() => void api.menubar.openPalette()} />
+        <IconButton aria-label="Alert settings" variant="secondary" icon={<Settings size={17} strokeWidth={1.7} />} onClick={onSettings} />
         {prefs ? (
           <Button
-            title={paused && prefs.pausedUntil ? `Paused until ${time(prefs.pausedUntil)}` : undefined}
+            variant="ghost"
+            title={paused && prefs.pausedUntil ? `Alerts paused until ${time(prefs.pausedUntil)}` : 'Pause alerts for 1 hour'}
             onClick={() => onPause({ pausedUntil: paused ? null : Date.now() + PAUSE_MS })}
           >
-            {paused ? 'Resume alerts' : 'Pause 1 h'}
+            {paused ? 'Resume' : 'Pause 1 h'}
           </Button>
         ) : null}
-        <span className="pop__grow" />
-        <IconButton aria-label="Alert settings" icon={<Settings size={16} strokeWidth={1.8} />} onClick={onSettings} />
-        <Button variant="ghost" onClick={() => void api.menubar.openWindow()}>
+        <Button variant={canConnect ? 'secondary' : 'primary'} className="pop__open" onClick={() => void api.menubar.openWindow()}>
           Open Claudock
         </Button>
       </div>
@@ -235,7 +231,7 @@ function SettingsView({
         </button>
       </div>
       {prefs ? (
-        <div className="pop__rows">
+        <div className="pop__block pop__rows">
           {sessionAlerts ? (
             <>
               <Choice label="Remind me if still waiting" value={prefs.reminderMinutes} choices={REMINDERS} unit=" min" onChange={(v) => onChange({ reminderMinutes: v })} />
@@ -256,14 +252,13 @@ function SettingsView({
         </div>
       ) : null}
       {bar ? (
-        <div className="pop__rows">
+        <div className="pop__block pop__rows">
           {bar.openAtLogin !== null ? <Switch label="Open at login" checked={bar.openAtLogin} onChange={(v) => onBar({ openAtLogin: v })} /> : null}
           <Switch label={isMac() ? 'Show in menu bar' : 'Show in tray'} checked={bar.shown} onChange={(v) => onBar({ shown: v })} />
         </div>
       ) : null}
       <div className="pop__foot">
-        <span className="pop__grow" />
-        <Button variant="ghost" onClick={() => void api.menubar.quit()}>
+        <Button variant="ghost" className="pop__open" onClick={() => void api.menubar.quit()}>
           Quit Claudock
         </Button>
       </div>
@@ -321,25 +316,28 @@ function Choice({
   return (
     <label className="pop__row">
       <span>{label}</span>
-      <select
-        className="pop__select"
-        value={value === null ? '' : String(value)}
-        onMouseDown={(e) => open(e.currentTarget)}
-        onKeyDown={(e) => {
-          if ([' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) open(e.currentTarget)
-        }}
-        onBlur={(e) => close(e.currentTarget)}
-        onChange={(e) => {
-          close(e.currentTarget)
-          onChange(e.target.value === '' ? null : Number(e.target.value))
-        }}
-      >
-        {all.map((c) => (
-          <option key={c ?? 'off'} value={c === null ? '' : String(c)}>
-            {c === null ? 'Off' : text(c)}
-          </option>
-        ))}
-      </select>
+      <span className="pop__pick">
+        <select
+          className="pop__select"
+          value={value === null ? '' : String(value)}
+          onMouseDown={(e) => open(e.currentTarget)}
+          onKeyDown={(e) => {
+            if ([' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) open(e.currentTarget)
+          }}
+          onBlur={(e) => close(e.currentTarget)}
+          onChange={(e) => {
+            close(e.currentTarget)
+            onChange(e.target.value === '' ? null : Number(e.target.value))
+          }}
+        >
+          {all.map((c) => (
+            <option key={c ?? 'off'} value={c === null ? '' : String(c)}>
+              {c === null ? 'Off' : text(c)}
+            </option>
+          ))}
+        </select>
+        <ChevronDown size={14} strokeWidth={1.8} aria-hidden />
+      </span>
     </label>
   )
 }

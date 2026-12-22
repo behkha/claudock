@@ -367,6 +367,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: none;
   padding: 0 20px;
   height: 60px;
   border-bottom: var(--hair) solid var(--border);
@@ -399,8 +400,8 @@
 .palette__item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 48px;
+  gap: 12px;
+  min-height: 44px;
   padding: 6px 12px;
   border-radius: var(--radius-control);
   color: var(--text);
@@ -434,17 +435,4 @@
   text-align: center;
   color: var(--text-3);
   font-size: var(--fs-small);
-}
-.palette__footer {
-  display: flex;
-  gap: 16px;
-  padding: 8px 16px;
-  border-top: var(--hair) solid var(--border);
-  font-size: var(--fs-caption);
-  color: var(--text-3);
-}
-.palette__footer span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }

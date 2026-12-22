@@ -39,7 +39,6 @@
 
   color-scheme: light;
   --bg: #f1f0ed;
-  --sidebar: #f1f0ed;
   --surface: #ffffff;
   --surface-sunken: #e7e5e0;
   --surface-float: #ffffff;
@@ -80,7 +79,6 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #0e0e0d;
-  --sidebar: #0e0e0d;
   --surface: #1a1a18;
   --surface-sunken: #2a2a27;
   --surface-float: #232320;
@@ -122,7 +120,6 @@
   :root[data-theme='system'] {
     color-scheme: dark;
     --bg: #0e0e0d;
-    --sidebar: #0e0e0d;
     --surface: #1a1a18;
     --surface-sunken: #2a2a27;
     --surface-float: #232320;

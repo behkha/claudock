@@ -122,7 +122,7 @@ function apply(): void {
 
 /* ------------------------------------------------------------------ the popover */
 
-const background = (): string => (nativeTheme.shouldUseDarkColors ? '#30302E' : '#FFFFFF')
+const background = (): string => (nativeTheme.shouldUseDarkColors ? '#0E0E0D' : '#F1F0ED')
 
 function popover(): BrowserWindow {
   if (pop && !pop.isDestroyed()) return pop

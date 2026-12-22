@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CornerDownLeft, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { SCREENS, type ScreenId } from '@shared/nav'
 import type { SearchResult } from '@shared/types'
-import { Badge, Kbd } from '@/components'
+import { Badge } from '@/components'
 import { api } from '@/lib/api'
 import { useDebounced } from '@/lib/hooks'
 import { useNav } from '@/lib/nav'
@@ -78,7 +78,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const needle = q.trim().toLowerCase()
     const go: Item[] = SCREENS.filter((s) => !needle || s.label.toLowerCase().includes(needle) || s.id.includes(needle))
       .slice(0, needle ? 4 : 16)
-      .map((s) => ({ key: `go-${s.id}`, screen: s.id, title: s.label, subtitle: s.group, group: 'Go to' as const }))
+      .map((s) => ({ key: `go-${s.id}`, screen: s.id, title: s.label, group: 'Go to' as const }))
     const res: Item[] = (found.q === q.trim() ? found.list : []).map((r, i) => ({
       key: `r-${i}-${r.screen}-${r.id}`,
       screen: r.screen,
@@ -138,13 +138,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             aria-controls="palette-list"
             aria-activedescendant={items[active] ? `palette-${items[active].key}` : undefined}
             aria-label="Search"
-            placeholder="Search skills, agents, rules, hooks, sessions, memory, settings…"
+            placeholder="Search"
             autoComplete="off"
             spellCheck={false}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <Kbd>Esc</Kbd>
         </div>
         <div ref={listRef} id="palette-list" role="listbox" className="palette__list" aria-label="Results">
           {shownError ? <div className="palette__empty">Search failed: {shownError}</div> : null}
@@ -180,15 +179,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               </div>
             )
           })}
-        </div>
-        <div className="palette__footer" aria-hidden>
-          <span>
-            <Kbd>↑</Kbd>
-            <Kbd>↓</Kbd> navigate
-          </span>
-          <span>
-            <CornerDownLeft size={12} strokeWidth={1.8} /> open
-          </span>
         </div>
       </div>
     </div>

@@ -31,7 +31,7 @@ export function ToastProvider({ children }: { children: ReactNode }): JSX.Elemen
   const toast = useCallback<ToastFn>(
     (message, opts = {}) => {
       const id = ++seq.current
-      if (opts.kind === 'success') refreshCounts() // a write happened: sidebar counts may have changed
+      if (opts.kind === 'success') refreshCounts() // a write happened: the folder's size may have changed
       setItems((l) => [...l.slice(-3), { id, message, ...opts }])
       const ms = opts.duration ?? (opts.kind === 'error' ? 8000 : 4000)
       if (ms > 0) setTimeout(() => dismiss(id), ms)

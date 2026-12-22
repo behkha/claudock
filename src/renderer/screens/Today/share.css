@@ -116,7 +116,7 @@
 }
 .share__prices thead th {
   font-size: var(--fs-caption);
-  font-weight: 500;
+  font-weight: 400;
   color: var(--text-3);
 }
 .share__unpriced td {
