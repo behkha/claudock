@@ -1,7 +1,6 @@
 import type { IpcMain } from 'electron'
 import path from 'node:path'
 import type { StorageApi, StorageEntry, StorageSize } from '@shared/api/storage'
-import { formatBytes } from '@shared/format'
 import type { DirSize } from '@shared/types'
 import { diskCost, forgetDiskCost } from '../diskCost'
 import { dirSize, listDir } from '../fsx'
@@ -137,10 +136,4 @@ const impl: StorageApi = {
 
 export function register(ipcMain: IpcMain): void {
   defineDomain(ipcMain, 'storage', impl)
-}
-
-/** Sidebar badge: total size of the config dir, from the shared cache when it is warm. */
-export async function count(): Promise<string | undefined> {
-  const s = await sizeOf(configDir())
-  return formatBytes(s.bytes)
 }

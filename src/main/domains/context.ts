@@ -2,7 +2,6 @@ import type { IpcMain } from 'electron'
 import os from 'node:os'
 import path from 'node:path'
 import type { ContextApi, ContextList, ContextSession } from '@shared/api/context'
-import { formatEstimate } from '@shared/api/context'
 import { tildify } from '@shared/format'
 import { parseFrontmatter } from '@shared/frontmatter'
 import { folderKey, writeOwn } from '../connect/folder'
@@ -44,7 +43,7 @@ const USE_DAYS = 30
 /** Newest transcripts looked at for the records; older Claude Code versions write none. */
 const CANDIDATES = 12
 const TEXT_CAP = 200_000
-/** The sidebar badge asks again after every write anywhere: a scan that just finished is reused this long. */
+/** A scan that just finished is reused this long. */
 const SCAN_REUSE_MS = 5000
 
 /* ------------------------------------------------------------------ transcripts */
@@ -230,7 +229,7 @@ async function memoryFiles(dir: string, records: Records | null): Promise<Memory
 
 const texts = new Map<string, Map<string, string>>()
 
-/** `usage`: 'skip' for the sidebar badge, 'last' for the screen (counting on in the background), 'wait' for checks. */
+/** `usage`: 'skip' when the use counts don't matter, 'last' for the screen (counting on in the background), 'wait' for checks. */
 async function build(dir: string, usage: 'skip' | 'last' | 'wait'): Promise<ContextList> {
   const [{ data: settings, error: settingsError }, state, skills, newest] = await Promise.all([
     readSettings(),
@@ -348,10 +347,4 @@ const impl: ContextApi = {
 
 export function register(ipcMain: IpcMain): void {
   defineDomain(ipcMain, 'context', impl)
-}
-
-/** Sidebar badge: the estimate of what the setup adds to every session (no usage scan needed for it). */
-export async function count(): Promise<string | undefined> {
-  const l = await build(configDir(), 'skip')
-  return l.items.some((i) => i.tokens !== null) ? formatEstimate(l.tokens) : undefined
 }

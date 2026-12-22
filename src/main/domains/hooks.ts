@@ -5,7 +5,6 @@ import { defineDomain } from '../ipcx'
 import {
   assertSettingsFile,
   configScripts,
-  hookCommandCount,
   isPlainObject,
   readSettingsObject,
   updateSettingsObject,
@@ -220,9 +219,4 @@ const impl: HooksApi = {
 
 export function register(ipcMain: IpcMain): void {
   defineDomain(ipcMain, 'hooks', impl)
-}
-
-/** Sidebar badge: hook commands across settings.json and settings.local.json, without Claudock's own. */
-export async function count(): Promise<number> {
-  return hookCommandCount()
 }

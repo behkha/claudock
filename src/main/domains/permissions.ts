@@ -310,12 +310,6 @@ function openToCheck(): void {
   else w.webContents.once('did-finish-load', send)
 }
 
-/** Sidebar count: the rules to check, when there are any. */
-export async function count(): Promise<number | undefined> {
-  const n = (await projectRules()).toCheck
-  return n > 0 ? n : undefined
-}
-
 /* ------------------------------------------------------------------ "Not a secret" */
 
 /**

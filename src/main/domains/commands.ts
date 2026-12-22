@@ -1,5 +1,4 @@
 import type { IpcMain } from 'electron'
-import fsp from 'node:fs/promises'
 import path from 'node:path'
 import { parseCommandName, type CommandDoc, type CommandFields, type CommandInfo, type CommandList, type CommandsApi } from '@shared/api/commands'
 import { parseFrontmatter } from '@shared/frontmatter'
@@ -137,19 +136,4 @@ const impl: CommandsApi = {
 
 export function register(ipcMain: IpcMain): void {
   defineDomain(ipcMain, 'commands', impl)
-}
-
-/** Sidebar badge: number of user commands. */
-export async function count(): Promise<number> {
-  async function walk(dir: string, depth: number): Promise<number> {
-    const entries = await fsp.readdir(dir, { withFileTypes: true }).catch(() => [])
-    let n = 0
-    for (const e of entries) {
-      if (e.name.startsWith('.')) continue
-      if (e.isDirectory() && depth < 4) n += await walk(path.join(dir, e.name), depth + 1)
-      else if (!e.isDirectory() && /\.md$/i.test(e.name)) n++
-    }
-    return n
-  }
-  return walk(path.join(configDir(), 'commands'), 0)
 }

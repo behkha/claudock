@@ -1101,10 +1101,3 @@ export const impl: TeamApi = {
 export function register(ipcMain: IpcMain): void {
   defineDomain(ipcMain, 'team', impl)
 }
-
-/** Sidebar badge: changes not written to the team folder yet. */
-export async function count(): Promise<number | undefined> {
-  if (!(await loadStore(configDir()))) return undefined
-  const n = toState(await build({ context: false })).changes
-  return n || undefined
-}

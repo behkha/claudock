@@ -172,19 +172,6 @@ export function countHooks(hooks: unknown): { commands: number; events: number }
   return { commands, events }
 }
 
-export async function hookCommandCount(): Promise<number> {
-  let n = 0
-  for (const f of SETTINGS_FILES) {
-    try {
-      const { obj } = await readSettingsObject(f)
-      n += countHooks(obj.hooks).commands
-    } catch {
-      /* unparseable file: skip */
-    }
-  }
-  return n
-}
-
 async function summarize(file: SettingsFileName): Promise<SettingsSummary> {
   const empty: SettingsSummary = {
     hookCommands: 0,

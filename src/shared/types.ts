@@ -16,10 +16,6 @@ export interface SearchResult {
   kind?: string
 }
 
-/** What the sidebar shows on the right of each item. A number, or a preformatted string such as "1.2 GB". */
-export type SidebarCount = number | string
-export type SidebarCounts = Partial<Record<ScreenId, SidebarCount>>
-
 export interface ConfigInfo {
   /** Absolute config dir (CLAUDE_CONFIG_DIR or ~/.claude). */
   configDir: string

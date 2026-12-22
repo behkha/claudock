@@ -406,10 +406,3 @@ const impl: SkillsApi = {
 export function register(ipcMain: IpcMain): void {
   defineDomain(ipcMain, 'skills', impl)
 }
-
-/** Sidebar badge: number of user skills. */
-export async function count(): Promise<number> {
-  const names = (await childDirs(path.join(configDir(), 'skills'))).filter((n) => n !== 'synced')
-  const flags = await Promise.all(names.map(async (n) => (await findSkillFile(path.join(configDir(), 'skills', n))) !== null))
-  return flags.filter(Boolean).length
-}

@@ -121,7 +121,3 @@ export function register(ipcMain: IpcMain): void {
     }
   })
 }
-
-export async function count(): Promise<number> {
-  return (await load()).entries.length
-}

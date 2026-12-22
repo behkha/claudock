@@ -508,11 +508,3 @@ export function register(ipcMain: IpcMain): void {
     }
   })
 }
-
-export async function count(): Promise<number> {
-  try {
-    return (await fsp.readdir(projectsDir(), { withFileTypes: true })).filter((e) => e.isDirectory()).length
-  } catch {
-    return 0
-  }
-}

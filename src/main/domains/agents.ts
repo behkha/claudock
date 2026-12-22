@@ -1,5 +1,4 @@
 import type { IpcMain } from 'electron'
-import fsp from 'node:fs/promises'
 import path from 'node:path'
 import { RESERVED_NAME_ERROR, isReservedName } from '@shared/names'
 import { AGENT_NAME_RE, type AgentDoc, type AgentFields, type AgentInfo, type AgentList, type AgentsApi } from '@shared/api/agents'
@@ -134,10 +133,4 @@ const impl: AgentsApi = {
 
 export function register(ipcMain: IpcMain): void {
   defineDomain(ipcMain, 'agents', impl)
-}
-
-/** Sidebar badge: number of user agents. */
-export async function count(): Promise<number> {
-  const entries = await fsp.readdir(path.join(configDir(), 'agents')).catch(() => [] as string[])
-  return entries.filter((n) => /\.md$/i.test(n) && !n.startsWith('.')).length
 }

@@ -371,19 +371,3 @@ const impl: ModsApi = {
 export function register(ipcMain: IpcMain): void {
   defineDomain(ipcMain, 'mods', impl)
 }
-
-/** Sidebar badge: installed and folder mods plus drafts (hooks.json reads only). */
-export async function count(): Promise<number> {
-  const { data } = await readSettings()
-  const keptRoot = path.join(configDir(), 'mods')
-  const listed = pluginDirs(data).filter((d) => path.isAbsolute(d))
-  const kept = (await childDirs(keptRoot)).map((n) => path.join(keptRoot, n)).filter((k) => !listed.some((d) => samePath(d, k)))
-  const devRoot = path.join(configDir(), 'dev-mods')
-  const devDirs: string[] = []
-  for (const sid of (await childDirs(devRoot)).filter((s) => UUID_RE.test(s))) {
-    for (const n of await childDirs(path.join(devRoot, sid))) devDirs.push(path.join(devRoot, sid, n))
-  }
-  const dirs = [...(await installedPlugins()).filter((r) => r.exists).map((r) => r.dir), ...listed, ...kept, ...devDirs]
-  const flags = await Promise.all(dirs.map(async (d) => (await moduleOf(d)) !== null))
-  return flags.filter(Boolean).length
-}

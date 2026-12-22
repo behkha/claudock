@@ -241,23 +241,3 @@ export function register(ipcMain: IpcMain): void {
     }
   })
 }
-
-export async function count(): Promise<number> {
-  try {
-    const projects = await listProjectSummaries()
-    const counts = await Promise.all(
-      projects
-        .filter((p) => p.hasMemory)
-        .map(async (p) => {
-          try {
-            return (await fsp.readdir(memoryDir(p.id))).filter((n) => n.toLowerCase().endsWith('.md')).length
-          } catch {
-            return 0
-          }
-        })
-    )
-    return counts.reduce((a, b) => a + b, 0)
-  } catch {
-    return 0
-  }
-}

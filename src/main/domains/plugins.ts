@@ -189,8 +189,3 @@ const impl: PluginsApi = {
 export function register(ipcMain: IpcMain): void {
   defineDomain(ipcMain, 'plugins', impl)
 }
-
-/** Sidebar badge: number of installed plugins. */
-export async function count(): Promise<number> {
-  return (await installedPlugins()).length
-}

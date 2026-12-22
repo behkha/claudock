@@ -6,7 +6,7 @@ import { splitFrontmatter } from '@shared/frontmatter'
 import { RESERVED_NAME_ERROR, isReservedName } from '@shared/names'
 import { listDir, matchEol, readText, stat } from '../fsx'
 import { defineDomain } from '../ipcx'
-import { assertNotSecretReal, assertWritable, configDir, resolveInside } from '../paths'
+import { assertNotSecretReal, assertWritable, resolveInside } from '../paths'
 import { retryWhileLocked, safeWriteText, snapshot, trash } from '../safeWrite'
 
 const ROOT_FILE = 'CLAUDE.md'
@@ -218,11 +218,4 @@ const impl: RulesApi = {
 
 export function register(ipcMain: IpcMain): void {
   defineDomain(ipcMain, 'rules', impl)
-}
-
-/** Sidebar badge: number of rules plus CLAUDE.md when it has content. */
-export async function count(): Promise<number> {
-  const rel = await ruleRels()
-  const root = await stat(path.join(configDir(), ROOT_FILE))
-  return rel.length + (root?.isFile && root.size > 0 ? 1 : 0)
 }

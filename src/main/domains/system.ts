@@ -13,7 +13,6 @@ import { currentTheme, setTheme } from '../theme'
 import { shouldReveal } from '../firstRun'
 import { loadPrefs, savePrefs } from '../prefs'
 import { status as connectStatus } from './connect'
-import { collectCounts } from './index'
 
 declare const __APP_VERSION__: string
 
@@ -121,10 +120,6 @@ const impl: SystemApi = {
 
   async setTheme(pref) {
     return setTheme(pref)
-  },
-
-  async sidebarCounts() {
-    return collectCounts()
   },
 
   async firstRun() {

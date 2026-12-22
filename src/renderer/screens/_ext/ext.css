@@ -1,21 +1,5 @@
 /* Shared styles for the Extend screens (skills, agents, commands, plugins, MCP). Tokens only. */
 
-.ext-dot {
-  display: inline-block;
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  box-sizing: border-box;
-}
-.ext-dot--on {
-  background: var(--text);
-}
-.ext-dot--off {
-  border: 1.5px solid var(--field-edge);
-  background: transparent;
-}
-
 .ext-spacer {
   flex: 1;
   min-width: 8px;

@@ -1,7 +1,5 @@
 import type { IpcMain } from 'electron'
 import type { DomainName } from '@shared/ipc'
-import { SCREENS } from '@shared/nav'
-import type { SidebarCounts } from '@shared/types'
 import type { DomainModule } from './types'
 import * as system from './system'
 import * as today from './today'
@@ -72,27 +70,4 @@ export const domainModules: Record<DomainName, DomainModule> = {
 
 export function registerAll(ipcMain: IpcMain): void {
   for (const m of Object.values(domainModules)) m.register(ipcMain)
-}
-
-const COUNT_TIMEOUT_MS = 3000
-
-/** Calls each screen's optional `count()` in parallel; failures and timeouts just leave the badge out. */
-export async function collectCounts(): Promise<SidebarCounts> {
-  const out: SidebarCounts = {}
-  await Promise.all(
-    SCREENS.map(async ({ id }) => {
-      const fn = domainModules[id]?.count
-      if (!fn) return
-      try {
-        const v = await Promise.race([
-          Promise.resolve(fn()),
-          new Promise<undefined>((r) => setTimeout(() => r(undefined), COUNT_TIMEOUT_MS))
-        ])
-        if (v !== undefined) out[id] = v
-      } catch {
-        /* ignore */
-      }
-    })
-  )
-  return out
 }

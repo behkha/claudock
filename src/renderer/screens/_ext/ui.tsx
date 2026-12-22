@@ -2,15 +2,9 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, ty
 import { Plus, X } from 'lucide-react'
 import { Button, CodeEditor, ConfirmDialog, IconButton, MarkdownView, Segmented, TextField, useToast } from '@/components'
 import { isMac } from '@/lib/api'
-import { cx } from '@/lib/cx'
 import './ext.css'
 
 /* ------------------------------------------------------------------ small pieces */
-
-/** Ink dot = on, hollow ring = off. The state is also written out in text next to it, never colour alone. */
-export function Dot({ on }: { on: boolean }): JSX.Element {
-  return <span aria-hidden className={cx('ext-dot', on ? 'ext-dot--on' : 'ext-dot--off')} />
-}
 
 export const Spacer = (): JSX.Element => <span className="ext-spacer" />
 

@@ -942,10 +942,3 @@ export function register(ipcMain: IpcMain): void {
   setTimeout(() => void sweepAll(), FIRST_SWEEP_MS)
   setInterval(() => void sweepAll(), SWEEP_EVERY_MS)
 }
-
-/** Sessions in the open profile, from its index (no scan); no badge before the first sweep has looked. */
-export async function count(): Promise<number | undefined> {
-  const f = await folder(configDir())
-  const n = Object.keys(f.state.sessions).length
-  return n === 0 && f.lastSweep === 0 ? undefined : n
-}

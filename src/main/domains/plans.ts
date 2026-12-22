@@ -84,11 +84,3 @@ export function register(ipcMain: IpcMain): void {
     }
   })
 }
-
-export async function count(): Promise<number> {
-  try {
-    return (await fsp.readdir(plansDir())).filter((n) => n.toLowerCase().endsWith('.md')).length
-  } catch {
-    return 0
-  }
-}

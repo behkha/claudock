@@ -126,9 +126,3 @@ const impl: McpApi = {
 export function register(ipcMain: IpcMain): void {
   defineDomain(ipcMain, 'mcp', impl)
 }
-
-/** Sidebar badge: number of user-scope servers. */
-export async function count(): Promise<number> {
-  const { state } = await readState()
-  return isObj(state.mcpServers) ? Object.keys(state.mcpServers).length : 0
-}

@@ -353,9 +353,3 @@ const impl: BackupsApi = {
 export function register(ipcMain: IpcMain): void {
   defineDomain(ipcMain, 'backups', impl)
 }
-
-/** Sidebar badge: Claudock snapshots plus loose backup files. */
-export async function count(): Promise<number> {
-  const [snaps, loose] = await Promise.all([everySnapshot(), scanLoose()])
-  return snaps.length + loose.filter((l) => !l.hidden).length
-}

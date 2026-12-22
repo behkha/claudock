@@ -1,4 +1,4 @@
-import type { AppInfo, ConfigInfo, DirSize, SidebarCounts, SizeProgress, ThemePref, UpdateInfo, UpdateStatus, WhatsNew } from '../types'
+import type { AppInfo, ConfigInfo, DirSize, SizeProgress, ThemePref, UpdateInfo, UpdateStatus, WhatsNew } from '../types'
 import type { ScreenId } from '../nav'
 
 /** System domain (fully implemented in phase 1). */
@@ -25,8 +25,6 @@ export interface SystemApi {
   openInEditor(path: string): Promise<void>
   getTheme(): Promise<ThemePref>
   setTheme(pref: ThemePref): Promise<ThemePref>
-  /** Assembled in main from each domain module's optional exported `count()`. */
-  sidebarCounts(): Promise<SidebarCounts>
   /** Show the first-run reveal: once, to anyone with neither Connect part on (src/main/firstRun.ts). */
   firstRun(): Promise<boolean>
   /** The reveal was left (Connect, Not now, Continue or a navigation): it doesn't show again. */
