@@ -1,14 +1,11 @@
 Claudock is an unofficial desktop app for your Claude Code setup: settings, hooks, skills, MCP servers, memory and sessions in one window, without hand-editing the files in `~/.claude`.
 
-## What's new in 0.10.0
+## What's new in 0.10.1
 
-- **A new look, with your running sessions first.** Today draws each running session as a stack of containers, one for every 25k tokens in its context, and lights the session that waits for you. Limits, today's sessions and the last seven days sit beside it, in light and dark.
-- **Five places instead of the sidebar.** Home, Configure, Extend, Your data and Maintain are at the top, and the open place's screens are the words below them. Every screen keeps its name, and ⌘K or Ctrl+K still finds them all. The folder menu at the top left holds your profiles, the version and What's new.
-- **Lists in three parts.** Skills, agents, plugins, MCP servers, projects, backups and the other lists show the list, the item you picked and its facts side by side.
-- **The menu bar popover, the share images and the first run match.** The same limits and sessions, drawn the new way.
-- **Newer models and keys.** Settings offers Opus 5.6 and Sonnet 5.6 and the share card knows their prices, offline too, and Shortcuts knows the keys Claude Code added this month.
+- **Long names stay clear of the places.** On a Mac, a long folder or profile name at the top left ran under Home. It now ends before it.
+- **The Claude desktop app's new keys.** Shortcuts › Desktop app lists the current app's 148 actions instead of 108, and lets you change the ones Claude now lets you change, such as Save file, the split view keys and Switch between recents.
 
-Coming from 0.5 or earlier? Since 0.6 a new version downloads, installs and restarts from inside Claudock, and this list shows what changed.
+Coming from 0.9 or earlier? 0.10 redrew the whole app: your running sessions come first on Today, and five places at the top replace the sidebar.
 
 ## Download
 
@@ -35,4 +32,4 @@ xattr -dr com.apple.quarantine /Applications/Claudock.app
 
 **Linux.** For the AppImage: `chmod +x Claudock-*.AppImage`, then run it. For the `.deb`: `sudo apt install ./Claudock-*.deb`.
 
-Claudock reads and writes `~/.claude` (or `CLAUDE_CONFIG_DIR`). It saves a snapshot of every file before changing it, and you can restore it from **Backups**. Team also writes into the team folder you pick and two keys in a connected project's `.claude/settings.json`, and Permissions › Projects takes a rule out of a project's `.claude/settings.json` or `settings.local.json` when you remove it there. Shortcuts › Desktop app writes the shortcut entries of a Claude data folder's `claude_desktop_config.json`. Nowhere else.
+Claudock reads and writes `~/.claude` (or `CLAUDE_CONFIG_DIR`). It saves a snapshot of every file before changing it, and you can restore it from **Backups**. Team also writes into the team folder you pick and two keys in a connected project's `.claude/settings.json`, and Permissions › Projects takes a rule out of a project's `.claude/settings.json` or `settings.local.json` when you remove it there. Shortcuts › Desktop app writes the shortcut entries of a Claude data folder's `claude_desktop_config.json`. Open at login, when you turn it on, adds a login entry. Nowhere else.
