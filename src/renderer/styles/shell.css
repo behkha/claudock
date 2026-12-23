@@ -25,6 +25,10 @@
 .titlebar--mac .places {
   margin-left: -76px;
 }
+/* …so a long folder or profile name ends before them */
+.titlebar--mac:has(.places) .profile-switch {
+  margin-right: 76px;
+}
 .titlebar button,
 .titlebar input,
 .titlebar [role='menu'],
