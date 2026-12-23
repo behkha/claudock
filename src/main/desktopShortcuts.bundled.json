@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "builtAt": "2026-12-13T15:59:05.161Z",
-  "appVersion": "18.35363.0",
+  "builtAt": "2026-12-23T07:28:35.272Z",
+  "appVersion": "19.56994.1",
   "groups": [
     "General",
     "Sessions",
@@ -44,16 +44,29 @@
       "name": "Switch between recents",
       "group": "General",
       "mac": [
+        "ctrl+q",
         "ctrl+tab",
         "ctrl+shift+tab",
-        "ctrl+q"
+        "ctrl+shift+q"
       ],
       "other": [
+        "ctrl+q",
         "ctrl+tab",
         "ctrl+shift+tab",
-        "ctrl+q"
+        "ctrl+shift+q"
       ],
-      "editable": false
+      "editable": true
+    },
+    {
+      "id": "cai_flowery_pebble_switch",
+      "name": "Switch between pinned items",
+      "group": "General",
+      "mac": [
+        "alt+tab",
+        "alt+shift+tab"
+      ],
+      "other": [],
+      "editable": true
     },
     {
       "id": "toggle_sidebar",
@@ -176,7 +189,7 @@
       "other": [
         "ctrl+alt+right"
       ],
-      "editable": false
+      "editable": true
     },
     {
       "id": "chorus_surface_prev",
@@ -188,7 +201,7 @@
       "other": [
         "ctrl+alt+left"
       ],
-      "editable": false
+      "editable": true
     },
     {
       "id": "find",
@@ -226,6 +239,80 @@
         "shift+cmd+g",
         "shift+f3"
       ],
+      "editable": true
+    },
+    {
+      "id": "last_window",
+      "name": "Switch to last used window",
+      "group": "General",
+      "mac": [
+        "ctrl+shift+l"
+      ],
+      "other": [
+        "alt+shift+l"
+      ],
+      "editable": true
+    },
+    {
+      "id": "next_window",
+      "name": "Switch to next window",
+      "group": "General",
+      "mac": [],
+      "other": [
+        "alt+shift+n"
+      ],
+      "editable": true
+    },
+    {
+      "id": "move_to_new_window",
+      "name": "Move to new window",
+      "group": "General",
+      "mac": [
+        "ctrl+shift+o"
+      ],
+      "other": [
+        "alt+shift+o"
+      ],
+      "editable": true
+    },
+    {
+      "id": "open_in_main_window",
+      "name": "Move to main window",
+      "group": "General",
+      "mac": [
+        "ctrl+shift+i"
+      ],
+      "other": [
+        "alt+shift+i"
+      ],
+      "editable": true
+    },
+    {
+      "id": "show_main_window",
+      "name": "Show main window",
+      "group": "General",
+      "mac": [],
+      "other": [],
+      "editable": true
+    },
+    {
+      "id": "keep_window_on_top",
+      "name": "Keep window on top",
+      "group": "General",
+      "mac": [
+        "ctrl+shift+t"
+      ],
+      "other": [
+        "alt+shift+t"
+      ],
+      "editable": true
+    },
+    {
+      "id": "window_name_and_color",
+      "name": "Window name and color",
+      "group": "General",
+      "mac": [],
+      "other": [],
       "editable": true
     },
     {
@@ -323,6 +410,18 @@
       ],
       "other": [
         "cmd+n"
+      ],
+      "editable": true
+    },
+    {
+      "id": "new_window",
+      "name": "New window",
+      "group": "Sessions",
+      "mac": [
+        "alt+cmd+n"
+      ],
+      "other": [
+        "ctrl+alt+shift+n"
       ],
       "editable": true
     },
@@ -556,7 +655,7 @@
       "other": [
         "ctrl+up"
       ],
-      "editable": false
+      "editable": true
     },
     {
       "id": "scroll_bottom",
@@ -568,7 +667,7 @@
       "other": [
         "ctrl+down"
       ],
-      "editable": false
+      "editable": true
     },
     {
       "id": "backgroundTasks",
@@ -595,6 +694,18 @@
       "editable": true
     },
     {
+      "id": "deny_request",
+      "name": "Deny permission request",
+      "group": "Sessions",
+      "mac": [
+        "esc"
+      ],
+      "other": [
+        "esc"
+      ],
+      "editable": true
+    },
+    {
       "id": "rewind",
       "name": "Rewind the session to an earlier message",
       "group": "Sessions",
@@ -608,13 +719,25 @@
     },
     {
       "id": "split_click",
-      "name": "Open session in split view",
+      "name": "Open in split view",
       "group": "Split view",
       "mac": [
         "alt+click"
       ],
       "other": [
         "alt+click"
+      ],
+      "editable": false
+    },
+    {
+      "id": "window_click",
+      "name": "Open in new window",
+      "group": "Split view",
+      "mac": [
+        "cmd+click"
+      ],
+      "other": [
+        "cmd+click"
       ],
       "editable": false
     },
@@ -667,26 +790,98 @@
       "editable": true
     },
     {
-      "id": "focus_split",
-      "name": "Focus split view by direction",
+      "id": "focus_split_left",
+      "name": "Focus split view on the left",
       "group": "Split view",
       "mac": [
-        "ctrl+cmd+up",
-        "ctrl+cmd+down",
-        "ctrl+cmd+left",
+        "ctrl+cmd+left"
+      ],
+      "other": [
+        "ctrl+alt+left"
+      ],
+      "editable": true
+    },
+    {
+      "id": "focus_split_right",
+      "name": "Focus split view on the right",
+      "group": "Split view",
+      "mac": [
         "ctrl+cmd+right"
       ],
       "other": [
-        "ctrl+alt+up",
-        "ctrl+alt+down",
-        "ctrl+alt+left",
         "ctrl+alt+right"
       ],
-      "editable": false
+      "editable": true
+    },
+    {
+      "id": "focus_split_above",
+      "name": "Focus split view above",
+      "group": "Split view",
+      "mac": [
+        "ctrl+cmd+up"
+      ],
+      "other": [
+        "ctrl+alt+up"
+      ],
+      "editable": true
+    },
+    {
+      "id": "focus_split_below",
+      "name": "Focus split view below",
+      "group": "Split view",
+      "mac": [
+        "ctrl+cmd+down"
+      ],
+      "other": [
+        "ctrl+alt+down"
+      ],
+      "editable": true
+    },
+    {
+      "id": "move_split_left",
+      "name": "Move split view left",
+      "group": "Split view",
+      "mac": [],
+      "other": [],
+      "editable": true
+    },
+    {
+      "id": "move_split_right",
+      "name": "Move split view right",
+      "group": "Split view",
+      "mac": [],
+      "other": [],
+      "editable": true
+    },
+    {
+      "id": "move_split_up",
+      "name": "Move split view up",
+      "group": "Split view",
+      "mac": [],
+      "other": [],
+      "editable": true
+    },
+    {
+      "id": "move_split_down",
+      "name": "Move split view down",
+      "group": "Split view",
+      "mac": [],
+      "other": [],
+      "editable": true
+    },
+    {
+      "id": "expand_split_view",
+      "name": "Expand split view",
+      "group": "Split view",
+      "mac": [
+        "ctrl+cmd+x"
+      ],
+      "other": [],
+      "editable": true
     },
     {
       "id": "close_split",
-      "name": "Close split",
+      "name": "Close split view",
       "group": "Split view",
       "mac": [
         "ctrl+cmd+w"
@@ -741,6 +936,18 @@
       ],
       "other": [
         "ctrl+p"
+      ],
+      "editable": true
+    },
+    {
+      "id": "explainChanges",
+      "name": "Show diagram of changes",
+      "group": "Changes and files",
+      "mac": [
+        "ctrl+cmd+e"
+      ],
+      "other": [
+        "ctrl+shift+r"
       ],
       "editable": true
     },
@@ -806,7 +1013,43 @@
       "other": [
         "ctrl+s"
       ],
-      "editable": false
+      "editable": true
+    },
+    {
+      "id": "goToLine",
+      "name": "Go to line",
+      "group": "Changes and files",
+      "mac": [
+        "ctrl+g"
+      ],
+      "other": [
+        "ctrl+g"
+      ],
+      "editable": true
+    },
+    {
+      "id": "fold_code",
+      "name": "Fold code",
+      "group": "Changes and files",
+      "mac": [
+        "alt+cmd+["
+      ],
+      "other": [
+        "ctrl+shift+["
+      ],
+      "editable": true
+    },
+    {
+      "id": "unfold_code",
+      "name": "Unfold code",
+      "group": "Changes and files",
+      "mac": [
+        "alt+cmd+]"
+      ],
+      "other": [
+        "ctrl+shift+]"
+      ],
+      "editable": true
     },
     {
       "id": "toggle_preview_pane",
@@ -835,42 +1078,6 @@
       "editable": true
     },
     {
-      "id": "next_browser_tab",
-      "name": "Next browser tab",
-      "group": "Browser",
-      "mac": [
-        "ctrl+tab"
-      ],
-      "other": [
-        "ctrl+tab"
-      ],
-      "editable": false
-    },
-    {
-      "id": "previous_browser_tab",
-      "name": "Previous browser tab",
-      "group": "Browser",
-      "mac": [
-        "ctrl+shift+tab"
-      ],
-      "other": [
-        "ctrl+shift+tab"
-      ],
-      "editable": false
-    },
-    {
-      "id": "jump_browser_tab",
-      "name": "Jump to browser tab",
-      "group": "Browser",
-      "mac": [
-        "cmd+1…9"
-      ],
-      "other": [
-        "cmd+1…9"
-      ],
-      "editable": false
-    },
-    {
       "id": "address_bar",
       "name": "Focus address bar in browser",
       "group": "Browser",
@@ -893,6 +1100,18 @@
         "f5"
       ],
       "editable": false
+    },
+    {
+      "id": "hard_reload",
+      "name": "Hard reload page in browser",
+      "group": "Browser",
+      "mac": [
+        "shift+cmd+r"
+      ],
+      "other": [
+        "shift+cmd+r"
+      ],
+      "editable": true
     },
     {
       "id": "toggleSelectionMode",
@@ -1042,6 +1261,54 @@
       "editable": true
     },
     {
+      "id": "toggleArtifacts",
+      "name": "Toggle artifacts",
+      "group": "Panes",
+      "mac": [],
+      "other": [],
+      "editable": true
+    },
+    {
+      "id": "toggleTasks",
+      "name": "Toggle background tasks",
+      "group": "Panes",
+      "mac": [],
+      "other": [],
+      "editable": true
+    },
+    {
+      "id": "togglePlan",
+      "name": "Toggle plan",
+      "group": "Panes",
+      "mac": [],
+      "other": [],
+      "editable": true
+    },
+    {
+      "id": "toggleRuns",
+      "name": "Toggle scheduled task runs",
+      "group": "Panes",
+      "mac": [],
+      "other": [],
+      "editable": true
+    },
+    {
+      "id": "openIosSimulator",
+      "name": "Open iOS Simulator",
+      "group": "Panes",
+      "mac": [],
+      "other": [],
+      "editable": true
+    },
+    {
+      "id": "openAndroidEmulator",
+      "name": "Open Android Emulator",
+      "group": "Panes",
+      "mac": [],
+      "other": [],
+      "editable": true
+    },
+    {
       "id": "toggleSessionRail",
       "name": "Toggle session rail",
       "group": "Panes",
@@ -1063,11 +1330,61 @@
       "other": [
         "ctrl+shift+l"
       ],
+      "editable": true
+    },
+    {
+      "id": "next_browser_tab",
+      "name": "Next tab in side panel",
+      "group": "Panes",
+      "mac": [
+        "ctrl+tab"
+      ],
+      "other": [
+        "ctrl+tab"
+      ],
+      "editable": true
+    },
+    {
+      "id": "previous_browser_tab",
+      "name": "Previous tab in side panel",
+      "group": "Panes",
+      "mac": [
+        "ctrl+shift+tab"
+      ],
+      "other": [
+        "ctrl+shift+tab"
+      ],
+      "editable": true
+    },
+    {
+      "id": "jump_browser_tab",
+      "name": "Jump to tab in side panel",
+      "group": "Panes",
+      "mac": [
+        "cmd+1…9"
+      ],
+      "other": [
+        "cmd+1…9"
+      ],
       "editable": false
     },
     {
+      "id": "ask_claude",
+      "name": "Ask Claude",
+      "group": "Panes",
+      "mac": [
+        "cmd+'",
+        "shift+cmd+'"
+      ],
+      "other": [
+        "ctrl+'",
+        "ctrl+shift+'"
+      ],
+      "editable": true
+    },
+    {
       "id": "cai_dreamy_mountain_bar_toggle",
-      "name": "Side pane",
+      "name": "Toggle artifact toolbar",
       "group": "Panes",
       "mac": [
         "alt+cmd+."
@@ -1239,6 +1556,30 @@
       "editable": true
     },
     {
+      "id": "accept_suggestion",
+      "name": "Accept prompt suggestion",
+      "group": "Composer",
+      "mac": [
+        "tab"
+      ],
+      "other": [
+        "tab"
+      ],
+      "editable": true
+    },
+    {
+      "id": "send_now",
+      "name": "Send now",
+      "group": "Composer",
+      "mac": [
+        "cmd+enter"
+      ],
+      "other": [
+        "cmd+enter"
+      ],
+      "editable": false
+    },
+    {
       "id": "queue",
       "name": "Queue for later (while Claude is working)",
       "group": "Composer",
@@ -1263,6 +1604,18 @@
       "editable": true
     },
     {
+      "id": "cai_rustic_mango_switch",
+      "name": "Jump to input",
+      "group": "In projects",
+      "mac": [
+        "alt+cmd+j"
+      ],
+      "other": [
+        "ctrl+alt+j"
+      ],
+      "editable": true
+    },
+    {
       "id": "amber_tributary_lantern_overview_toggle",
       "name": "Overview",
       "group": "In projects",
@@ -1273,6 +1626,42 @@
         "ctrl+alt+n"
       ],
       "editable": true
+    },
+    {
+      "id": "next_thread",
+      "name": "Next thread",
+      "group": "In projects",
+      "mac": [
+        "alt+cmd+down"
+      ],
+      "other": [
+        "alt+down"
+      ],
+      "editable": false
+    },
+    {
+      "id": "previous_thread",
+      "name": "Previous thread",
+      "group": "In projects",
+      "mac": [
+        "alt+cmd+up"
+      ],
+      "other": [
+        "alt+up"
+      ],
+      "editable": false
+    },
+    {
+      "id": "resolve_thread",
+      "name": "Resolve thread",
+      "group": "In projects",
+      "mac": [
+        "alt+cmd+enter"
+      ],
+      "other": [
+        "alt+cmd+enter"
+      ],
+      "editable": false
     },
     {
       "id": "quick_chat",
@@ -1336,16 +1725,52 @@
       "editable": true
     },
     {
-      "id": "cowork_browser",
-      "name": "Toggle browser outside Code",
+      "id": "voice_mode",
+      "name": "Use voice mode",
       "group": "Outside Code",
       "mac": [
-        "shift+cmd+b"
+        "ctrl+cmd+i"
       ],
       "other": [
-        "shift+cmd+b"
+        "alt+shift+v"
       ],
-      "editable": false
+      "editable": true
+    },
+    {
+      "id": "voice_mute",
+      "name": "Turn microphone on or off",
+      "group": "Outside Code",
+      "mac": [
+        "ctrl+cmd+u"
+      ],
+      "other": [
+        "alt+shift+m"
+      ],
+      "editable": true
+    },
+    {
+      "id": "activity_sidebar",
+      "name": "Toggle activity sidebar",
+      "group": "Outside Code",
+      "mac": [
+        "shift+cmd+s"
+      ],
+      "other": [
+        "shift+cmd+s"
+      ],
+      "editable": true
+    },
+    {
+      "id": "toggle_sidebar_and_chat",
+      "name": "Toggle sidebar and chat",
+      "group": "Outside Code",
+      "mac": [
+        "shift+cmd+\\"
+      ],
+      "other": [
+        "ctrl+shift+\\"
+      ],
+      "editable": true
     }
   ],
   "reserved": [
@@ -1400,6 +1825,10 @@
     "ctrl+shift+cmd+4",
     "alt+cmd+8",
     "alt+cmd+-",
-    "alt+cmd+="
+    "alt+cmd+=",
+    "cmd+backspace",
+    "ctrl+backspace",
+    "ctrl+shift+backspace",
+    "shift+cmd+backspace"
   ]
 }

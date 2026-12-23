@@ -24,16 +24,6 @@ const args = process.argv.slice(2)
 const appArg = args.indexOf('--app') >= 0 ? args[args.indexOf('--app') + 1] : '/Applications/Claude.app'
 const FORMAT = 1
 
-/**
- * Names the app gives through a lookup this script does not follow (a message of another chunk). Keyed by stored id;
- * used only when nothing else names the action. Each is the label Claude's own editor shows.
- */
-const NAME_FALLBACK = {
-  close_split: 'Close split',
-  shortcuts_modal: 'Show keyboard shortcuts',
-  toggle_sidebar: 'Toggle sidebar'
-}
-
 function fail(msg) {
   console.error(`desktop-shortcuts: ${msg}`)
   process.exit(1)
@@ -62,12 +52,12 @@ function openAsar(file) {
   }
 }
 
-/** The one .js file holding every anchor, or fail. */
+/** The first .js file holding every anchor (`{ p, s }`), or fail. */
 function chunkWith(asar, anchors, what) {
-  const hits = asar.files.filter((f) => f.p.endsWith('.js')).map((f) => ({ f, s: null }))
-  for (const h of hits) {
-    const s = asar.read(h.f)
-    if (anchors.every((a) => s.includes(a))) return s
+  for (const f of asar.files) {
+    if (!f.p.endsWith('.js')) continue
+    const s = asar.read(f)
+    if (anchors.every((a) => s.includes(a))) return { p: f.p, s }
   }
   fail(`no chunk holds ${what} (${anchors.join(' | ')})`)
 }
@@ -122,12 +112,26 @@ function entries(obj) {
 
 const unquote = (q) => JSON.parse(q.startsWith("'") ? `"${q.slice(1, -1).replace(/"/g, '\\"')}"` : q)
 
-/** `{a:{defaultMessage:"…",id:"…"},…}`: id -> text. */
-function messages(obj) {
+const STR = '"(?:[^"\\\\]|\\\\.)*"'
+
+/**
+ * The messages in `M7(cy("a","text","hash","b",…))` (id, text and message id in turn) or `M7({a:X.b,…})`:
+ * id -> `{ text }`, or `{ obj, prop }` for one that points at another object. `src` starts at the call.
+ */
+function messages(src) {
   const m = {}
-  for (const [k, v] of entries(obj)) {
-    const x = /^\{defaultMessage:("(?:[^"\\]|\\.)*")/.exec(v)
-    if (k && x) m[k] = unquote(x[1])
+  const packed = new RegExp(`^[\\w$]+\\([\\w$]+\\((${STR}(?:,${STR})*)\\)\\)`).exec(src)
+  if (packed) {
+    const parts = JSON.parse(`[${packed[1]}]`)
+    if (parts.length % 3) fail('a packed message list is not in threes')
+    for (let i = 0; i < parts.length; i += 3) m[parts[i]] = { text: parts[i + 1] }
+    return m
+  }
+  const at = /^[\w$]+\(\{/.exec(src)
+  if (!at) return m
+  for (const [k, v] of entries(balanced(src, at[0].length - 1))) {
+    const ref = /^([\w$]+)\.(\w+)$/.exec(v)
+    if (k && ref) m[k] = { obj: ref[1], prop: ref[2] }
   }
   return m
 }
@@ -177,106 +181,129 @@ const ionA = openAsar(ion)
 const mainA = openAsar(main)
 
 // the editor's catalogue: groups, the default table, the sets that decide what can change
-const cat = chunkWith(ionA, ['"command_palette search_palette switch_recents', 'switch_recents:["ctrl+tab"'], 'the shortcut list')
-// the action names and group titles
-const names = chunkWith(ionA, ['command_palette:{defaultMessage:', 'general:{defaultMessage:"General"'], 'the action names')
-// stored ids, the registry of commands with their bindings and descriptions, the menu-key set
-const reg = chunkWith(ionA, ['toggleTerminal:"toggle_terminal_pane"', 'toggle_terminal_pane:{description:'], 'the stored ids')
-// the interface's own key table
-const code = chunkWith(ionA, ['{command:"togglePreview",key:'], 'the code key table')
+const cat = chunkWith(ionA, ['"command_palette search_palette switch_recents', 'switch_recents:['], 'the shortcut list')
+// stored ids, the menu-key set, the interface's own bindings
+const ids = chunkWith(ionA, ['toggleTerminal:"toggle_terminal_pane"', 'toggle_terminal_pane:[{keys:'], 'the stored ids')
+// the registry of commands with their descriptions
+const reg = chunkWith(ionA, ['command_palette:{description:', 'focus_next_region:'], 'the command registry')
+// the Code screens' own key table
+const code = chunkWith(ionA, ['{command:"togglePreview",key:'], 'the code key table').s
 // the main process: keys macOS keeps
-const mainJs = chunkWith(mainA, ['"cmd+q alt+cmd+q'], 'the kept keys')
+const mainJs = chunkWith(mainA, ['"cmd+q alt+cmd+q'], 'the kept keys').s
+
+/** The text of the message `obj.prop` as the chunk `c` sees it, followed through its imports. Null: no text in the app. */
+function messageRef(c, obj, prop, depth = 0) {
+  if (depth > 5) return null
+  const def = new RegExp(`[,;\\s{}]${obj.replaceAll('$', '\\$')}=(?=[\\w$]+\\()`).exec(c.s)
+  if (def) {
+    const m = messages(c.s.slice(def.index + def[0].length))[prop]
+    return !m ? null : m.text !== undefined ? m.text.trim() || null : messageRef(c, m.obj, m.prop, depth + 1)
+  }
+  for (const i of c.s.matchAll(/import\{([^}]*)\}from"\.\/([^"]+)"/g)) {
+    const spec = i[1].split(',').map((x) => x.split(' as ')).find((x) => (x[1] ?? x[0]) === obj)
+    if (!spec) continue
+    const f = ionA.files.find((x) => x.p === path.posix.join(path.posix.dirname(c.p), i[2]))
+    if (!f) return null
+    const s = ionA.read(f)
+    const local = [...s.matchAll(/export\{([^}]*)\}/g)].flatMap((e) => e[1].split(',').map((x) => x.split(' as '))).find((x) => (x[1] ?? x[0]) === spec[0])
+    return local ? messageRef({ p: f.p, s }, local[0], prop, depth + 1) : null
+  }
+  return null
+}
 
 /* groups, in the editor's order: [h.general,"ids…"] and [l({defaultMessage:"Outside Code"…}),"ids…"] */
-const titles = messages(objectAround(names, 'general:{defaultMessage:', 'the group titles'))
 const groupList = []
-const gAt = cat.indexOf('"command_palette search_palette switch_recents')
-const gStart = cat.lastIndexOf('=[[', gAt) + 1
-const gLit = balanced(cat, gStart)
-for (const m of gLit.matchAll(/\[(?:[\w$]+\.(\w+)|[\w$]+\(\{defaultMessage:("(?:[^"\\]|\\.)*")[^)]*\)),"([\w ]+)"\]/g)) {
-  const title = m[1] ? titles[m[1]] : unquote(m[2])
-  if (!title) fail(`no title for the group ${m[1]}`)
-  groupList.push({ title, ids: m[3].split(' ') })
+const gAt = cat.s.indexOf('"command_palette search_palette switch_recents')
+const gStart = cat.s.lastIndexOf('=[[', gAt) + 1
+const gLit = balanced(cat.s, gStart)
+for (const m of gLit.matchAll(/\[(?:([\w$]+)\.(\w+)|[\w$]+\(\{defaultMessage:("(?:[^"\\]|\\.)*")[^)]*\)),"([\w ]+)"\]/g)) {
+  const title = m[1] ? messageRef(cat, m[1], m[2]) : unquote(m[3])
+  if (!title) fail(`no title for the group ${m[2]}`)
+  groupList.push({ title, ids: m[4].split(' ') })
 }
+if (groupList.length !== entries(gLit).length) fail('a group holds a shape this script does not read')
 if (groupList.length < 8 || !groupList.some((g) => g.title === 'General') || !groupList.some((g) => g.ids.includes('toggleTerminal'))) fail(`the groups look wrong: ${groupList.map((g) => g.title).join(', ')}`)
 
-/* the sets right after the groups: never editable (y), editable though it has a default (b) */
-const after = cat.slice(gStart + gLit.length)
-const sets = [...after.matchAll(/new Set\("([\w ]+)"\.split\(" "\)\)/g)].map((m) => new Set(m[1].split(' ')))
-const [neverSet, anywaySet] = sets
-if (!neverSet?.has('saveFile') || !anywaySet?.has('send') || !anywaySet.has('stop')) fail('the editable sets moved')
-// the rule itself, as the row builder writes it: editable: t.has(o) ? r(o) : b.has(e) || !a && !y.has(e)
-if (!/editable:[\w$]+\.has\(([\w$]+)\)\?[\w$]+\(\1\):[\w$]+\.has\(([\w$]+)\)\|\|![\w$]+&&![\w$]+\.has\(\2\)/.test(cat)) fail('the editable rule changed')
+/* the rule for a key that can change, as the row builder writes it: editable: t.has(o) ? r(o) : b.has(e) || !a && !y.has(e) */
+const rule = /editable:([\w$]+)\.has\(([\w$]+)\)\?[\w$]+\(\2\):([\w$]+)\.has\(([\w$]+)\)\|\|![\w$]+&&!([\w$]+)\.has\(\4\)/.exec(cat.s)
+if (!rule) fail('the editable rule changed')
+const wordSet = (s, name) => {
+  const m = new RegExp(`[,;\\s]${name.replaceAll('$', '\\$')}=new Set\\("([\\w ]+)"\\.split\\(" "\\)\\)`).exec(s)
+  return m ? new Set(m[1].split(' ')) : fail(`no set ${name}`)
+}
+// editable though it has a default (b), never editable (y)
+const anywaySet = wordSet(cat.s, rule[3])
+const neverSet = wordSet(cat.s, rule[5])
+if (!anywaySet.has('send') || !anywaySet.has('stop') || !neverSet.has('sketchUndo')) fail('the editable sets moved')
+/* the menu-key set (t): ids that can change when the app's menu keys can */
+const menuSets = [...ids.s.matchAll(/new Set\("([\w ]+)"\.split\(" "\)\)/g)].map((m) => new Set(m[1].split(' '))).filter((s) => ['command_palette', 'toggle_sidebar', 'settings', 'new_session', 'close'].every((x) => s.has(x)))
+if (menuSets.length !== 1) fail(`${menuSets.length} sets look like the menu-key set`)
+const [menuSet] = menuSets
 
-/* the default table D, for macOS (w) and elsewhere (Windows: not linux) */
-const dAt = cat.indexOf('switch_recents:["ctrl+tab"')
-const dLit = balanced(cat, cat.lastIndexOf('{', dAt))
+/* the default table, for macOS and elsewhere (Windows: not linux) */
+const flags = /var ([\w$]+)=[\w$]+\(\),([\w$]+)=[\w$]+\(\);function ([\w$]+)\((\w+)\)\{return\["up","down","left","right"\]\.map/.exec(cat.s)
+if (!flags) fail('the platform flags moved')
+const [, isMac, isLinux, arrows] = flags
+const dLit = balanced(cat.s, cat.s.lastIndexOf('{', cat.s.indexOf('switch_recents:[')))
+if (!dLit.includes(`full_screen:${isMac}?["ctrl+cmd+f"]:["f11"]`) || !dLit.includes(`switch_recents:[${isLinux}?"alt+q":"ctrl+q"`)) fail('the platform flags look wrong')
 const E = (p) => ['up', 'down', 'left', 'right'].map((d) => `${p}+${d}`)
-const table = (mac) => evalLiteral(dLit, { w: mac, T: false, E }, 'the default table')
+const table = (mac) => evalLiteral(dLit, { [isMac]: mac, [isLinux]: false, [arrows]: E }, 'the default table')
 const dMac = table(true)
 const dOther = table(false)
 if (!dMac.toggle_sidebar || !dMac.send) fail('the default table looks wrong')
 
-/* names: the editor's own messages, its overrides, then the registry's descriptions */
-const nameMsgs = messages(objectAround(names, 'command_palette:{defaultMessage:', 'the action names'))
-const catMsgs = messages(objectAround(cat, 'scroll_top:{defaultMessage:', 'the extra names'))
-// `var _={...g,recents_back:g.switch_recents,…}`: only aliases into the names object are followed
-const underscore = cat.slice(cat.indexOf('={...'), cat.indexOf('scroll_top:{defaultMessage:'))
-const spread = /=\{\.\.\.([\w$]+),/.exec(underscore)?.[1]
-const aliases = {}
-for (const m of underscore.matchAll(/([\w$]+):([\w$]+)\.(\w+)/g)) if (m[2] === spread && nameMsgs[m[3]]) aliases[m[1]] = nameMsgs[m[3]]
-
 /* stored ids */
-const aliasLit = objectAround(reg, 'toggleDiff:"toggle_diff_pane"', 'the stored ids')
+const aliasLit = objectAround(ids.s, 'toggleDiff:"toggle_diff_pane"', 'the stored ids')
 const storedId = {}
 for (const [k, v] of entries(aliasLit)) if (k && /^"\w+"$/.test(v)) storedId[k] = unquote(v)
 const idOf = (e) => storedId[e] ?? (/^selectPreset\d$/.test(e) ? 'selectEnvironment' : e)
 
-/* the menu-key set (t): ids that can change when the app's menu keys can */
-const menuSet = new Set(/new Set\("(command_palette search_palette toggle_sidebar settings new_session close[\w ]+)"\.split/.exec(reg)?.[1].split(' ') ?? fail('the menu-key set'))
-
-/* the registry: stored id -> { description, bindings } */
-const regLit = objectAround(reg, 'command_palette:{description:', 'the command registry')
-const registry = Object.fromEntries(entries(regLit).filter((e) => e[0]))
-const varLiteral = (name) => {
-  const m = new RegExp(`[,;\\s{]${name.replace('$', '\\$')}=([\\[{])`).exec(reg)
-  if (!m) fail(`no literal ${name}`)
-  return balanced(reg, m.index + m[0].length - 1)
-}
-/** The text of the message `obj.prop` in the registry's chunk, following `X=z({prop:Y.other})` a few steps. */
-function messageRef(obj, prop, depth = 0) {
-  if (depth > 3) return null
-  const lit = new RegExp(`[,;\\s]${obj.replace('$', '\\$')}=[\\w$]+\\(\\{`).exec(reg)
-  if (!lit) return null
-  const body = balanced(reg, lit.index + lit[0].length - 1)
-  const own = messages(body)[prop]
-  if (own) return own.trim() || null
-  const v = entries(body).find((e) => e[0] === prop)?.[1]
-  const ref = v && /^([\w$]+)\.(\w+)$/.exec(v)
-  return ref ? messageRef(ref[1], ref[2], depth + 1) : null
-}
+/* names: the editor's own object ({...X,close_split:Y.close,…,...M7(cy(…))}, a later entry wins), then the registry's descriptions */
+const registry = Object.fromEntries(entries(objectAround(reg.s, 'command_palette:{description:', 'the command registry')).filter((e) => e[0]))
 function regDescription(id) {
-  const m = registry[id] && /description:([\w$]+)\.(\w+)/.exec(registry[id])
-  return m ? messageRef(m[1], m[2]) : null
+  const m = registry[id] && /^(?:\{\.\.\.)?(?:[\w$]+\((?:"\w+",(?:"\w+"|[\w$]+),)?|\{description:)([\w$]+)\.(\w+)/.exec(registry[id])
+  return m ? messageRef(reg, m[1], m[2]) : null
 }
-function regBindings(id) {
-  const v = registry[id]
-  if (!v) return null
-  const b = /shortcut:\{bindings:([\w$]+\("\w+"\)|[\w$]+|\[)/.exec(v)
-  if (!b) return null
-  if (b[1] === '[') return evalLiteral(balanced(v, b.index + b[0].length - 1), {}, `the bindings of ${id}`)
-  const call = /^([\w$]+)\("(\w+)"\)$/.exec(b[1])
-  if (call) {
-    // oD(id): cmd (or ctrl elsewhere) plus the key, with shift when the small table says so
-    const small = objectAround(reg, `${call[2]}:{key:`, `the key of ${call[2]}`)
-    const one = evalLiteral(small, {}, 'the palette keys')[call[2]]
-    const r = one.shift ? ['shift'] : []
-    return [
-      { key: one.key, modifiers: ['cmd', ...r], platform: 'mac' },
-      { key: one.key, modifiers: ['ctrl', ...r], platform: 'non-mac' }
-    ]
+const nameLit = balanced(cat.s, cat.s.lastIndexOf('={...', cat.s.indexOf('"scroll_top","')) + 1)
+const nameParts = entries(nameLit).reverse()
+if (!nameLit.includes('"scroll_top","') || !nameParts.some(([k, v]) => !k && /^\.\.\.[\w$]+$/.test(v))) fail('the names moved')
+/** The editor names it only by a message id: a feature the app hides unless switched on, with no text in the app. */
+const hiddenName = (e) => nameParts.some(([k, v]) => k === e && /^[\w$]+\("[a-z0-9]+"\)$/.test(v))
+function nameOf(e) {
+  for (const [k, v] of nameParts) {
+    if (k && k !== e) continue
+    if (k) {
+      const ref = /^([\w$]+)\.(\w+)$/.exec(v)
+      return ref ? messageRef(cat, ref[1], ref[2]) : null
+    }
+    const text = /^\.\.\.[\w$]+$/.test(v) ? messageRef(cat, v.slice(3), e) : messages(v.slice(3))[e]?.text
+    if (text) return text
   }
-  return evalLiteral(varLiteral(b[1]), {}, `the bindings of ${id}`)
+  return null
+}
+
+/* the interface's bindings: editor id -> [{ key, modifiers, platform, app }], from its short table (what the app's own reader makes of it) */
+const palette = evalLiteral(objectAround(ids.s, 'command_palette:{key:', 'the palette keys'), {}, 'the palette keys')
+const shortKeys = evalLiteral(objectAround(ids.s, 'toggle_terminal_pane:[{keys:', 'the bindings'), {}, 'the bindings')
+if (!ids.s.includes('includes("cmd+")?"mac":') || !ids.s.includes('replace("mod+",')) fail('the bindings are read differently now')
+const askClaude = /ask_claude:\{bindings:([\w$]+)\}/.exec(ids.s)?.[1] ?? fail('the keys of Ask Claude')
+const askAt = new RegExp(`[,;\\s]${askClaude.replaceAll('$', '\\$')}=\\[`).exec(ids.s) ?? fail('the keys of Ask Claude')
+const askKeys = evalLiteral(balanced(ids.s, askAt.index + askAt[0].length - 1), {}, 'the keys of Ask Claude')
+function regBindings(e) {
+  if (e === 'ask_claude') return askKeys
+  if (palette[e])
+    return [
+      { key: palette[e].key, modifiers: ['cmd', ...(palette[e].shift ? ['shift'] : [])], platform: 'mac' },
+      { key: palette[e].key, modifiers: ['ctrl', ...(palette[e].shift ? ['shift'] : [])], platform: 'non-mac' }
+    ]
+  return (shortKeys[e] ?? []).flatMap((b) => {
+    const { keys, platform, app } = typeof b === 'string' ? { keys: b } : b
+    const only = keys.includes('cmd+') ? 'mac' : platform
+    return (only ? [only] : ['mac', 'non-mac']).map((p) => {
+      const parts = keys.replace('mod+', p === 'mac' ? 'cmd+' : 'ctrl+').split('+')
+      return { key: parts.at(-1), modifiers: parts.slice(0, -1), platform: p, app }
+    })
+  })
 }
 const ORDER = ['ctrl', 'alt', 'shift', 'cmd']
 const joinKey = (mods, key) => [...ORDER.filter((x) => mods.includes(x)), key.replace(/^arrow/i, '').toLowerCase()].join('+')
@@ -300,12 +327,11 @@ else fail('the environment keys moved')
 if (codeRows.length < 30) fail(`the code key table has ${codeRows.length} rows`)
 if (codeRows.length !== (balanced(code, cStart).match(/\{command:"/g) ?? []).length + 2) fail('a row of the code key table holds a shape this script does not read')
 const WHENS = new Set([undefined, 'isClaudeApp', '!isClaudeApp', 'isClaudeApp || !isLinux', '!isLinux'])
-const GATES = new Set([undefined, 'externalPreviewAvailable', 'promptJump', 'sessionPresets', 'browserTabStrip', 'moonbeam'])
+const GATES = new Set([undefined, 'externalPreviewAvailable', 'promptJump', 'sessionPresets', 'browserTabStrip', 'diffOverview'])
 for (const r of codeRows) if (!WHENS.has(r.when) || !GATES.has(r.gate)) fail(`the code key table has a condition this script does not know: ${r.when ?? r.gate}`)
 const whenOk = (w) => w === undefined || w === 'isClaudeApp' || w === 'isClaudeApp || !isLinux' || w === '!isLinux'
-const gateOk = (g) => g === undefined || ['externalPreviewAvailable', 'promptJump', 'sessionPresets', 'browserTabStrip'].includes(g)
 const codeKeys = (e, mac) =>
-  codeRows.filter((r) => r.command === e && whenOk(r.when) && (r.mac === undefined || r.mac === mac) && gateOk(r.gate)).map((r) => (mac ? r.key : r.key.replace(/\bcmd\b/, 'ctrl')))
+  codeRows.filter((r) => r.command === e && whenOk(r.when) && (r.mac === undefined || r.mac === mac)).map((r) => (mac ? r.key : r.key.replace(/\bcmd\b/, 'ctrl')))
 const codeCommands = new Set(codeRows.map((r) => r.command))
 
 /* kept keys (macOS) */
@@ -315,34 +341,30 @@ if (!kept.includes('cmd+c') || !kept.includes('cmd+w')) fail('the kept keys look
 /* ------------------------------------------------------------------ assemble */
 
 const clean = (keys) => [...new Set(keys.map((k) => k.split(' ').map((s) => (s.includes('…') || s.includes('click') ? s : dkNormalize(s) ?? s)).join(' ')))]
+const sentence = (id) => id[0].toUpperCase() + id.slice(1).replaceAll('_', ' ')
 /** Anthropic's own staff tools: Claude shows the row only to them. */
 const HIDE = new Set(['ant_tools'])
 const actions = []
 const unnamed = []
-const fallbackUsed = []
 for (const g of groupList) {
   for (const e of g.ids) {
     const id = idOf(e)
     if (HIDE.has(id)) continue
-    let name = aliases[e] ?? nameMsgs[e] ?? catMsgs[e] ?? regDescription(id)
-    if (!name && NAME_FALLBACK[id]) {
-      name = NAME_FALLBACK[id]
-      fallbackUsed.push(id)
-    }
-    // codenames the app names through a hashed message (a feature it hides unless switched on): kept as fixed rows under
-    // their id, so their default keys still show as taken
+    const name = nameOf(e) ?? regDescription(id)
+    // the app names these through a hashed message (a feature it hides unless switched on): kept as fixed rows named
+    // after their id, so their default keys still show as taken
+    if (!name && !hiddenName(e)) fail(`no name for ${e}`)
     if (!name) unnamed.push(e)
     const defaults = (mac) => {
       const d = mac ? dMac : dOther
       if (d[e]) return clean(d[e])
       if (codeCommands.has(e)) return clean(codeKeys(e, mac))
-      const b = regBindings(id)
-      return b ? clean(b.filter((x) => x.platform === (mac ? 'mac' : 'non-mac') && (x.app === undefined || x.app === 'desktop')).map((x) => joinKey(x.modifiers, x.key))) : []
+      return clean(regBindings(e).filter((x) => x.platform === (mac ? 'mac' : 'non-mac') && (x.app === undefined || x.app === 'desktop')).map((x) => joinKey(x.modifiers, x.key)))
     }
     const hasD = !!dMac[e]
     const editable = name ? (menuSet.has(id) ? true : anywaySet.has(e) || (!hasD && !neverSet.has(e))) : false
     if (actions.some((a) => a.id === id)) continue
-    actions.push({ id, name: (name ?? id).replace(/\s+/g, ' ').trim(), group: g.title, mac: defaults(true), other: defaults(false), editable })
+    actions.push({ id, name: (name ?? sentence(id)).replace(/\s+/g, ' ').trim(), group: g.title, mac: defaults(true), other: defaults(false), editable })
   }
 }
 if (actions.length < 70) fail(`only ${actions.length} actions`)
@@ -359,5 +381,4 @@ const json = {
 }
 fs.writeFileSync(out, JSON.stringify(json, null, 2) + '\n')
 console.log(`wrote ${path.relative(root, out)}: Claude ${appVersion}, ${actions.length} actions in ${json.groups.length} groups, ${kept.length} kept keys`)
-if (fallbackUsed.length) console.log(`named from this script's table: ${fallbackUsed.join(', ')}`)
-if (unnamed.length) console.log(`fixed under their id (no name the app shows): ${unnamed.join(', ')}`)
+if (unnamed.length) console.log(`fixed, named after their id (the app has no text for them): ${unnamed.join(', ')}`)
